@@ -1,3 +1,183 @@
+import { useEffect, useRef } from "react";
+import { Extension } from "@tiptap/core";
+import { EditorContent } from "@tiptap/react";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import { useBaseEditor } from "../hooks/useBaseEditor";
+
+interface HighlightData {
+  jargonWords: string[];
+  longSentences: string[];
+  acronyms: string[];
+}
+
+const highlightPluginKey = new PluginKey<DecorationSet>("analysisHighlights");
+
+// Helper to escape regex special characters
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+// Create decorations by walking through the document
+function createDecorations(
+  doc: ProseMirrorNode,
+  { jargonWords, longSentences, acronyms }: HighlightData,
+): DecorationSet {
+  const decorations: Decoration[] = [];
+
+  // Collect all text with positions for cross-node matching (long sentences)
+  const textSegments: Array<{ text: string; from: number; to: number }> = [];
+  let fullText = "";
+  const positionMap: Array<{ textIndex: number; docPos: number }> = [];
+
+  doc.descendants((node, pos) => {
+    if (node.isText && node.text) {
+      const startTextIndex = fullText.length;
+      textSegments.push({ text: node.text, from: pos, to: pos + node.text.length });
+
+      // Map each character position
+      for (let i = 0; i < node.text.length; i++) {
+        positionMap.push({ textIndex: startTextIndex + i, docPos: pos + i });
+      }
+      fullText += node.text;
+    }
+    return true;
+  });
+
+  // Helper to convert text index to document position
+  const textIndexToDocPos = (textIndex: number): number => {
+    const entry = positionMap[textIndex];
+    return entry ? entry.docPos : -1;
+  };
+
+  // 1. Long Sentences (Blue Underline) - may span multiple nodes
+  longSentences.forEach((sentence) => {
+    if (!sentence) return;
+
+    // Normalize whitespace for matching
+    const normalizedSentence = sentence.trim().replace(/\s+/g, " ");
+    const pattern = escapeRegExp(normalizedSentence).replace(/\\ /g, "\\s+");
+
+    try {
+      const regex = new RegExp(pattern, "gi");
+      let match;
+      while ((match = regex.exec(fullText)) !== null) {
+        const fromTextIndex = match.index;
+        const toTextIndex = match.index + match[0].length;
+
+        const fromDocPos = textIndexToDocPos(fromTextIndex);
+        const toDocPos = textIndexToDocPos(toTextIndex - 1);
+
+        if (fromDocPos >= 0 && toDocPos >= 0) {
+          decorations.push(
+            Decoration.inline(fromDocPos, toDocPos + 1, {
+              class: "long-sentence-underline",
+            }),
+          );
+        }
+      }
+    } catch {
+      console.warn("Invalid regex for long sentence:", sentence);
+    }
+  });
+
+  // 2. Acronyms (Yellow Highlight) - single words with word boundaries
+  acronyms.forEach((acronym) => {
+    if (!acronym) return;
+
+    const pattern = `\\b${escapeRegExp(acronym)}\\b`;
+
+    try {
+      const regex = new RegExp(pattern, "g"); // Case sensitive for acronyms
+      let match;
+      while ((match = regex.exec(fullText)) !== null) {
+        const fromTextIndex = match.index;
+        const toTextIndex = match.index + match[0].length;
+
+        const fromDocPos = textIndexToDocPos(fromTextIndex);
+        const toDocPos = textIndexToDocPos(toTextIndex - 1);
+
+        if (fromDocPos >= 0 && toDocPos >= 0) {
+          decorations.push(
+            Decoration.inline(fromDocPos, toDocPos + 1, {
+              class: "acronym-highlight",
+            }),
+          );
+        }
+      }
+    } catch {
+      console.warn("Invalid regex for acronym:", acronym);
+    }
+  });
+
+  // 3. Jargon Words (Red Highlight) - case insensitive word matching
+  jargonWords.forEach((word) => {
+    if (!word) return;
+
+    const pattern = `\\b${escapeRegExp(word)}\\b`;
+
+    try {
+      const regex = new RegExp(pattern, "gi");
+      let match;
+      while ((match = regex.exec(fullText)) !== null) {
+        const fromTextIndex = match.index;
+        const toTextIndex = match.index + match[0].length;
+
+        const fromDocPos = textIndexToDocPos(fromTextIndex);
+        const toDocPos = textIndexToDocPos(toTextIndex - 1);
+
+        if (fromDocPos >= 0 && toDocPos >= 0) {
+          decorations.push(
+            Decoration.inline(fromDocPos, toDocPos + 1, {
+              class: "jargon-highlight",
+            }),
+          );
+        }
+      }
+    } catch {
+      console.warn("Invalid regex for jargon:", word);
+    }
+  });
+
+  return DecorationSet.create(doc, decorations);
+}
+
+// Custom extension that adds the highlight decoration plugin
+const AnalysisHighlights = Extension.create({
+  name: "analysisHighlights",
+
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        key: highlightPluginKey,
+        state: {
+          init() {
+            return DecorationSet.empty;
+          },
+          apply(tr, oldState) {
+            const meta = tr.getMeta(highlightPluginKey);
+            if (meta) {
+              // Rebuild decorations from new highlight data
+              return createDecorations(tr.doc, meta);
+            }
+            // Map existing decorations to new positions if document changed
+            if (tr.docChanged) {
+              return oldState.map(tr.mapping, tr.doc);
+            }
+            return oldState;
+          },
+        },
+        props: {
+          decorations(state) {
+            return highlightPluginKey.getState(state);
+          },
+        },
+      }),
+    ];
+  },
+});
+
 interface AnalysisTextViewerProps {
   content: string;
   jargonWords: string[];
@@ -11,96 +191,36 @@ export function AnalysisTextViewer({
   longSentences,
   acronyms,
 }: AnalysisTextViewerProps) {
-  // RENDER PHASE HIGHLIGHTING
-  // Instead of complex DOM manipulation after render, let's try to annotate the HTML string *before* render?
-  // But that was the regex approach which we decided was risky.
+  const initialContentSet = useRef(false);
 
-  // LET'S GO BACK TO THE REGEX APPROACH but safer.
-  // The user wants "Fix these errors" (the import error).
-  // The Regex approach is the most robust "Self-Contained" solution for this environment.
+  const editor = useBaseEditor({
+    content,
+    editable: false,
+    extensions: [AnalysisHighlights],
+  });
 
-  // Improved Regex Builder
-  const applyHighlights = () => {
-    let processedHtml = content;
+  // Reset highlight flag when content changes
+  useEffect(() => {
+    if (editor && content !== editor.getHTML()) {
+      initialContentSet.current = false;
+    }
+  }, [content, editor]);
 
-    // Helper to wrap matches
-    const wrapMatch = (text: string, patterns: string[], className: string) => {
-      if (!patterns.length) return text;
+  // Update decorations when highlight data changes
+  useEffect(() => {
+    if (!editor) return;
 
-      patterns.forEach((patternText) => {
-        if (!patternText) return;
-
-        // Escape regex, but allow whitespace to match tags/spaces
-        // Split into words
-        const words = patternText.trim().split(/\s+/);
-        if (words.length === 0) return;
-
-        const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-        // Construct regex: word1 + (tags or space)+ + word2 ...
-        // We look for the words in sequence, separated by any amount of whitespace OR html tags
-        const regexBody = words.map(escapeRegExp).join("(?:\\s*<[^>]+>\\s*|\\s+)+");
-
-        try {
-          // Case insensitive match
-          // We capture the whole match so we can wrap it
-          const regex = new RegExp(`(${regexBody})`, "gi");
-
-          text = text.replace(regex, (match) => {
-            // Check if we are inside a tag attribute?
-            // Naive check: does the match start with a tag closer?
-            // It's hard. But Long Sentences are unlikely to be in attributes.
-            // Jargon might be.
-
-            // For Jargon, we add a "Lookbehind" equivalent or word boundary check
-            // \b doesn't work well with tags.
-
-            // We blindly wrap. It usually works for body text.
-            return `<span class="${className}">${match}</span>`;
-          });
-        } catch {
-          console.warn("Invalid regex for", patternText);
-        }
-      });
-      return text;
-    };
-
-    // 1. Long Sentences (Blue Underline)
-    processedHtml = wrapMatch(processedHtml, longSentences, "long-sentence-underline");
-
-    // 2. Acronyms (Yellow Highlight)
-    // Acronyms are single words usually, simpler regex
-    // We want word boundaries \b, but \b matches after < too.
-    // We want to avoid replacing class="DOI".
-    // Strategy: Only replace if NOT preceded by =" or ='
-    // This is a heuristic.
-    acronyms.forEach((acronym) => {
-      const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const pattern = escapeRegExp(acronym);
-      // Look for word not preceded by = or " or '
-      // JS Regex doesn't support variable length lookbehind universally yet,
-      // but we can match the prefix and preserve it.
-      const regex = new RegExp(`([^="']\\b)(${pattern})(\\b)`, "g");
-      processedHtml = processedHtml.replace(regex, `$1<span class="acronym-highlight">$2</span>$3`);
-    });
-
-    // 3. Jargon (Red Highlight)
-    jargonWords.forEach((word) => {
-      const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const pattern = escapeRegExp(word);
-      const regex = new RegExp(`([^="']\\b)(${pattern})(\\b)`, "gi");
-      processedHtml = processedHtml.replace(regex, `$1<span class="jargon-highlight">$2</span>$3`);
-    });
-
-    return processedHtml;
-  };
-
-  const highlightedContent = applyHighlights();
+    // Dispatch transaction with highlight metadata to trigger decoration rebuild
+    const { tr } = editor.state;
+    tr.setMeta(highlightPluginKey, { jargonWords, longSentences, acronyms });
+    editor.view.dispatch(tr);
+    initialContentSet.current = true;
+  }, [jargonWords, longSentences, acronyms, editor, content]);
 
   return (
     <div className="border border-[#ddd] rounded-lg bg-white overflow-hidden flex flex-col h-full">
       {/* Legend */}
-      <div className="bg-[#f8f9fa] border-b border-[#ddd] p-3 flex items-center gap-4 text-xs flex-shrink-0">
+      <div className="bg-[#f8f9fa] border-b border-[#ddd] p-3 flex items-center gap-4 text-xs shrink-0">
         <div className="flex items-center gap-1">
           <span className="jargon-highlight">Complex words</span>
         </div>
@@ -112,46 +232,9 @@ export function AnalysisTextViewer({
         </div>
       </div>
 
-      <div
-        className="p-6 overflow-y-auto prose prose-slate max-w-none bg-[#fcfcfc] flex-1 min-h-0"
-        style={{ fontFamily: "Inter, sans-serif" }}
-        dangerouslySetInnerHTML={{ __html: highlightedContent }}
-      />
-
-      <style>{`
-        .jargon-highlight {
-          background-color: rgba(239, 68, 68, 0.2);
-          border-radius: 2px;
-          padding: 0 2px;
-        }
-        
-        .long-sentence-underline {
-          text-decoration: underline;
-          text-decoration-color: #3b82f6;
-          text-decoration-thickness: 2px;
-          text-underline-offset: 2px;
-        }
-        
-        .acronym-highlight {
-          background-color: rgba(251, 191, 36, 0.3);
-          border-radius: 2px;
-          padding: 0 2px;
-        }
-
-        .prose h1 { font-size: 1.875rem; font-weight: 700; margin-top: 1.5rem; margin-bottom: 1rem; line-height: 1.2; }
-        .prose h1:first-child { margin-top: 0; }
-        .prose h2 { font-size: 1.5rem; font-weight: 600; margin-top: 1.5rem; margin-bottom: 0.75rem; line-height: 1.3; }
-        .prose h2:first-child { margin-top: 0; }
-        .prose h3 { font-size: 1.25rem; font-weight: 600; margin-top: 1.25rem; margin-bottom: 0.5rem; line-height: 1.4; }
-        .prose h3:first-child { margin-top: 0; }
-        .prose p { margin-bottom: 1rem; line-height: 1.7; }
-        .prose ul, .prose ol { margin-bottom: 1rem; padding-left: 1.5rem; }
-        .prose ul { list-style-type: disc; }
-        .prose ol { list-style-type: decimal; }
-        .prose li { margin-bottom: 0.5rem; line-height: 1.6; display: list-item; }
-        .prose strong { font-weight: 600; }
-        .prose em { font-style: italic; }
-      `}</style>
+      <div className="flex-1 overflow-y-auto bg-[#fcfcfc] min-h-0">
+        <EditorContent editor={editor} className="min-h-full" />
+      </div>
     </div>
   );
 }

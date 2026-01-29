@@ -1,8 +1,7 @@
-import { useEffect } from "react";
-import { useEditor, EditorContent } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
+import { EditorContent } from "@tiptap/react";
 import Placeholder from "@tiptap/extension-placeholder";
 import { Bold, Italic, List, ListOrdered } from "lucide-react";
+import { useBaseEditor } from "../hooks/useBaseEditor";
 
 interface RichTextEditorProps {
   value: string;
@@ -21,36 +20,18 @@ export function RichTextEditor({
   placeholder: _placeholder = "Start typing...",
   showToolbar = true,
 }: RichTextEditorProps) {
-  const editor = useEditor({
+  const editor = useBaseEditor({
+    content: value,
     extensions: [
-      StarterKit.configure({
-        heading: {
-          levels: [1, 2, 3],
-        },
-      }),
       Placeholder.configure({
         placeholder: () => "",
         showOnlyWhenEditable: true,
       }),
     ],
-    content: value,
-    onUpdate: ({ editor }) => {
+    onUpdate: (editor) => {
       onChange(editor.getHTML());
     },
-    editorProps: {
-      attributes: {
-        class: "p-6 focus:outline-none prose prose-slate max-w-none min-h-full",
-        style: "font-family: Inter, sans-serif",
-      },
-    },
   });
-
-  // Sync external value changes
-  useEffect(() => {
-    if (editor && value !== editor.getHTML()) {
-      editor.commands.setContent(value, { emitUpdate: false });
-    }
-  }, [value, editor]);
 
   const isEmpty = editor?.isEmpty ?? true;
 
