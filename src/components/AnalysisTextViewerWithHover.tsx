@@ -82,19 +82,32 @@ export function AnalysisTextViewerWithHover({
 
         // Build highlighted HTML with hover data attributes
         if (filtered.length > 0) {
-          let result = "";
+          const span = document.createElement("span");
+          const fragment = document.createDocumentFragment();
           let lastIndex = 0;
 
           filtered.forEach((r) => {
-            result += text.substring(lastIndex, r.start);
+            const beforeText = text.substring(lastIndex, r.start);
+            if (beforeText) {
+              fragment.appendChild(document.createTextNode(beforeText));
+            }
+
+            const mark = document.createElement("mark");
             const className = r.type === "acronym" ? "acronym-highlight" : "jargon-highlight";
-            result += `<mark class="${className} hoverable-highlight" data-word="${r.word.replace(/"/g, "&quot;")}">${r.word}</mark>`;
+            mark.className = className + " hoverable-highlight";
+            mark.setAttribute("data-word", r.word);
+            mark.textContent = r.word;
+            fragment.appendChild(mark);
+
             lastIndex = r.end;
           });
-          result += text.substring(lastIndex);
 
-          const span = document.createElement("span");
-          span.innerHTML = result;
+          const remainingText = text.substring(lastIndex);
+          if (remainingText) {
+            fragment.appendChild(document.createTextNode(remainingText));
+          }
+
+          span.appendChild(fragment);
           node.parentNode?.replaceChild(span, node);
         }
       } else if (node.nodeType === Node.ELEMENT_NODE) {
