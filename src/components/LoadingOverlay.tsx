@@ -112,4 +112,4 @@ export const LoadingOverlay = ({ isVisible, message: _message }: LoadingOverlayP
       </div>
     </div>
   );
-}
+};

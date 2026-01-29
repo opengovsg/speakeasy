@@ -141,4 +141,4 @@ export const RichTextEditor = ({
       </div>
     </div>
   );
-}
+};

@@ -46,4 +46,4 @@ export const useBaseEditor = ({
   }, [content, editor]);
 
   return editor;
-}
+};

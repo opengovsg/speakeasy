@@ -141,7 +141,7 @@ const createDecorations = (
   });
 
   return DecorationSet.create(doc, decorations);
-}
+};
 
 // Custom extension that adds the highlight decoration plugin
 const AnalysisHighlights = Extension.create({
@@ -237,4 +237,4 @@ export const AnalysisTextViewer = ({
       </div>
     </div>
   );
-}
+};

@@ -82,7 +82,7 @@ const extractPlainTextFromHTML = (html: string): string => {
     }
 
     return "";
-  }
+  };
 
   const plainText = extractTextFromNode(tempDiv);
 
@@ -93,7 +93,7 @@ const extractPlainTextFromHTML = (html: string): string => {
     .join("\n")
     .replace(/\n{3,}/g, "\n\n") // Max 2 consecutive line breaks
     .trim();
-}
+};
 
 /**
  * Splits text into sentences based on readability rules.
@@ -209,7 +209,7 @@ const getSentences = (text: string): string[] => {
     });
 
   return sentences;
-}
+};
 
 /**
  * Splits text into words based on readability rules.
@@ -265,7 +265,7 @@ const getWords = (text: string): string[] => {
     });
 
   return words;
-}
+};
 
 // Calculate Flesch-Kincaid metrics
 const calculateReadability = (text: string): ReadabilityMetrics => {
@@ -324,7 +324,7 @@ const calculateReadability = (text: string): ReadabilityMetrics => {
     longSentences,
     jargonWords,
   };
-}
+};
 
 // Get education level from Flesch-Kincaid grade
 // Mapping: American grade → Singapore education level
@@ -335,7 +335,9 @@ const calculateReadability = (text: string): ReadabilityMetrics => {
 // 9-10: Secondary 3-4
 // 11-12: Pre-university/JC
 // 13+: University
-const getEducationLevel = (gradeLevel: number): {
+const getEducationLevel = (
+  gradeLevel: number,
+): {
   level: string;
   ageRange: string;
 } => {
@@ -346,7 +348,7 @@ const getEducationLevel = (gradeLevel: number): {
   if (gradeLevel <= 10) return { level: "Secondary 3-4", ageRange: "15-16" };
   if (gradeLevel <= 12) return { level: "Pre-University/JC", ageRange: "17-18" };
   return { level: "University", ageRange: "19+" };
-}
+};
 
 const App = () => {
   const [text, setText] = useState("");

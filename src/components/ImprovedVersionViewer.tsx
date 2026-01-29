@@ -434,4 +434,4 @@ export const ImprovedVersionViewer = ({
       `}</style>
     </div>
   );
-}
+};
