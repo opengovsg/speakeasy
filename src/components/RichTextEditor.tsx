@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Bold, Italic, List, ListOrdered } from "lucide-react";
+import DOMPurify from "dompurify";
 
 interface RichTextEditorProps {
   value: string;
@@ -21,6 +22,15 @@ export function RichTextEditor({
   const editorRef = useRef<HTMLDivElement>(null);
   const [_isFocused, setIsFocused] = useState(false);
   const [isEmpty, setIsEmpty] = useState(true);
+
+  const escapeHtml = (unsafe: string): string => {
+    return unsafe
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  };
 
   // Check initial state
   useEffect(() => {
@@ -105,7 +115,7 @@ export function RichTextEditor({
       if (html) {
         // Create a temporary div to parse the HTML
         const tempDiv = document.createElement("div");
-        tempDiv.innerHTML = html;
+        tempDiv.innerHTML = DOMPurify.sanitize(html);
 
         // Function to clean a node recursively
         const cleanNode = (node: Node): Node | null => {
@@ -173,8 +183,9 @@ export function RichTextEditor({
         // Insert the cleaned HTML
         document.execCommand("insertHTML", false, html);
       } else {
-        // If no HTML, convert newlines to <br> tags and insert as HTML
-        const htmlText = plainText.replace(/\n/g, "<br>");
+        // If no HTML, escape text, convert newlines to <br> tags and insert as HTML
+        const safeText = escapeHtml(plainText);
+        const htmlText = safeText.replace(/\n/g, "<br>");
         document.execCommand("insertHTML", false, htmlText);
       }
     };
