@@ -32,16 +32,16 @@ const App = () => {
   const [showImprovedEditor, setShowImprovedEditor] = useState(false);
   const [improvedVersion, setImprovedVersion] = useState("");
   const [improvedMetrics, setImprovedMetrics] = useState<ReadabilityMetrics | null>(null);
-  const [_sentenceChanges, setSentenceChanges] = useState<SentenceChange[]>([]);
+  const [, setSentenceChanges] = useState<SentenceChange[]>([]);
   const [changesMade, setChangesMade] = useState<string[]>([]);
-  const [criticalChanges, _setCriticalChanges] = useState<string[]>([]);
+  const [criticalChanges, setCriticalChanges] = useState<string[]>([]);
   const [showAllChanges, setShowAllChanges] = useState(false);
-  const [debugPrompt, _setDebugPrompt] = useState<string>("");
-  const [debugRawResponse, _setDebugRawResponse] = useState<string>("");
-  const [_achievedGradeLevel, _setAchievedGradeLevel] = useState<number | null>(null);
-  const [_achievedReadingLevel, _setAchievedReadingLevel] = useState<string>("");
+  const [debugPrompt, setDebugPrompt] = useState<string>("");
+  const [debugRawResponse, setDebugRawResponse] = useState<string>("");
+  const [, setAchievedGradeLevel] = useState<number | null>(null);
+  const [, setAchievedReadingLevel] = useState<string>("");
 
-  const [isGenerating, _setIsGenerating] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
   const [targetGradeLevel, setTargetGradeLevel] = useState<number>(8); // Default to Secondary 1-2 (general public)
   const [targetLevel, setTargetLevel] = useState<"professionals" | "general" | "widest">("general");
   const [isMethodologyModalOpen, setIsMethodologyModalOpen] = useState(false);
@@ -52,7 +52,7 @@ const App = () => {
   const [detectedLongSentences, setDetectedLongSentences] = useState<string[]>([]);
 
   // Replacements from AI (jargon and acronym replacements)
-  const [replacements, _setReplacements] = useState<
+  const [replacements, setReplacements] = useState<
     Array<{
       type: "jargon" | "acronym";
       original: string;
@@ -136,6 +136,177 @@ const App = () => {
     setDetectedLongSentences(longSents);
 
     setHasAnalysed(true);
+  };
+
+  // Function to generate improved version using backend API
+  const generateImprovedVersion = async () => {
+    if (!text || !metrics) return;
+
+    setIsGenerating(true);
+    setOriginalText(text);
+
+    try {
+      const tempDiv = document.createElement("div");
+      tempDiv.innerHTML = text;
+      const plainText = tempDiv.textContent || tempDiv.innerText || "";
+
+      // Prepare metrics in the format the server expects
+      const metricsPayload = {
+        readingEaseScore: metrics.readingEase,
+        avgWordsPerSentence: metrics.avgWordsPerSentence,
+        avgSyllablesPerWord: metrics.avgSyllablesPerWord,
+        jargonCount: detectedJargon.length,
+        jargonPercentage: (detectedJargon.length / (metrics.wordCount || 1)) * 100,
+        jargonWords: detectedJargon,
+        acronyms: detectedAcronyms.map((acronym) => ({ acronym })),
+      };
+
+      const response = await fetch("/api/generate-improved", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          text: plainText,
+          htmlText: text,
+          metrics: metricsPayload,
+          readingLevel: getEducationLevel(metrics.gradeLevel).level,
+          educationLevel: `${getEducationLevel(metrics.gradeLevel).level} (ages ${getEducationLevel(metrics.gradeLevel).ageRange})`,
+          targetGradeLevel,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      // Store the debug prompt if available
+      if (data.debugPrompt) {
+        setDebugPrompt(data.debugPrompt);
+      }
+
+      // Store the raw AI response if available
+      if (data.debugRawResponse) {
+        setDebugRawResponse(data.debugRawResponse);
+      }
+
+      if (data.improvedText) {
+        // Use the HTML directly from the response if available, otherwise convert
+        let improvedHTML = data.improvedText;
+
+        // If the response doesn't look like HTML, convert it
+        if (!improvedHTML.includes("<p>") && !improvedHTML.includes("<h")) {
+          // Convert plain text to HTML
+          const convertTextToHTML = (textContent: string): string => {
+            const paragraphs = textContent.split(/\n\n+/);
+
+            return paragraphs
+              .map((para) => {
+                const trimmed = para.trim();
+                if (!trimmed) return "";
+
+                // Check if it's a list item
+                if (trimmed.match(/^[*\-+]\s/)) {
+                  const items = trimmed.split(/\n/).filter((line) => line.trim());
+                  const listItems = items
+                    .map((item) => {
+                      const content = item.replace(/^[*\-+]\s+/, "");
+                      return `<li>${content}</li>`;
+                    })
+                    .join("");
+                  return `<ul>${listItems}</ul>`;
+                } else if (trimmed.match(/^\d+\.\s/)) {
+                  const items = trimmed.split(/\n/).filter((line) => line.trim());
+                  const listItems = items
+                    .map((item) => {
+                      const content = item.replace(/^\d+\.\s+/, "");
+                      return `<li>${content}</li>`;
+                    })
+                    .join("");
+                  return `<ol>${listItems}</ol>`;
+                } else if (trimmed.startsWith("#")) {
+                  const match = trimmed.match(/^(#{1,3})\s+(.+)$/);
+                  if (match) {
+                    const level = match[1].length;
+                    const content = match[2];
+                    return `<h${level}>${content}</h${level}>`;
+                  }
+                }
+
+                return `<p>${trimmed.replace(/\n/g, "<br>")}</p>`;
+              })
+              .join("");
+          };
+
+          improvedHTML = convertTextToHTML(data.improvedText);
+        }
+
+        // Set all content at once
+        setImprovedVersion(improvedHTML);
+        setShowImprovedEditor(true);
+
+        // Calculate metrics
+        const newMetrics = calculateReadability(improvedHTML, document);
+        setImprovedMetrics(newMetrics);
+
+        // Extract debug data for improved version
+        const debugImprovedPlainText = extractPlainTextFromHTML(improvedHTML, document);
+        const debugImprovedSentencesArray = getSentences(debugImprovedPlainText);
+        const debugImprovedWordsArray = getWords(debugImprovedPlainText);
+        setDebugImprovedSentences(debugImprovedSentencesArray);
+        setDebugImprovedWords(debugImprovedWordsArray);
+
+        // Set achieved grade level and reading level
+        setAchievedGradeLevel(newMetrics.gradeLevel);
+        setAchievedReadingLevel(getEducationLevel(newMetrics.gradeLevel).level);
+
+        // Store changes made
+        if (data.changesMade && Array.isArray(data.changesMade)) {
+          setChangesMade(data.changesMade);
+        } else {
+          setChangesMade([]);
+        }
+
+        // Store critical changes
+        if (data.criticalChanges && Array.isArray(data.criticalChanges)) {
+          setCriticalChanges(data.criticalChanges);
+        } else {
+          setCriticalChanges([]);
+        }
+
+        // Store replacements
+        if (data.replacements && Array.isArray(data.replacements)) {
+          setReplacements(data.replacements);
+        } else {
+          setReplacements([]);
+        }
+
+        // Extract plain text for sentence comparison
+        const improvedTempDiv = document.createElement("div");
+        improvedTempDiv.innerHTML = improvedHTML;
+        const plainImprovedText = improvedTempDiv.textContent || improvedTempDiv.innerText || "";
+
+        // Map sentence changes
+        const originalSentences = plainText.split(/[.!?]+\s*/).filter((s) => s.trim());
+        const improvedSentences = plainImprovedText.split(/[.!?]+\s*/).filter((s) => s.trim());
+
+        const changes: SentenceChange[] = improvedSentences.map((sent, idx) => ({
+          originalSentence: originalSentences[idx] || "",
+          improvedSentence: sent,
+          changeType: originalSentences[idx] !== sent ? "Simplified" : "Unchanged",
+          isChanged: originalSentences[idx] !== sent,
+        }));
+
+        setSentenceChanges(changes);
+      }
+    } catch (error) {
+      console.error("Error generating improved version:", error);
+      setShowImprovedEditor(false);
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   const handleSaveTargetLevel = (level: "professionals" | "general" | "widest") => {
@@ -264,7 +435,7 @@ const App = () => {
                   Edit text
                 </button>
                 <button
-                  onClick={() => console.log("Generate improved version")}
+                  onClick={generateImprovedVersion}
                   disabled={isGenerating}
                   className="px-4 py-2 text-[14px] font-medium text-white bg-[#2c492e] hover:bg-[#1f3321] rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#2c492e]"
                 >
