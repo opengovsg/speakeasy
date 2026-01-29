@@ -10,7 +10,7 @@ import { ImprovedVersionViewer } from "./components/ImprovedVersionViewer";
 import { MethodologyModal } from "./components/MethodologyModal";
 import { LoadingOverlay } from "./components/LoadingOverlay";
 
-export interface SentenceChange {
+interface SentenceChange {
   originalSentence: string;
   improvedSentence: string;
   changeType: string;

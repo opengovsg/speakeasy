@@ -1,5 +1,5 @@
 // Blacklist of common Singapore acronyms that should be explained
-export const acronymBlacklist = new Set([
+const acronymBlacklist = new Set([
   // Housing
   "HDB",
   "BTO",
@@ -288,15 +288,6 @@ const unitsAndMeasurements = new Set([
   "DB",
 ]);
 
-export interface AcronymIssue {
-  acronym: string;
-  issues: string[];
-  positions: number[]; // Sentence indices where the acronym appears
-  inHeadings: boolean;
-  usedOnce: boolean;
-  noExpansion: boolean;
-}
-
 // Check if a word is an acronym
 export function isAcronym(word: string, commonWords?: Set<string>): boolean {
   const cleanWord = word.replace(/[^a-zA-Z&]/g, "");
@@ -327,20 +318,4 @@ export function isAcronym(word: string, commonWords?: Set<string>): boolean {
   }
 
   return false;
-}
-
-// Find expansion pattern (e.g., "Central Provident Fund (CPF)" or "CPF (Central Provident Fund)")
-export function findExpansion(text: string, acronym: string): { found: boolean; position: number } {
-  // Pattern 1: "Full Text (ACRONYM)"
-  const pattern1 = new RegExp(`([A-Z][\\w\\s&-]+)\\s*\\(${acronym}\\)`, "g");
-  // Pattern 2: "ACRONYM (Full Text)"
-  const pattern2 = new RegExp(`${acronym}\\s*\\(([A-Z][\\w\\s&-]+)\\)`, "g");
-
-  const match1 = pattern1.exec(text);
-  const match2 = pattern2.exec(text);
-
-  if (match1) return { found: true, position: match1.index };
-  if (match2) return { found: true, position: match2.index };
-
-  return { found: false, position: -1 };
 }
