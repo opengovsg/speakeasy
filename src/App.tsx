@@ -43,12 +43,12 @@ interface ReadabilityMetrics {
  * - Output: "Travel tips\nGuidance..."
  * - NOT: "Travel tipsGuidance..." (no word merging)
  */
-function extractPlainTextFromHTML(html: string): string {
+const extractPlainTextFromHTML = (html: string): string => {
   const tempDiv = document.createElement("div");
   tempDiv.innerHTML = html;
 
   // Walk through the DOM and build text with proper spacing
-  function extractTextFromNode(node: Node): string {
+  const extractTextFromNode = (node: Node): string => {
     // If it's a text node, return its content
     if (node.nodeType === Node.TEXT_NODE) {
       return node.textContent || "";
@@ -107,12 +107,12 @@ function extractPlainTextFromHTML(html: string): string {
  * - Input: "1. What is property tax?"
  * - Output: ["1. What is property tax?"]
  */
-function escapeRegExp(input: string): string {
+const escapeRegExp = (input: string): string => {
   // Escape characters that have special meaning in regular expressions
   return input.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
+};
 
-function getSentences(text: string): string[] {
+const getSentences = (text: string): string[] => {
   // Common abbreviations that should not be treated as sentence boundaries
   const abbreviations = [
     "e.g.",
@@ -228,7 +228,7 @@ function getSentences(text: string): string[] {
  * - Input: "Budget 2025"
  * - Output: ["Budget", "2025"] (includes year)
  */
-function getWords(text: string): string[] {
+const getWords = (text: string): string[] => {
   // Words are separated by whitespace
   const words = text
     .split(/\s+/)
@@ -268,7 +268,7 @@ function getWords(text: string): string[] {
 }
 
 // Calculate Flesch-Kincaid metrics
-function calculateReadability(text: string): ReadabilityMetrics {
+const calculateReadability = (text: string): ReadabilityMetrics => {
   // Extract plain text from HTML using canonical pipeline
   const plainText = extractPlainTextFromHTML(text);
 
@@ -335,10 +335,10 @@ function calculateReadability(text: string): ReadabilityMetrics {
 // 9-10: Secondary 3-4
 // 11-12: Pre-university/JC
 // 13+: University
-function getEducationLevel(gradeLevel: number): {
+const getEducationLevel = (gradeLevel: number): {
   level: string;
   ageRange: string;
-} {
+} => {
   if (gradeLevel < 1) return { level: "Preschool", ageRange: "4-6" };
   if (gradeLevel <= 3) return { level: "Primary 1-3", ageRange: "7-9" };
   if (gradeLevel <= 6) return { level: "Primary 4-6", ageRange: "10-12" };
@@ -348,7 +348,7 @@ function getEducationLevel(gradeLevel: number): {
   return { level: "University", ageRange: "19+" };
 }
 
-export default function App() {
+const App = () => {
   const [text, setText] = useState("");
   const [originalText, setOriginalText] = useState("");
   const [metrics, setMetrics] = useState<ReadabilityMetrics | null>(null);
@@ -1199,4 +1199,6 @@ export default function App() {
       )}
     </div>
   );
-}
+};
+
+export default App;

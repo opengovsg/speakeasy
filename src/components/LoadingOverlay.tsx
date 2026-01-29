@@ -12,7 +12,7 @@ const loadingMessages = [
   "Meeting DSS BD-4: Write in a clear and concise manner that is easy to read and understand; Choose simple words that most people can understand.",
 ];
 
-export function LoadingOverlay({ isVisible, message: _message }: LoadingOverlayProps) {
+export const LoadingOverlay = ({ isVisible, message: _message }: LoadingOverlayProps) => {
   const [rotation, setRotation] = useState(0);
   const [progress, setProgress] = useState(0);
   const [messageIndex, setMessageIndex] = useState(0);

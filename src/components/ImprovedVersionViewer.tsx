@@ -18,14 +18,14 @@ interface ImprovedVersionViewerProps {
   copied?: boolean;
 }
 
-export function ImprovedVersionViewer({
+export const ImprovedVersionViewer = ({
   content,
   originalContent,
   replacements,
   onContentChange,
   onCopy,
   copied = false,
-}: ImprovedVersionViewerProps) {
+}: ImprovedVersionViewerProps) => {
   const editorRef = useRef<HTMLDivElement>(null);
   const [tooltipContent, setTooltipContent] = useState<string | null>(null);
   const [tooltipPosition, setTooltipPosition] = useState({ x: 0, y: 0 });

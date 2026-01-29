@@ -14,12 +14,12 @@ export interface UseBaseEditorOptions {
  * Shared base editor hook with common configuration.
  * Both RichTextEditor and AnalysisTextViewer use this for consistent setup.
  */
-export function useBaseEditor({
+export const useBaseEditor = ({
   content,
   editable = true,
   extensions = [],
   onUpdate,
-}: UseBaseEditorOptions) {
+}: UseBaseEditorOptions) => {
   const editor = useEditor({
     extensions: [
       StarterKit.configure({

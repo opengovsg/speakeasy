@@ -15,15 +15,15 @@ interface HighlightData {
 const highlightPluginKey = new PluginKey<DecorationSet>("analysisHighlights");
 
 // Helper to escape regex special characters
-function escapeRegExp(s: string): string {
+const escapeRegExp = (s: string): string => {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
+};
 
 // Create decorations by walking through the document
-function createDecorations(
+const createDecorations = (
   doc: ProseMirrorNode,
   { jargonWords, longSentences, acronyms }: HighlightData,
-): DecorationSet {
+): DecorationSet => {
   const decorations: Decoration[] = [];
 
   // Collect all text with positions for cross-node matching (long sentences)
@@ -185,12 +185,12 @@ interface AnalysisTextViewerProps {
   acronyms: string[];
 }
 
-export function AnalysisTextViewer({
+export const AnalysisTextViewer = ({
   content,
   jargonWords,
   longSentences,
   acronyms,
-}: AnalysisTextViewerProps) {
+}: AnalysisTextViewerProps) => {
   const initialContentSet = useRef(false);
 
   const editor = useBaseEditor({

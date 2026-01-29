@@ -12,14 +12,14 @@ interface RichTextEditorProps {
   showToolbar?: boolean;
 }
 
-export function RichTextEditor({
+export const RichTextEditor = ({
   value,
   onChange,
   className = "",
   minHeight: _minHeight = "384px",
   placeholder: _placeholder = "Start typing...",
   showToolbar = true,
-}: RichTextEditorProps) {
+}: RichTextEditorProps) => {
   const editor = useBaseEditor({
     content: value,
     extensions: [

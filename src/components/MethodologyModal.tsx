@@ -5,7 +5,7 @@ interface MethodologyModalProps {
   onClose: () => void;
 }
 
-export function MethodologyModal({ isOpen, onClose }: MethodologyModalProps) {
+export const MethodologyModal = ({ isOpen, onClose }: MethodologyModalProps) => {
   if (!isOpen) return null;
 
   return (
@@ -187,4 +187,4 @@ export function MethodologyModal({ isOpen, onClose }: MethodologyModalProps) {
       </div>
     </div>
   );
-}
+};

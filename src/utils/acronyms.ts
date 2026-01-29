@@ -289,7 +289,7 @@ const unitsAndMeasurements = new Set([
 ]);
 
 // Check if a word is an acronym
-export function isAcronym(word: string, commonWords?: Set<string>): boolean {
+export const isAcronym = (word: string, commonWords?: Set<string>): boolean => {
   const cleanWord = word.replace(/[^a-zA-Z&]/g, "");
 
   // Exclude file types
@@ -318,4 +318,4 @@ export function isAcronym(word: string, commonWords?: Set<string>): boolean {
   }
 
   return false;
-}
+};
