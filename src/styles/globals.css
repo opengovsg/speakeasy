@@ -297,3 +297,13 @@ html {
   border-radius: 2px;
   padding: 0 2px;
 }
+
+/* Radio card hover styles */
+.radio-card {
+  transition: all 0.15s ease-in-out;
+}
+
+.radio-card:not(.radio-card-selected):hover {
+  border-color: #2c492e !important;
+  background-color: #f8fafc;
+}

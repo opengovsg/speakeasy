@@ -9,7 +9,7 @@ import {
   getTargetLevelName,
   type ReadabilityMetrics,
 } from "./utils/textAnalysis";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { HelpCircle, Info, Plus, ArrowLeft } from "lucide-react";
 import { RichTextEditor } from "./components/RichTextEditor";
 import { AnalysisTextViewer } from "./components/AnalysisTextViewer";
@@ -73,6 +73,21 @@ const App = () => {
   const [debugImprovedSentences, setDebugImprovedSentences] = useState<string[]>([]);
   const [debugImprovedWords, setDebugImprovedWords] = useState<string[]>([]);
 
+  // Check if editor has actual text content (not just empty HTML tags)
+  const hasTextContent = useMemo(() => {
+    // Strip HTML tags
+    let strippedText = text.replace(/<[^>]*>/g, "");
+    // Decode common HTML entities
+    strippedText = strippedText
+      .replace(/&nbsp;/g, " ")
+      .replace(/&amp;/g, "&")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'");
+    return strippedText.trim().length > 0;
+  }, [text]);
+
   // Reset analysis when text changes
   useEffect(() => {
     if (text.trim() === "") {
@@ -91,7 +106,7 @@ const App = () => {
 
   // Function to perform analysis
   const analyseText = () => {
-    if (!text.trim()) return;
+    if (!hasTextContent) return;
 
     const plainText = extractPlainTextFromHTML(text, document);
     const results = calculateReadability(text, document);
@@ -259,8 +274,13 @@ const App = () => {
             ) : !hasAnalysed ? (
               <button
                 onClick={analyseText}
-                disabled={!text.trim()}
-                className="px-4 py-2 text-[14px] font-medium text-white bg-[#2c492e] hover:bg-[#1f3321] rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#2c492e]"
+                disabled={!hasTextContent}
+                className="px-4 py-2 text-[14px] font-medium text-white rounded-md transition-colors"
+                style={{
+                  backgroundColor: "#2c492e",
+                  opacity: hasTextContent ? 1 : 0.5,
+                  cursor: hasTextContent ? "pointer" : "not-allowed",
+                }}
               >
                 Start analysis
               </button>
@@ -355,10 +375,10 @@ const App = () => {
                 {/* Radio Options */}
                 <div className="space-y-3">
                   <label
-                    className={`flex items-start p-3 rounded-md border cursor-pointer transition-all ${
+                    className={`radio-card flex items-start p-3 rounded-md border cursor-pointer ${
                       targetLevel === "professionals"
-                        ? "bg-[#ebf1eb] border-[#2c492e]"
-                        : "bg-white border-[#cbd5e1] hover:border-[#2c492e]"
+                        ? "radio-card-selected bg-[#ebf1eb] border-[#2c492e]"
+                        : "bg-white border-[#cbd5e1]"
                     }`}
                   >
                     <input
@@ -383,10 +403,10 @@ const App = () => {
                   </label>
 
                   <label
-                    className={`flex items-start p-3 rounded-md border cursor-pointer transition-all ${
+                    className={`radio-card flex items-start p-3 rounded-md border cursor-pointer ${
                       targetLevel === "general"
-                        ? "bg-[#ebf1eb] border-[#2c492e]"
-                        : "bg-white border-[#cbd5e1] hover:border-[#2c492e]"
+                        ? "radio-card-selected bg-[#ebf1eb] border-[#2c492e]"
+                        : "bg-white border-[#cbd5e1]"
                     }`}
                   >
                     <input
@@ -411,10 +431,10 @@ const App = () => {
                   </label>
 
                   <label
-                    className={`flex items-start p-3 rounded-md border cursor-pointer transition-all ${
+                    className={`radio-card flex items-start p-3 rounded-md border cursor-pointer ${
                       targetLevel === "widest"
-                        ? "bg-[#ebf1eb] border-[#2c492e]"
-                        : "bg-white border-[#cbd5e1] hover:border-[#2c492e]"
+                        ? "radio-card-selected bg-[#ebf1eb] border-[#2c492e]"
+                        : "bg-white border-[#cbd5e1]"
                     }`}
                   >
                     <input
