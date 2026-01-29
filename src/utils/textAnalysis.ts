@@ -45,7 +45,9 @@ export const escapeRegExp = (input: string): string => {
  */
 export const extractPlainTextFromHTML = (
   html: string,
-  domParser?: { createElement: (tag: string) => { innerHTML: string; childNodes: NodeListOf<ChildNode> } },
+  domParser?: {
+    createElement: (tag: string) => { innerHTML: string; childNodes: NodeListOf<ChildNode> };
+  },
 ): string => {
   // If DOM parser is provided (browser environment), use it
   if (domParser) {
@@ -313,7 +315,9 @@ export const getWords = (text: string): string[] => {
  */
 export const calculateReadability = (
   text: string,
-  domParser?: { createElement: (tag: string) => { innerHTML: string; childNodes: NodeListOf<ChildNode> } },
+  domParser?: {
+    createElement: (tag: string) => { innerHTML: string; childNodes: NodeListOf<ChildNode> };
+  },
 ): ReadabilityMetrics => {
   // Extract plain text from HTML using canonical pipeline
   const plainText = extractPlainTextFromHTML(text, domParser);
