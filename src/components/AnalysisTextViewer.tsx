@@ -1,5 +1,3 @@
-import { useEffect, useRef } from "react";
-
 interface AnalysisTextViewerProps {
   content: string;
   jargonWords: string[];
@@ -13,57 +11,6 @@ export function AnalysisTextViewer({
   longSentences,
   acronyms,
 }: AnalysisTextViewerProps) {
-  const viewerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!viewerRef.current) return;
-
-    // Reset content
-    viewerRef.current.innerHTML = content;
-
-    const root = viewerRef.current;
-
-    // Helper: Collect all text nodes and build a mapped token list
-    // This allows us to search for sequences of words ignoring HTML structure
-    const getTextNodes = (element: Node): Text[] => {
-      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-      const nodes: Text[] = [];
-      let node;
-      while ((node = walker.nextNode())) {
-        nodes.push(node as Text);
-      }
-      return nodes;
-    };
-
-    const textNodes = getTextNodes(root);
-
-    interface Token {
-      text: string;
-      node: Text;
-      startOffset: number; // index in node.textContent
-      endOffset: number; // index in node.textContent
-    }
-
-    const docTokens: Token[] = [];
-
-    // Tokenize the document text
-    textNodes.forEach((node) => {
-      const text = node.textContent || "";
-      // Find words and their positions
-      // We use a regex that matches non-whitespace
-      const regex = /\S+/g;
-      let match;
-      while ((match = regex.exec(text)) !== null) {
-        docTokens.push({
-          text: match[0],
-          node: node,
-          startOffset: match.index,
-          endOffset: match.index + match[0].length,
-        });
-      }
-    });
-  }, [content, jargonWords, longSentences, acronyms]);
-
   // RENDER PHASE HIGHLIGHTING
   // Instead of complex DOM manipulation after render, let's try to annotate the HTML string *before* render?
   // But that was the regex approach which we decided was risky.
@@ -166,7 +113,6 @@ export function AnalysisTextViewer({
       </div>
 
       <div
-        ref={viewerRef}
         className="p-6 overflow-y-auto prose prose-slate max-w-none bg-[#fcfcfc] flex-1 min-h-0"
         style={{ fontFamily: "Inter, sans-serif" }}
         dangerouslySetInnerHTML={{ __html: highlightedContent }}
