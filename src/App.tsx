@@ -7,7 +7,6 @@ import { RichTextEditor } from "./components/RichTextEditor";
 import { ReadOnlyViewer } from "./components/ReadOnlyViewer";
 import { AnalysisTextViewer } from "./components/AnalysisTextViewer";
 import { ImprovedVersionViewer } from "./components/ImprovedVersionViewer";
-import { TargetLevelModal } from "./components/TargetLevelModal";
 import { MethodologyModal } from "./components/MethodologyModal";
 import { LoadingOverlay } from "./components/LoadingOverlay";
 
@@ -371,7 +370,6 @@ export default function App() {
   const [isGenerating, _setIsGenerating] = useState(false);
   const [targetGradeLevel, setTargetGradeLevel] = useState<number>(8); // Default to Secondary 1-2 (general public)
   const [targetLevel, setTargetLevel] = useState<"professionals" | "general" | "widest">("general");
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const [isMethodologyModalOpen, setIsMethodologyModalOpen] = useState(false);
   const [copiedImproved, setCopiedImproved] = useState(false);
   const [showSideBySide, setShowSideBySide] = useState(false);
@@ -1271,14 +1269,6 @@ export default function App() {
           )}
         </div>
       </div>
-
-      {/* Target Level Modal */}
-      <TargetLevelModal
-        isOpen={isModalOpen}
-        currentLevel={targetLevel}
-        onClose={() => setIsModalOpen(false)}
-        onSave={handleSaveTargetLevel}
-      />
 
       {/* Methodology Modal */}
       <MethodologyModal
