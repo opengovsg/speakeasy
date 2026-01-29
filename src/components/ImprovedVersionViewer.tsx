@@ -137,7 +137,6 @@ export function ImprovedVersionViewer({
           // Sort by start position
           relevantHighlights.sort((a, b) => a.start - b.start);
 
-          let result = "";
           let lastIndexInNode = 0; // Relative to node start
 
           // Filter out overlaps within this node just in case
@@ -158,27 +157,43 @@ export function ImprovedVersionViewer({
             }
           }
 
-          filteredHighlights.forEach((h) => {
-            // Add text before highlight
-            result += text.substring(lastIndexInNode, h.start);
+          const fragment = document.createDocumentFragment();
 
-            // Add highlight
+          filteredHighlights.forEach((h) => {
+            // Add text before highlight as a text node
+            if (h.start > lastIndexInNode) {
+              const beforeText = text.substring(lastIndexInNode, h.start);
+              if (beforeText) {
+                fragment.appendChild(document.createTextNode(beforeText));
+              }
+            }
+
+            // Add highlight as a <mark> element
             const highlightText = text.substring(h.start, h.end);
             const tooltipText =
               h.replacement.type === "jargon"
                 ? `Replaced "${h.replacement.original}"`
                 : h.replacement.reason || `Expanded from "${h.replacement.original}"`;
 
-            result += `<mark class="replacement-highlight" data-tooltip="${tooltipText.replace(/"/g, "&quot;")}">${highlightText}</mark>`;
+            const mark = document.createElement("mark");
+            mark.className = "replacement-highlight";
+            mark.setAttribute("data-tooltip", tooltipText);
+            mark.textContent = highlightText;
+            fragment.appendChild(mark);
 
             lastIndexInNode = h.end;
           });
 
-          // Add remaining text
-          result += text.substring(lastIndexInNode);
+          // Add remaining text after the last highlight as a text node
+          if (lastIndexInNode < text.length) {
+            const remainingText = text.substring(lastIndexInNode);
+            if (remainingText) {
+              fragment.appendChild(document.createTextNode(remainingText));
+            }
+          }
 
           const span = document.createElement("span");
-          span.innerHTML = result;
+          span.appendChild(fragment);
           node.parentNode?.replaceChild(span, node);
         }
 
