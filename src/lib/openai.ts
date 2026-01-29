@@ -2,6 +2,7 @@ import { generateObject } from "ai";
 import { openai } from "@ai-sdk/openai";
 import { z } from "zod";
 import type { GenerateImprovedRequest, AITextImprovementOutput } from "./types";
+import { getTargetLevelDescription } from "./gradeLevel";
 
 // Zod schema for AI response validation
 const replacementSchema = z.object({
@@ -61,19 +62,6 @@ Remember to:
 4. Maintain HTML structure if present`;
 }
 
-function getTargetLevelDescription(gradeLevel: number): string {
-  if (gradeLevel <= 6) {
-    return "Primary school (ages 10-12) - widest reach";
-  } else if (gradeLevel <= 8) {
-    return "Secondary 1-2 (ages 13-14) - general public";
-  } else if (gradeLevel <= 10) {
-    return "Secondary 3-4 (ages 15-16)";
-  } else if (gradeLevel <= 12) {
-    return "Junior College (ages 17-18)";
-  } else {
-    return "University level - professionals";
-  }
-}
 
 export async function generateImprovedText(
   request: GenerateImprovedRequest,
