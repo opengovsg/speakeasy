@@ -23,7 +23,7 @@ jobs:
           fetch-depth: 0
 
       - name: Run Open53
-        uses: hfpg2026/open53@fix/action-issue
+        uses: hfpg2026/open53@v2
         continue-on-error: true
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
