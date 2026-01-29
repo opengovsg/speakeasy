@@ -10,7 +10,6 @@ import { ImprovedVersionViewer } from "./components/ImprovedVersionViewer";
 import { TargetLevelModal } from "./components/TargetLevelModal";
 import { MethodologyModal } from "./components/MethodologyModal";
 import { LoadingOverlay } from "./components/LoadingOverlay";
-import React from "react";
 
 export interface SentenceChange {
   originalSentence: string;
@@ -156,7 +155,7 @@ function getSentences(text: string): string[] {
   // Replace with placeholders to prevent them from being treated as sentence boundaries
   processedText = processedText.replace(
     /(\n|^)(\s*)(\d+|[a-z])\.\s+/gi,
-    (match, newline, spaces, num) => {
+    (_match, newline, spaces, num) => {
       return `${newline}${spaces}|||LIST_${num}|||`;
     },
   );
@@ -166,14 +165,14 @@ function getSentences(text: string): string[] {
 
   // NEW: Detect headings (lines without ending punctuation)
   // A heading is a line that doesn't end with .!? and is reasonably short
-  processedText = processedText.replace(/([^.!?\n]+)\n/g, (match, text) => {
+  processedText = processedText.replace(/([^.!?\n]+)\n/g, (_match, text) => {
     const trimmed = text.trim();
     // If line is non-empty, reasonably short, and doesn't end with punctuation
     // treat it as a heading (separate sentence)
     if (trimmed.length > 0 && trimmed.length < 150) {
       return text + "|||SENTENCE_BREAK|||";
     }
-    return match; // Keep original if too long (likely body text wrapping)
+    return _match; // Keep original if too long (likely body text wrapping)
   });
 
   // Split on sentence boundaries (., ?, !)
@@ -194,7 +193,7 @@ function getSentences(text: string): string[] {
       }
 
       // Restore numbered/lettered list markers
-      sentence = sentence.replace(/\|\|\|LIST_(\d+|[a-z])\|\|\|/gi, (match, num) => {
+      sentence = sentence.replace(/\|\|\|LIST_(\d+|[a-z])\|\|\|/gi, (_match, num) => {
         return `${num}. `;
       });
 
@@ -446,27 +445,6 @@ export default function App() {
     setDetectedLongSentences(longSents);
 
     setHasAnalysed(true);
-  };
-
-  const _handleSampleLoad = (sampleText: string) => {
-    setText(sampleText);
-  };
-
-  const _startOver = () => {
-    setText(originalText);
-    setImprovedVersion("");
-    setImprovedMetrics(null);
-    setSentenceChanges([]);
-    setShowImprovedEditor(false);
-  };
-
-  const _getTargetLevelLabel = (level: number): string => {
-    if (level <= 9) return "Primary 1-3 (ages 7-9)";
-    if (level <= 12) return "Primary 4-6 (ages 10-12)";
-    if (level <= 14) return "Secondary 1-2 (ages 13-14)";
-    if (level <= 16) return "Secondary 3-4 (ages 15-16)";
-    if (level <= 18) return "Pre-University/JC (ages 17-18)";
-    return "University (ages 19+)";
   };
 
   // Get target level name for display

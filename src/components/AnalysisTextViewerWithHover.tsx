@@ -37,7 +37,6 @@ export function AnalysisTextViewerWithHover({
         const text = node.textContent || "";
         if (!text.trim()) return;
 
-        let _highlightedHTML = text;
         const replacements: Array<{ start: number; end: number; type: string; word: string }> = [];
 
         // Find all acronym positions

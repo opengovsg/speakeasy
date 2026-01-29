@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import imgRectangle from "figma:asset/e18e45fef349f1b2b1dab47f4889f753259eaee6.png";
+import imgRectangle from "@/assets/e18e45fef349f1b2b1dab47f4889f753259eaee6.png";
 
 interface LoadingOverlayProps {
   isVisible: boolean;
