@@ -402,7 +402,7 @@ const properNouns = new Set([
 
 // Helper to check if a word is likely a genuine proper noun (person, organisation, place)
 // Returns true only if the word meets strict criteria, excluding formatting-based capitalisation
-function isLikelyProperNoun(word: string, originalText: string): boolean {
+const isLikelyProperNoun = (word: string, originalText: string): boolean => {
   const capitalWord = word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
 
   // Condition 1: Multi-word capitalised phrase (e.g., "Health Promotion Board", "National University")
@@ -432,10 +432,10 @@ function isLikelyProperNoun(word: string, originalText: string): boolean {
   }
 
   return false;
-}
+};
 
 // Helper to check if a word is an acronym (all caps or multiple capitals)
-function isAcronymWord(word: string, originalText: string): boolean {
+const isAcronymWord = (word: string, originalText: string): boolean => {
   // Find the original case of the word in the text
   const wordPattern = new RegExp(`\\b${word}\\b`, "i");
   const match = originalText.match(wordPattern);
@@ -460,7 +460,7 @@ function isAcronymWord(word: string, originalText: string): boolean {
   }
 
   return false;
-}
+};
 
 // Helper function to detect jargon using whitelist approach
 // A word is considered jargon if it's:
@@ -470,7 +470,7 @@ function isAcronymWord(word: string, originalText: string): boolean {
 // 4. NOT in the whitelisted words list (Oxford A1-C1 + countries + Singapore terms)
 // 5. Has 4+ letters
 // 6. Has 3 or more syllables
-export function detectJargon(text: string): { found: boolean; jargon: string[] } {
+export const detectJargon = (text: string): { found: boolean; jargon: string[] } => {
   const wordPattern = /\b[a-zA-Z]+\b/g;
   const words = text.match(wordPattern) || [];
 
@@ -523,27 +523,26 @@ export function detectJargon(text: string): { found: boolean; jargon: string[] }
     found: jargonWords.size > 0,
     jargon: Array.from(jargonWords).sort(),
   };
-}
+};
 
 // Syllable counting function
-export function countSyllables(word: string): number {
-  word = word.toLowerCase().trim();
-  if (word.length <= 3) return 1;
+export const countSyllables = (word: string): number => {
+  let w = word.toLowerCase().trim();
+  if (w.length <= 3) return 1;
 
-  word = word.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, "");
-  word = word.replace(/^y/, "");
+  w = w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, "");
+  w = w.replace(/^y/, "");
 
-  const syllables = word.match(/[aeiouy]{1,2}/g);
+  const syllables = w.match(/[aeiouy]{1,2}/g);
   return syllables ? syllables.length : 1;
-}
+};
 
 // Legacy export for backwards compatibility
-export function containsJargon(text: string): { found: boolean; jargon: string[] } {
-  return detectJargon(text);
-}
+export const containsJargon = (text: string): { found: boolean; jargon: string[] } =>
+  detectJargon(text);
 
 // Check if a single word is jargon
-export function isJargon(word: string, originalText: string = ""): boolean {
+export const isJargon = (word: string, originalText: string = ""): boolean => {
   const cleanWord = word.toLowerCase().replace(/[^a-z]/g, "");
 
   if (!cleanWord || cleanWord.length <= 3) return false;
@@ -567,17 +566,17 @@ export function isJargon(word: string, originalText: string = ""): boolean {
   if (syllableCount <= 3) return false;
 
   return true;
-}
+};
 
 // Detailed analysis of why a word is or isn't jargon
-export function analyzeWord(
+export const analyzeWord = (
   word: string,
   originalText: string = "",
 ): {
   isJargon: boolean;
   reason: string;
   syllableCount: number;
-} {
+} => {
   const cleanWord = word.toLowerCase().replace(/[^a-z]/g, "");
 
   if (!cleanWord) {
@@ -645,4 +644,4 @@ export function analyzeWord(
     reason: `Flagged as jargon (${syllableCount} syllables, not in whitelist)`,
     syllableCount,
   };
-}
+};
