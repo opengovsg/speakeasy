@@ -62,7 +62,6 @@ Remember to:
 4. Maintain HTML structure if present`;
 }
 
-
 export async function generateImprovedText(
   request: GenerateImprovedRequest,
 ): Promise<{ output: AITextImprovementOutput; debugPrompt: string; debugRawResponse: string }> {

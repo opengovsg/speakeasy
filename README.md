@@ -27,17 +27,20 @@ A text readability analysis tool that helps make government and public communica
 ### Setup
 
 1. Install dependencies:
+
    ```bash
    bun install
    ```
 
 2. Create a `.env.local` file with your OpenAI API key:
+
    ```bash
    cp .env.example .env.local
    # Edit .env.local and add your API key
    ```
 
 3. Start the development server:
+
    ```bash
    bun run dev
    ```
@@ -47,6 +50,7 @@ A text readability analysis tool that helps make government and public communica
 ### Alternative: Frontend Only
 
 If you only want to run the frontend without the API:
+
 ```bash
 bun run dev:frontend
 ```
@@ -79,6 +83,7 @@ speakeasy/
 Generates an improved version of text with simplified language.
 
 **Request:**
+
 ```json
 {
   "text": "Plain text content",
@@ -95,6 +100,7 @@ Generates an improved version of text with simplified language.
 ```
 
 **Response:**
+
 ```json
 {
   "improvedText": "Simplified HTML content",
@@ -113,14 +119,14 @@ Generates an improved version of text with simplified language.
 
 ## Scripts
 
-| Command | Description |
-|---------|-------------|
-| `bun run dev` | Start development server (frontend + API) |
-| `bun run dev:frontend` | Start frontend only |
-| `bun run build` | Build for production |
-| `bun run lint` | Run linter |
-| `bun run typecheck` | Run TypeScript type checking |
-| `bun run test` | Run tests |
+| Command                | Description                               |
+| ---------------------- | ----------------------------------------- |
+| `bun run dev`          | Start development server (frontend + API) |
+| `bun run dev:frontend` | Start frontend only                       |
+| `bun run build`        | Build for production                      |
+| `bun run lint`         | Run linter                                |
+| `bun run typecheck`    | Run TypeScript type checking              |
+| `bun run test`         | Run tests                                 |
 
 ## Deployment
 
