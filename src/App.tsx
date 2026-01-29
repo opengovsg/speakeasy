@@ -4,7 +4,6 @@ import { allWhitelistedWords } from "./utils/allWhitelistedWords";
 import { useState, useEffect } from "react";
 import { HelpCircle, Info, Plus, ArrowLeft } from "lucide-react";
 import { RichTextEditor } from "./components/RichTextEditor";
-import { ReadOnlyViewer } from "./components/ReadOnlyViewer";
 import { AnalysisTextViewer } from "./components/AnalysisTextViewer";
 import { ImprovedVersionViewer } from "./components/ImprovedVersionViewer";
 import { MethodologyModal } from "./components/MethodologyModal";
@@ -365,14 +364,12 @@ export default function App() {
   const [debugRawResponse, _setDebugRawResponse] = useState<string>("");
   const [_achievedGradeLevel, _setAchievedGradeLevel] = useState<number | null>(null);
   const [_achievedReadingLevel, _setAchievedReadingLevel] = useState<string>("");
-  const [simplificationNote, _setSimplificationNote] = useState<string>("");
 
   const [isGenerating, _setIsGenerating] = useState(false);
   const [targetGradeLevel, setTargetGradeLevel] = useState<number>(8); // Default to Secondary 1-2 (general public)
   const [targetLevel, setTargetLevel] = useState<"professionals" | "general" | "widest">("general");
   const [isMethodologyModalOpen, setIsMethodologyModalOpen] = useState(false);
   const [copiedImproved, setCopiedImproved] = useState(false);
-  const [showSideBySide, setShowSideBySide] = useState(false);
   const [isStartNewModalOpen, setIsStartNewModalOpen] = useState(false);
   const [detectedJargon, setDetectedJargon] = useState<string[]>([]);
   const [detectedAcronyms, setDetectedAcronyms] = useState<string[]>([]);
@@ -563,11 +560,11 @@ export default function App() {
         {/* Header row with title and action button */}
         <div className="flex items-center justify-between mb-5">
           <h1 className="text-[28px] font-semibold text-[#333]">
-            {showSideBySide ? "Before & After" : hasAnalysed ? "Analysis" : "SpeakEasy"}
+            {hasAnalysed ? "Analysis" : "SpeakEasy"}
           </h1>
 
           <div className="flex items-center gap-3">
-            {showSideBySide || showImprovedEditor ? (
+            {showImprovedEditor ? (
               <button
                 onClick={() => setIsStartNewModalOpen(true)}
                 className="flex items-center gap-2 px-4 py-2 text-[14px] font-medium text-white bg-[#2c492e] hover:bg-[#1f3321] rounded-md transition-colors"
@@ -609,7 +606,7 @@ export default function App() {
         <div className="grid grid-cols-12 gap-5 flex-1" style={{ height: "calc(100vh - 222px)" }}>
           {/* Left side: 7 columns (analysis mode) or 4 columns (improved mode) or 8 columns (side-by-side mode) - Your Content */}
           <div
-            className={`flex flex-col ${showSideBySide ? "col-span-8" : showImprovedEditor ? "col-span-4" : "col-span-7"} h-full min-h-0`}
+            className={`flex flex-col ${showImprovedEditor ? "col-span-4" : "col-span-7"} h-full min-h-0`}
           >
             {!showImprovedEditor && !hasAnalysed ? (
               <RichTextEditor
@@ -626,30 +623,6 @@ export default function App() {
                 longSentences={detectedLongSentences}
                 acronyms={detectedAcronyms}
               />
-            ) : showSideBySide ? (
-              <div className="grid grid-cols-2 gap-4 h-full min-h-0">
-                {/* Original - Read-only */}
-                <ReadOnlyViewer content={originalText} />
-                {/* Improved - Editable */}
-                <ImprovedVersionViewer
-                  content={improvedVersion}
-                  originalContent={originalText}
-                  replacements={replacements}
-                  onContentChange={(newContent) => {
-                    setImprovedVersion(newContent);
-                    const newMetrics = calculateReadability(newContent);
-                    setImprovedMetrics(newMetrics);
-                    // Update debug data
-                    const debugPlainText = extractPlainTextFromHTML(newContent);
-                    const debugSentencesArray = getSentences(debugPlainText);
-                    const debugWordsArray = getWords(debugPlainText);
-                    setDebugImprovedSentences(debugSentencesArray);
-                    setDebugImprovedWords(debugWordsArray);
-                  }}
-                  onCopy={copyImprovedVersion}
-                  copied={copiedImproved}
-                />
-              </div>
             ) : (
               <div className="flex flex-col h-full min-h-0">
                 <h2 className="text-[20px] font-semibold text-[#333] mb-4 flex-shrink-0">
@@ -668,7 +641,7 @@ export default function App() {
           </div>
 
           {/* Middle: 4 columns - Improved Version */}
-          {showImprovedEditor && !showSideBySide && (
+          {showImprovedEditor && (
             <div className="col-span-4 flex flex-col h-full min-h-0">
               <div className="mb-4">
                 <h2 className="text-[20px] font-semibold text-[#333]">Improved version</h2>
@@ -697,11 +670,10 @@ export default function App() {
             </div>
           )}
 
-          {/* Right side: 5 columns (analysis mode) or 4 columns (improved/side-by-side mode) - Analysis/Changes */}
-          {!showSideBySide ? (
-            <div
-              className={`${showImprovedEditor ? "col-span-4" : "col-span-5"} flex flex-col gap-5 overflow-y-auto h-full min-h-0`}
-            >
+          {/* Right side: 5 columns (analysis mode) or 4 columns (improved mode) - Analysis/Changes */}
+          <div
+            className={`${showImprovedEditor ? "col-span-4" : "col-span-5"} flex flex-col gap-5 overflow-y-auto h-full min-h-0`}
+          >
               {/* Target Audience Selector - shown before analysis */}
               {!showImprovedEditor && !hasAnalysed && (
                 <div className="bg-[#fdfdfd] rounded-md border border-[#ddd] p-5 flex-shrink-0">
@@ -1104,7 +1076,6 @@ export default function App() {
                               isGenerating,
                               targetGradeLevel,
                               targetLevel,
-                              showSideBySide,
                               criticalChangesCount: criticalChanges.length,
                               changesMadeCount: changesMade.length,
                               showAllChanges,
@@ -1163,112 +1134,8 @@ export default function App() {
                 )}
               </div>
             </div>
-          ) : (
-            <div className="col-span-4 flex flex-col gap-2.5 overflow-y-auto h-full min-h-0">
-              {/* Reading Level Comparison */}
-              <div className="bg-[#fdfdfd] rounded-md border border-[#ddd] p-5 flex-shrink-0">
-                <h3 className="text-[20px] font-semibold text-[#333] mb-3">Reading level</h3>
-                <div className="space-y-3">
-                  {/* Before */}
-                  <div className="flex items-center justify-between">
-                    <span className="text-[14px] text-[#606060]">Before:</span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[14px] font-medium text-[#606060]">
-                        {metrics ? getEducationLevel(metrics.gradeLevel).level : "N/A"}
-                      </span>
-                      <span className="text-[14px] text-[#94a3b8]">
-                        (Grade {metrics?.gradeLevel || "N/A"})
-                      </span>
-                    </div>
-                  </div>
-                  {/* After */}
-                  <div className="flex items-center justify-between">
-                    <span className="text-[14px] text-[#606060]">After:</span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[14px] font-semibold text-[#2c492e]">
-                        {improvedMetrics
-                          ? getEducationLevel(improvedMetrics.gradeLevel).level
-                          : "N/A"}
-                      </span>
-                      <span className="text-[14px] text-[#2c492e]">
-                        (Grade {improvedMetrics?.gradeLevel || "N/A"})
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Changes Made Card */}
-              <div className="bg-[#fdfdfd] rounded-md border border-[#ddd] p-5 flex-1 min-h-0 flex flex-col">
-                <h3 className="text-[20px] font-semibold text-[#333] mb-4 flex-shrink-0">
-                  Changes made
-                </h3>
-                <div className="overflow-y-auto flex-1 min-h-0">
-                  {criticalChanges.length === 0 && changesMade.length === 0 ? (
-                    <div className="text-center py-8">
-                      <p className="text-[14px] text-[#94a3b8]">No changes detected</p>
-                    </div>
-                  ) : (
-                    <>
-                      {metrics && (
-                        <p className="text-[14px] text-[#606060] mb-4">
-                          Your original text was at a {getEducationLevel(metrics.gradeLevel).level}{" "}
-                          level.
-                        </p>
-                      )}
-                      {improvedMetrics && (
-                        <p className="text-[14px] text-[#606060] mb-4">
-                          The improved version is now at a{" "}
-                          {getEducationLevel(improvedMetrics.gradeLevel).level} level.
-                        </p>
-                      )}
-                      {simplificationNote && (
-                        <div className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-md">
-                          <p className="text-[14px] text-amber-800">
-                            <strong>Note:</strong> {simplificationNote}
-                          </p>
-                        </div>
-                      )}
-                      {criticalChanges.length > 0 && (
-                        <div className="mb-4">
-                          <h4 className="text-[14px] font-semibold text-[#333] mb-2">
-                            Most impactful changes:
-                          </h4>
-                          <ul className="space-y-2">
-                            {criticalChanges.map((change, index) => (
-                              <li key={index} className="flex items-start gap-2">
-                                <span className="text-[#2c492e] font-semibold mt-0.5">
-                                  {index + 1}.
-                                </span>
-                                <span className="text-[14px] text-[#606060] flex-1">{change}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                      {changesMade.length > 0 && (
-                        <div>
-                          <h4 className="text-[14px] font-semibold text-[#333] mb-2">
-                            All changes:
-                          </h4>
-                          <ul className="space-y-2">
-                            {changesMade.map((change, index) => (
-                              <li key={index} className="flex items-start gap-2">
-                                <span className="text-[#2c492e] mt-0.5">•</span>
-                                <span className="text-[14px] text-[#606060] flex-1">{change}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
+          </div>
         </div>
-      </div>
 
       {/* Methodology Modal */}
       <MethodologyModal
@@ -1322,7 +1189,6 @@ export default function App() {
                   setSentenceChanges([]);
                   setChangesMade([]);
                   setShowImprovedEditor(false);
-                  setShowSideBySide(false);
                   setIsStartNewModalOpen(false);
                 }}
                 className="px-4 py-2 bg-[#2c492e] text-white rounded text-[14px] font-medium hover:bg-[#1f3321] transition-colors"
