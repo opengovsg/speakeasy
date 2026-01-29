@@ -88,7 +88,6 @@ export async function generateImprovedText(
     system: systemPrompt,
     prompt: userPrompt,
     temperature: 0.7,
-    maxTokens: 4000,
   });
 
   // Log usage for debugging

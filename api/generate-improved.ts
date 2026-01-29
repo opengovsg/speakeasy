@@ -1,8 +1,8 @@
 import { Hono } from "hono";
 import { handle } from "hono/vercel";
-import { generateImprovedText } from "../src/lib/openai";
-import { calculateGradeLevel } from "../src/lib/gradeLevel";
-import type { GenerateImprovedRequest, GenerateImprovedResponse } from "../src/lib/types";
+import { generateImprovedText } from "../lib/openai";
+import { calculateGradeLevel } from "../lib/gradeLevel";
+import type { GenerateImprovedRequest, GenerateImprovedResponse } from "../lib/types";
 
 const app = new Hono().basePath("/api");
 
