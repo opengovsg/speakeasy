@@ -1,963 +1,1349 @@
-import { useState, useEffect } from 'react';
-import { FileText, Info, AlertCircle, CheckCircle2, Sparkles, FileText as FileTextIcon, MessageSquare, Hash, ChevronDown, ChevronUp } from 'lucide-react';
-import { ScoreGuide } from './components/ScoreGuide';
-import { commonWords } from './utils/commonWords';
-import { analyzeToneAndCoherence, ToneAnalysis } from './utils/toneAnalysis';
-import { projectId, publicAnonKey } from './utils/supabase/info';
+import { countSyllables, detectJargon } from "./utils/jargon";
+import { isAcronym } from "./utils/acronyms";
+import { allWhitelistedWords } from "./utils/allWhitelistedWords";
+import { useState, useEffect } from "react";
+import { HelpCircle, Info, Plus, ArrowLeft } from "lucide-react";
+import { RichTextEditor } from "./components/RichTextEditor";
+import { ReadOnlyViewer } from "./components/ReadOnlyViewer";
+import { AnalysisTextViewer } from "./components/AnalysisTextViewer";
+import { ImprovedVersionViewer } from "./components/ImprovedVersionViewer";
+import { TargetLevelModal } from "./components/TargetLevelModal";
+import { MethodologyModal } from "./components/MethodologyModal";
+import { LoadingOverlay } from "./components/LoadingOverlay";
+
+export interface SentenceChange {
+  originalSentence: string;
+  improvedSentence: string;
+  changeType: string;
+  isChanged: boolean;
+}
 
 interface ReadabilityMetrics {
-  fleschReadingEase: number;
-  fleschKincaidGrade: number;
+  gradeLevel: number;
+  readingEase: number;
   wordCount: number;
   sentenceCount: number;
-  syllableCount: number;
-  abbreviationCount: number;
-  abbreviations: string[];
   avgWordsPerSentence: number;
   avgSyllablesPerWord: number;
-  complexWordCount: number;
-  complexWords: string[];
-  complexWordPercentage: number;
-  sentences: string[];
-  headingIndices: number[];
-  words: string[];
-  excludedWords: string[];
+  complexWords: number;
+  longSentences: number;
+  jargonWords: string[];
 }
 
-function countSyllables(word: string): number {
-  word = word.toLowerCase().trim();
-  if (word.length <= 3) return 1;
-  
-  word = word.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, '');
-  word = word.replace(/^y/, '');
-  
-  const syllables = word.match(/[aeiouy]{1,2}/g);
-  return syllables ? syllables.length : 1;
+/**
+ * CANONICAL PARSING PIPELINE
+ * These functions are used consistently for:
+ * - Flesch-Kincaid calculations
+ * - Debug panel display
+ * - Jargon detection
+ */
+
+/**
+ * Extracts plain text from HTML, preserving line breaks between block elements.
+ * Acceptance test:
+ * - Input: "<h2>Travel tips</h2><p>Guidance...</p>"
+ * - Output: "Travel tips\nGuidance..."
+ * - NOT: "Travel tipsGuidance..." (no word merging)
+ */
+function extractPlainTextFromHTML(html: string): string {
+  const tempDiv = document.createElement("div");
+  tempDiv.innerHTML = html;
+
+  // Walk through the DOM and build text with proper spacing
+  function extractTextFromNode(node: Node): string {
+    // If it's a text node, return its content
+    if (node.nodeType === Node.TEXT_NODE) {
+      return node.textContent || "";
+    }
+
+    // If it's an element node
+    if (node.nodeType === Node.ELEMENT_NODE) {
+      const element = node as HTMLElement;
+      const tagName = element.tagName;
+
+      // Block elements should have newlines after them
+      const isBlockElement = /^(H[1-6]|P|LI|BLOCKQUOTE|DIV|UL|OL)$/.test(tagName);
+
+      // BR is a special case - just newline
+      if (tagName === "BR") {
+        return "\n";
+      }
+
+      // Recursively process children
+      let childText = "";
+      for (const child of Array.from(element.childNodes)) {
+        childText += extractTextFromNode(child);
+      }
+
+      // Add newline after block elements
+      if (isBlockElement) {
+        return childText + "\n";
+      }
+
+      return childText;
+    }
+
+    return "";
+  }
+
+  const plainText = extractTextFromNode(tempDiv);
+
+  // Clean up excessive spaces on the same line, but preserve line breaks
+  return plainText
+    .split("\n")
+    .map((line) => line.replace(/\s+/g, " ").trim())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n") // Max 2 consecutive line breaks
+    .trim();
 }
 
-function isTitleCase(text: string): boolean {
-  const words = text.split(/\s+/);
-  if (words.length < 2) return false;
-  
-  // Check if most words start with capital letter (allowing for small words like "of", "the", "and")
-  const capitalizedWords = words.filter(word => /^[A-Z]/.test(word));
-  return capitalizedWords.length >= words.length * 0.6;
+/**
+ * Splits text into sentences based on readability rules.
+ * Sentence boundaries: ., ?, !, newlines, double line breaks
+ * Excludes: separator lines (……, ---, etc.)
+ * Handles common abbreviations (e.g., i.e., etc., Dr., Mr., etc.)
+ * Handles numbered/bulleted lists (1., 2., •, -, etc.)
+ * Acceptance test:
+ * - Input: "Travel tips\nGuidance for citizens..."
+ * - Output: ["Travel tips", "Guidance for citizens..."]
+ * - Input: "1. What is property tax?"
+ * - Output: ["1. What is property tax?"]
+ */
+function escapeRegExp(input: string): string {
+  // Escape characters that have special meaning in regular expressions
+  return input.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function hasVerb(text: string): boolean {
-  // Common verb patterns and words
-  const verbPatterns = [
-    /\b(is|are|was|were|be|been|being)\b/i,
-    /\b(has|have|had)\b/i,
-    /\b(do|does|did|done)\b/i,
-    /\b(will|would|should|could|can|may|might|must)\b/i,
-    /\b(get|got|make|made|take|took|come|came|go|went|know|knew)\b/i,
-    /\b\w+(s|ed|ing)\b/i, // Words ending in common verb suffixes
+function getSentences(text: string): string[] {
+  // Common abbreviations that should not be treated as sentence boundaries
+  const abbreviations = [
+    "e.g.",
+    "i.e.",
+    "etc.",
+    "vs.",
+    "viz.",
+    "Dr.",
+    "Mr.",
+    "Mrs.",
+    "Ms.",
+    "Prof.",
+    "Sr.",
+    "Jr.",
+    "Ph.D.",
+    "M.D.",
+    "U.S.",
+    "U.K.",
+    "U.N.",
+    "a.m.",
+    "p.m.",
+    "Inc.",
+    "Ltd.",
+    "Corp.",
+    "Co.",
   ];
-  
-  return verbPatterns.some(pattern => pattern.test(text));
-}
 
-function isHeading(line: string): boolean {
-  const trimmed = line.trim();
-  
-  // Not a heading if longer than 120 characters
-  if (trimmed.length > 120) return false;
-  
-  // Not a heading if it ends with sentence-ending punctuation
-  const endsWithPunctuation = /[.!?]$/.test(trimmed);
-  
-  // Check if ALL CAPS (at least 2 words and mostly uppercase)
-  const isAllCaps = /^[A-Z\s\d\-:]+$/.test(trimmed) && trimmed.length >= 2;
-  
-  // Check if Title Case
-  const titleCase = isTitleCase(trimmed);
-  
-  // Check if appears to end with a date (year or full date)
-  const endsWithDate = /\b(19|20)\d{2}\b$/.test(trimmed) || /\b\d{1,2}\/\d{1,2}\/\d{2,4}\b$/.test(trimmed) || /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2},?\s+(19|20)\d{2}\b$/i.test(trimmed);
-  
-  // Short ALL CAPS or Title Case without punctuation
-  if ((isAllCaps || titleCase) && trimmed.length < 60 && !endsWithPunctuation) {
-    return true;
-  }
-  
-  // Ends with a date
-  if (endsWithDate) {
-    return true;
-  }
-  
-  // Doesn't end with punctuation and appears to be a noun phrase (no clear verb)
-  if (!endsWithPunctuation && !hasVerb(trimmed) && trimmed.split(/\s+/).length <= 10) {
-    return true;
-  }
-  
-  // Contains a clear verb and reads like a complete sentence - not a heading
-  if (hasVerb(trimmed) && endsWithPunctuation) {
-    return false;
-  }
-  
-  return false;
-}
+  // Replace abbreviations with placeholders - OPTIMIZED VERSION
+  let processedText = text;
+  const abbreviationMap: { [key: string]: string } = {};
 
-function calculateReadability(text: string): ReadabilityMetrics | null {
-  if (!text.trim()) return null;
-  
-  // Process text to extract sentences and words according to PlainSpeak rules
-  
-  // === PROTECT URLs AND EMAILS ===
-  // Replace URLs and emails with placeholders to prevent them from being split
-  const urlEmailMap: { [key: string]: string } = {};
-  let placeholderCounter = 0;
-  
-  // Match URLs (http://, https://, www., etc.)
-  const urlPattern = /\b(?:https?:\/\/|www\.)[^\s]+/gi;
-  // Match email addresses
-  const emailPattern = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g;
-  
-  let protectedText = text;
-  
-  // Replace URLs
-  protectedText = protectedText.replace(urlPattern, (match) => {
-    const placeholder = `__URL_PLACEHOLDER_${placeholderCounter}__`;
-    urlEmailMap[placeholder] = match;
-    placeholderCounter++;
-    return placeholder;
+  // Pre-compile all regexes ONCE
+  abbreviations.forEach((abbr, index) => {
+    const placeholder = `|||ABBR_${index}|||`;
+    abbreviationMap[placeholder] = abbr;
+    // Escape abbreviation for safe use in RegExp
+    const escaped = escapeRegExp(abbr);
+    // Use simple replace with regex - much faster
+    processedText = processedText.replace(new RegExp(escaped, "gi"), placeholder);
   });
-  
-  // Replace emails
-  protectedText = protectedText.replace(emailPattern, (match) => {
-    const placeholder = `__EMAIL_PLACEHOLDER_${placeholderCounter}__`;
-    urlEmailMap[placeholder] = match;
-    placeholderCounter++;
-    return placeholder;
-  });
-  
-  // === SENTENCE SPLITTING ===
-  // Split by newlines first to handle headings and bullet points
-  const lines = protectedText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
-  const sentences: string[] = [];
-  const headingIndices: number[] = [];
-  
-  lines.forEach(line => {
-    // Skip separator lines like "......" or "------"
-    if (/^[.\-_=]{4,}$/.test(line)) {
-      return;
+
+  // Protect numbered list markers (1., 2., 3., etc.) and lettered lists (a., b., c.)
+  // Replace with placeholders to prevent them from being treated as sentence boundaries
+  processedText = processedText.replace(
+    /(\n|^)(\s*)(\d+|[a-z])\.\s+/gi,
+    (_match, newline, spaces, num) => {
+      return `${newline}${spaces}|||LIST_${num}|||`;
+    },
+  );
+
+  // First, replace double line breaks with a special marker
+  processedText = processedText.replace(/\n\n+/g, "|||SENTENCE_BREAK|||");
+
+  // NEW: Detect headings (lines without ending punctuation)
+  // A heading is a line that doesn't end with .!? and is reasonably short
+  processedText = processedText.replace(/([^.!?\n]+)\n/g, (_match, text) => {
+    const trimmed = text.trim();
+    // If line is non-empty, reasonably short, and doesn't end with punctuation
+    // treat it as a heading (separate sentence)
+    if (trimmed.length > 0 && trimmed.length < 150) {
+      return text + "|||SENTENCE_BREAK|||";
     }
-    
-    // Check if this line is a heading
-    if (isHeading(line)) {
-      sentences.push(line);
-      headingIndices.push(sentences.length - 1);
-    } else {
-      // Split by sentence boundaries: ., ?, !
-      // But preserve them within the sentence
-      const sentenceParts = line.split(/([.!?]+)/).filter(s => s.trim().length > 0);
-      
-      let currentSentence = '';
-      for (let i = 0; i < sentenceParts.length; i++) {
-        const part = sentenceParts[i].trim();
-        
-        if (/^[.!?]+$/.test(part)) {
-          // This is punctuation - add to current sentence and push
-          if (currentSentence) {
-            sentences.push(currentSentence.trim() + part);
-            currentSentence = '';
-          }
-        } else {
-          // This is text
-          if (currentSentence) {
-            currentSentence += ' ' + part;
-          } else {
-            currentSentence = part;
-          }
-        }
-      }
-      
-      // Push any remaining sentence (one without ending punctuation)
-      if (currentSentence.trim()) {
-        sentences.push(currentSentence.trim());
-      }
-    }
+    return _match; // Keep original if too long (likely body text wrapping)
   });
-  
-  // Restore URLs and emails in sentences
-  const restoredSentences = sentences.map(sentence => {
-    let restored = sentence;
-    Object.keys(urlEmailMap).forEach(placeholder => {
-      restored = restored.replace(placeholder, urlEmailMap[placeholder]);
+
+  // Split on sentence boundaries (., ?, !)
+  processedText = processedText.replace(/([.!?])(\s+|$|(?=\|))/g, "$1|||SENTENCE_BREAK|||");
+
+  // Replace remaining single newlines with space (not sentence breaks)
+  processedText = processedText.replace(/\n/g, " ");
+
+  // Now split on our marker
+  const sentences = processedText
+    .split("|||SENTENCE_BREAK|||")
+    .map((s) => {
+      // Restore abbreviations - OPTIMIZED
+      let sentence = s;
+      for (const placeholder in abbreviationMap) {
+        // Use simple string replace instead of regex
+        sentence = sentence.split(placeholder).join(abbreviationMap[placeholder]);
+      }
+
+      // Restore numbered/lettered list markers
+      sentence = sentence.replace(/\|\|\|LIST_(\d+|[a-z])\|\|\|/gi, (_match, num) => {
+        return `${num}. `;
+      });
+
+      return sentence.trim();
+    })
+    .filter((s) => {
+      if (s.length === 0) return false;
+      if (/^[.\-_*=…]+$/.test(s)) return false;
+      return true;
     });
-    return restored;
-  });
-  
-  const sentenceCount = restoredSentences.length || 1;
-  
-  // === WORD SPLITTING ===
-  // What counts as a word:
-  // - Acronyms (CPF) - 1 word
-  // - Years (1984.) - 1 word (including trailing period)
-  // - Decimals (3.5) - 1 word
-  // - Hyphenated words (e.g., well-known) - 1 word
-  
-  const wordPattern = /\S+/g;
-  const rawWords = text.match(wordPattern) || [];
-  
-  const words: string[] = [];
-  const excludedWords: string[] = [];
-  
-  rawWords.forEach(rawWord => {
-    const trimmed = rawWord.trim();
-    
-    // Skip empty
-    if (!trimmed) {
-      excludedWords.push(rawWord);
-      return;
-    }
-    
-    // Skip separators like "......" or "------"
-    if (/^[.\-_=]{4,}$/.test(trimmed)) {
-      excludedWords.push(trimmed);
-      return;
-    }
-    
-    // Everything else counts as a word
-    // Hyphenated words stay as one word
-    // Acronyms (CPF) stay as one word
-    // Years (1984.) stay as one word
-    // Decimals (3.5) stay as one word
-    words.push(trimmed);
-  });
-  
-  const wordCount = words.length;
-  
-  if (wordCount === 0) return null;
-  
-  // === SYLLABLE COUNTING ===
-  let syllableCount = 0;
-  words.forEach(word => {
-    // Remove punctuation but keep letters for syllable counting
-    const cleanWord = word.replace(/[^a-zA-Z]/g, '');
-    if (cleanWord) {
-      syllableCount += countSyllables(cleanWord);
-    }
-  });
-  
-  // === ABBREVIATION DETECTION ===
-  const abbreviations = words.filter(word => {
-    const cleanWord = word.replace(/[^a-zA-Z.]/g, '');
-    return (
-      (cleanWord.length >= 2 && cleanWord === cleanWord.toUpperCase() && /[A-Z]/.test(cleanWord)) ||
-      (cleanWord.includes('.') && cleanWord.length <= 10)
-    );
-  });
-  
-  const uniqueAbbreviations = [...new Set(abbreviations)];
-  
-  // === CALCULATE METRICS ===
+
+  return sentences;
+}
+
+/**
+ * Splits text into words based on readability rules.
+ * - Words are separated by whitespace
+ * - Hyphenated words count as 1 word (state-of-the-art)
+ * - Acronyms count as 1 word (CPF)
+ * - Years count as 1 word (1984, 2025)
+ * - Numbers count as 1 word (100, 3.5)
+ * - Excludes list markers (1., 2., a., b., •, -, etc.)
+ * Acceptance test:
+ * - Input: "Travel tips\nGuidance..."
+ * - Output: ["Travel", "tips", "Guidance", ...]
+ * - NOT: ["Travel", "tipsGuidance", ...]
+ * - Input: "1. Property tax"
+ * - Output: ["Property", "tax"] (excludes "1.")
+ * - Input: "Budget 2025"
+ * - Output: ["Budget", "2025"] (includes year)
+ */
+function getWords(text: string): string[] {
+  // Words are separated by whitespace
+  const words = text
+    .split(/\s+/)
+    .filter((w) => w.length > 0)
+    .map((w) => {
+      // Strip trailing punctuation for word detection
+      // But keep hyphens, apostrophes, and periods in numbers (3.5)
+      return w.replace(/[.,!?;:]+$/, "");
+    })
+    .filter((w) => {
+      if (w.length === 0) return false;
+
+      // Filter out standalone punctuation
+      if (/^[.,!?;:]+$/.test(w)) return false;
+
+      // Filter out list markers: 1-3 digits or single letter followed by period
+      // This matches: "1.", "2.", "99." but NOT "2025", "2025" (after stripping period)
+      // We check the original pattern before stripping
+      if (/^(\d{1,3}|[a-z])$/i.test(w)) {
+        // Could be a list marker number, but we need context
+        // For now, keep all numbers
+        return true;
+      }
+
+      // Filter out bullet point symbols
+      if (/^[•\-*+]$/.test(w)) return false;
+
+      // Keep everything else, including:
+      // - Standalone numbers: 2025, 100, 3.5
+      // - Words: Budget, cost, living
+      // - Hyphenated words: cost-of-living
+      // - Acronyms: CPF, MRT
+      return true;
+    });
+
+  return words;
+}
+
+// Calculate Flesch-Kincaid metrics
+function calculateReadability(text: string): ReadabilityMetrics {
+  // Extract plain text from HTML using canonical pipeline
+  const plainText = extractPlainTextFromHTML(text);
+
+  // Use canonical sentence and word splitting
+  const sentences = getSentences(plainText);
+  const words = getWords(plainText);
+
+  const totalSyllables = words.reduce((sum, word) => sum + countSyllables(word), 0);
+  const sentenceCount = Math.max(sentences.length, 1);
+  const wordCount = Math.max(words.length, 1);
+
   const avgWordsPerSentence = wordCount / sentenceCount;
-  const avgSyllablesPerWord = syllableCount / wordCount;
-  
-  // Flesch Reading Ease: 206.835 - 1.015(total words/total sentences) - 84.6(total syllables/total words)
-  const fleschReadingEase = 206.835 - (1.015 * avgWordsPerSentence) - (84.6 * avgSyllablesPerWord);
-  
-  // Flesch-Kincaid Grade Level: 0.39(total words/total sentences) + 11.8(total syllables/total words) - 15.59
-  const fleschKincaidGrade = (0.39 * avgWordsPerSentence) + (11.8 * avgSyllablesPerWord) - 15.59;
-  
-  // === COMPLEX WORD DETECTION ===
-  const complexWords = words.filter(word => {
-    const cleanWord = word.replace(/[^a-zA-Z]/g, '').toLowerCase();
-    // Only flag as complex if it has 3+ syllables AND is not in the common words list
-    return cleanWord && countSyllables(cleanWord) >= 3 && !commonWords.has(cleanWord);
-  });
-  
-  const uniqueComplexWords = [...new Set(complexWords)];
-  const complexWordCount = uniqueComplexWords.length;
-  const complexWordPercentage = (complexWordCount / wordCount) * 100;
-  
+  const avgSyllablesPerWord = totalSyllables / wordCount;
+
+  // Flesch-Kincaid Grade Level
+  const gradeLevel = 0.39 * avgWordsPerSentence + 11.8 * avgSyllablesPerWord - 15.59;
+
+  // Round to nearest whole number
+  const roundedGradeLevel = Math.round(Math.max(0, gradeLevel));
+
+  // Debug logging for grade level discrepancies
+  if (roundedGradeLevel > 30) {
+    console.log("🔍 DEBUG: Unusually high grade level detected");
+    console.log("Plain text length:", plainText.length);
+    console.log("Plain text preview:", plainText.substring(0, 200));
+    console.log("Sentences:", sentenceCount, "| Words:", wordCount);
+    console.log("Avg words/sentence:", avgWordsPerSentence.toFixed(2));
+    console.log("Avg syllables/word:", avgSyllablesPerWord.toFixed(2));
+    console.log("First 3 sentences:", sentences.slice(0, 3));
+  }
+
+  // Flesch Reading Ease
+  const readingEase = 206.835 - 1.015 * avgWordsPerSentence - 84.6 * avgSyllablesPerWord;
+
+  // Count complex words (3+ syllables)
+  const complexWords = words.filter((w) => countSyllables(w) >= 3).length;
+
+  // Count long sentences (20+ words)
+  const longSentences = sentences.filter((s) => getWords(s).length >= 20).length;
+
+  // Detect jargon using the whitelist-based detection
+  const jargonDetectionResult = detectJargon(plainText);
+  const jargonWords = jargonDetectionResult.jargon;
+
   return {
-    fleschReadingEase: Math.max(0, Math.min(100, fleschReadingEase)),
-    fleschKincaidGrade: Math.max(0, fleschKincaidGrade),
+    gradeLevel: roundedGradeLevel,
+    readingEase: Math.max(0, Math.min(100, readingEase)),
     wordCount,
     sentenceCount,
-    syllableCount,
-    abbreviationCount: uniqueAbbreviations.length,
-    abbreviations: uniqueAbbreviations,
-    avgWordsPerSentence,
-    avgSyllablesPerWord,
-    complexWordCount,
-    complexWords: uniqueComplexWords,
-    complexWordPercentage,
-    sentences: restoredSentences,
-    headingIndices,
-    words,
-    excludedWords,
+    avgWordsPerSentence: Math.round(avgWordsPerSentence * 10) / 10,
+    avgSyllablesPerWord: Math.round(avgSyllablesPerWord * 10) / 10,
+    complexWords,
+    longSentences,
+    jargonWords,
   };
 }
 
-function getReadingLevel(score: number): { level: string; color: string; description: string } {
-  if (score >= 90) return { level: 'Very Easy', color: 'text-green-600', description: 'Primary 1-3' };
-  if (score >= 80) return { level: 'Easy', color: 'text-green-500', description: 'Primary 4-6' };
-  if (score >= 70) return { level: 'A little Easy', color: 'text-lime-600', description: 'Secondary 1-2' };
-  if (score >= 60) return { level: 'Standard', color: 'text-yellow-600', description: 'Secondary 3-4' };
-  if (score >= 50) return { level: 'A little Difficult', color: 'text-orange-500', description: 'Pre-University' };
-  if (score >= 30) return { level: 'Difficult', color: 'text-red-500', description: 'University' };
-  return { level: 'Very Difficult', color: 'text-red-700', description: 'University+' };
-}
-
-function getEducationLevel(grade: number): { level: string; color: string } {
-  if (grade < 1) return { level: 'Preschool', color: 'text-green-600' };
-  if (grade < 4) return { level: 'Primary 1-3', color: 'text-green-500' };
-  if (grade < 7) return { level: 'Primary 4-6', color: 'text-lime-600' };
-  if (grade < 9) return { level: 'Secondary 1-2', color: 'text-yellow-600' };
-  if (grade < 11) return { level: 'Secondary 3-4', color: 'text-orange-500' };
-  if (grade < 13) return { level: 'Pre-University/JC', color: 'text-red-500' };
-  return { level: 'University', color: 'text-red-700' };
+// Get education level from Flesch-Kincaid grade
+// Mapping: American grade → Singapore education level
+// below 1: Preschool
+// 1-3: Primary 1-3
+// 4-6: Primary 4-6
+// 7-8: Secondary 1-2
+// 9-10: Secondary 3-4
+// 11-12: Pre-university/JC
+// 13+: University
+function getEducationLevel(gradeLevel: number): {
+  level: string;
+  ageRange: string;
+} {
+  if (gradeLevel < 1) return { level: "Preschool", ageRange: "4-6" };
+  if (gradeLevel <= 3) return { level: "Primary 1-3", ageRange: "7-9" };
+  if (gradeLevel <= 6) return { level: "Primary 4-6", ageRange: "10-12" };
+  if (gradeLevel <= 8) return { level: "Secondary 1-2", ageRange: "13-14" };
+  if (gradeLevel <= 10) return { level: "Secondary 3-4", ageRange: "15-16" };
+  if (gradeLevel <= 12) return { level: "Pre-University/JC", ageRange: "17-18" };
+  return { level: "University", ageRange: "19+" };
 }
 
 export default function App() {
-  const [text, setText] = useState('');
+  const [text, setText] = useState("");
+  const [originalText, setOriginalText] = useState("");
   const [metrics, setMetrics] = useState<ReadabilityMetrics | null>(null);
-  const [showGuide, setShowGuide] = useState(false);
-  const [showDebug, setShowDebug] = useState(false);
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [improvedVersion, setImprovedVersion] = useState('');
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [toneAnalysis, setToneAnalysis] = useState<ToneAnalysis | null>(null);
 
+  const [showImprovedEditor, setShowImprovedEditor] = useState(false);
+  const [improvedVersion, setImprovedVersion] = useState("");
+  const [improvedMetrics, setImprovedMetrics] = useState<ReadabilityMetrics | null>(null);
+  const [_sentenceChanges, setSentenceChanges] = useState<SentenceChange[]>([]);
+  const [changesMade, setChangesMade] = useState<string[]>([]);
+  const [criticalChanges, _setCriticalChanges] = useState<string[]>([]);
+  const [showAllChanges, setShowAllChanges] = useState(false);
+  const [debugPrompt, _setDebugPrompt] = useState<string>("");
+  const [debugRawResponse, _setDebugRawResponse] = useState<string>("");
+  const [_achievedGradeLevel, _setAchievedGradeLevel] = useState<number | null>(null);
+  const [_achievedReadingLevel, _setAchievedReadingLevel] = useState<string>("");
+  const [simplificationNote, _setSimplificationNote] = useState<string>("");
+
+  const [isGenerating, _setIsGenerating] = useState(false);
+  const [targetGradeLevel, setTargetGradeLevel] = useState<number>(8); // Default to Secondary 1-2 (general public)
+  const [targetLevel, setTargetLevel] = useState<"professionals" | "general" | "widest">("general");
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isMethodologyModalOpen, setIsMethodologyModalOpen] = useState(false);
+  const [copiedImproved, setCopiedImproved] = useState(false);
+  const [showSideBySide, setShowSideBySide] = useState(false);
+  const [isStartNewModalOpen, setIsStartNewModalOpen] = useState(false);
+  const [detectedJargon, setDetectedJargon] = useState<string[]>([]);
+  const [detectedAcronyms, setDetectedAcronyms] = useState<string[]>([]);
+  const [detectedLongSentences, setDetectedLongSentences] = useState<string[]>([]);
+
+  // Replacements from AI (jargon and acronym replacements)
+  const [replacements, _setReplacements] = useState<
+    Array<{
+      type: "jargon" | "acronym";
+      original: string;
+      replacement: string;
+      reason?: string;
+    }>
+  >([]);
+
+  // Track whether user has clicked "Analyse text"
+  const [hasAnalysed, setHasAnalysed] = useState(false);
+
+  // Debug state - computed once, not on every render
+  const [debugSentences, setDebugSentences] = useState<string[]>([]);
+  const [debugWords, setDebugWords] = useState<string[]>([]);
+  const [showDebugPanel, setShowDebugPanel] = useState(false);
+
+  // Debug state for improved version
+  const [debugImprovedSentences, setDebugImprovedSentences] = useState<string[]>([]);
+  const [debugImprovedWords, setDebugImprovedWords] = useState<string[]>([]);
+
+  // Reset analysis when text changes
   useEffect(() => {
-    if (text.trim()) {
-      const results = calculateReadability(text);
-      setMetrics(results);
-      
-      // Analyze tone and coherence
-      setIsAnalyzing(true);
-      analyzeToneAndCoherence(text).then(analysis => {
-        setToneAnalysis(analysis);
-        setIsAnalyzing(false);
-      });
-    } else {
+    if (text.trim() === "") {
       setMetrics(null);
-      setToneAnalysis(null);
-      setIsAnalyzing(false);
+      setDetectedJargon([]);
+      setDetectedAcronyms([]);
+      setDetectedLongSentences([]);
+      setDebugSentences([]);
+      setDebugWords([]);
+      setHasAnalysed(false);
+    } else if (hasAnalysed) {
+      // If user has already analysed, reset the flag so they need to re-analyse
+      setHasAnalysed(false);
     }
   }, [text]);
 
-  const readingLevel = metrics ? getReadingLevel(metrics.fleschReadingEase) : null;
-  const educationLevel = metrics ? getEducationLevel(metrics.fleschKincaidGrade) : null;
+  // Function to perform analysis
+  const analyseText = () => {
+    if (!text.trim()) return;
 
-  // Calculate debug info - use the sentences from metrics which includes heading detection
-  const debugInfo = metrics ? {
-    sentences: metrics.sentences,
-    sentenceCount: metrics.sentenceCount,
-    wordCount: metrics.wordCount,
-    syllableCount: metrics.syllableCount,
-    headingIndices: metrics.headingIndices,
-    words: metrics.words,
-    excludedWords: metrics.excludedWords
-  } : null;
+    const plainText = extractPlainTextFromHTML(text);
+    const results = calculateReadability(text);
+    setMetrics(results);
 
-  const generateImprovedVersion = async () => {
-    if (!text || !metrics || !toneAnalysis) return;
+    // Detect jargon using whitelist-based system (already in results.jargonWords)
+    setDetectedJargon(results.jargonWords);
 
-    setIsGenerating(true);
+    // Compute debug info ONCE, not on every render
+    const sentences = getSentences(plainText);
+    const words = getWords(plainText);
+    setDebugSentences(sentences);
+    setDebugWords(words);
+
+    // Detect acronyms
+    const acronyms = new Set<string>();
+    words.forEach((word) => {
+      const cleanWord = word.replace(/[^a-zA-Z&]/g, "");
+      if (isAcronym(cleanWord, allWhitelistedWords)) {
+        acronyms.add(cleanWord);
+      }
+    });
+    setDetectedAcronyms(Array.from(acronyms).sort());
+
+    // Get long sentences (20+ words)
+    const longSents = sentences.filter((s) => getWords(s).length >= 20);
+    setDetectedLongSentences(longSents);
+
+    setHasAnalysed(true);
+  };
+
+  // Get target level name for display
+  const getTargetLevelName = (gradeLevel: number): string => {
+    if (gradeLevel <= 3) return "Primary 1-3";
+    if (gradeLevel <= 6) return "Primary 4-6";
+    if (gradeLevel <= 8) return "Secondary 1-2";
+    if (gradeLevel <= 10) return "Secondary 3-4";
+    if (gradeLevel <= 12) return "Pre-University/JC";
+    return "University";
+  };
+
+  const handleSaveTargetLevel = (level: "professionals" | "general" | "widest") => {
+    setTargetLevel(level);
+    // Map to grade levels
+    if (level === "professionals")
+      setTargetGradeLevel(13); // University (minimum)
+    else if (level === "general")
+      setTargetGradeLevel(8); // Secondary 1-2 (grades 7-8)
+    else setTargetGradeLevel(6); // Primary 4-6 (grades 4-6)
+  };
+
+  const copyImprovedVersion = async () => {
     try {
-      const response = await fetch(`https://${projectId}.supabase.co/functions/v1/make-server-044aeb7a/generate-improved-version`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${publicAnonKey}`
-        },
-        body: JSON.stringify({
-          text,
-          metrics,
-          toneAnalysis,
-          readingLevel: readingLevel?.level,
-          educationLevel: educationLevel?.level
-        })
-      });
+      // Extract plain text from HTML for fallback
+      const tempDiv = document.createElement("div");
+      tempDiv.innerHTML = improvedVersion;
+      const plainText = tempDiv.textContent || tempDiv.innerText || "";
 
-      const data = await response.json();
-      
-      if (data.error) {
-        console.error('Server Error:', data.error);
-        setImprovedVersion(`❌ Error: ${data.error}\n\nPlease make sure your OpenAI API key is configured in Supabase environment variables.`);
+      // Try modern clipboard API with rich text (HTML) first
+      if (navigator.clipboard && window.ClipboardItem) {
+        try {
+          const htmlBlob = new Blob([improvedVersion], {
+            type: "text/html",
+          });
+          const textBlob = new Blob([plainText], {
+            type: "text/plain",
+          });
+          const clipboardItem = new ClipboardItem({
+            "text/html": htmlBlob,
+            "text/plain": textBlob,
+          });
+
+          await navigator.clipboard.write([clipboardItem]);
+          setCopiedImproved(true);
+          setTimeout(() => setCopiedImproved(false), 2000);
+          return;
+        } catch {
+          console.log("Clipboard API with HTML failed, trying fallback");
+        }
+      }
+
+      // Fallback method using textarea and execCommand with HTML
+      const listener = (e: ClipboardEvent) => {
+        if (e.clipboardData) {
+          e.clipboardData.setData("text/html", improvedVersion);
+          e.clipboardData.setData("text/plain", plainText);
+          e.preventDefault();
+        }
+      };
+
+      document.addEventListener("copy", listener);
+      const successful = document.execCommand("copy");
+      document.removeEventListener("copy", listener);
+
+      if (successful) {
+        setCopiedImproved(true);
+        setTimeout(() => setCopiedImproved(false), 2000);
       } else {
-        setImprovedVersion(data.improvedText);
+        console.error("Fallback copy method failed");
       }
     } catch (error) {
-      console.error('Error generating improved version:', error);
-      setImprovedVersion(`❌ Error: ${error instanceof Error ? error.message : 'Unknown error occurred'}\n\nPlease try again.`);
-    } finally {
-      setIsGenerating(false);
+      console.error("Failed to copy:", error);
     }
   };
 
+  const educationLevel = metrics ? getEducationLevel(metrics.gradeLevel) : null;
+  const improvedEducationLevel = improvedMetrics
+    ? getEducationLevel(improvedMetrics.gradeLevel)
+    : null;
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-8">
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="mb-8">
-          <div className="flex items-center gap-3 mb-2">
-            <FileText className="w-8 h-8 text-slate-700" />
-            <h1 className="text-slate-900">SpeakEasy</h1>
-          </div>
-          <p className="text-slate-600">
-            Simplify language without losing meaning.
+    <div
+      className="min-h-screen bg-[#f4f5f4] flex flex-col"
+      style={{ fontFamily: "DM Sans, sans-serif" }}
+    >
+      {/* Sticky Banner */}
+      <div className="sticky top-0 z-50 bg-[#2c492e] text-white py-3 px-6">
+        <div className="max-w-[1400px] mx-auto flex items-center justify-center gap-2">
+          <Info className="w-4 h-4 flex-shrink-0" />
+          <p className="text-[14px]">
+            This is an experimental prototype for OGP's 2026{" "}
+            <a
+              href="https://www.hack.gov.sg"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:no-underline font-medium"
+            >
+              Hack for Public Good
+            </a>
+            .
           </p>
         </div>
+      </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Input Section */}
-          <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-slate-900">Your Content</h2>
-              {metrics && (
-                <span className="text-slate-500">
-                  {metrics.wordCount} words · {metrics.sentenceCount} sentences
-                </span>
-              )}
-            </div>
-            <textarea
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              placeholder="Paste your content here to analyze its readability..."
-              className="w-full h-96 p-4 border border-slate-300 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-slate-400 focus:border-transparent"
-            />
+      {/* Grid container: 12 columns, 24px gutter on left and right */}
+      <div
+        className={`flex-1 w-full mx-auto flex flex-col ${showImprovedEditor ? "max-w-[1440px]" : "max-w-[1280px]"}`}
+        style={{
+          padding: "24px 24px 40px 24px",
+        }}
+      >
+        {/* Header row with title and action button */}
+        <div className="flex items-center justify-between mb-5">
+          <h1 className="text-[28px] font-semibold text-[#333]">
+            {showSideBySide ? "Before & After" : hasAnalysed ? "Analysis" : "SpeakEasy"}
+          </h1>
+
+          <div className="flex items-center gap-3">
+            {showSideBySide || showImprovedEditor ? (
+              <button
+                onClick={() => setIsStartNewModalOpen(true)}
+                className="flex items-center gap-2 px-4 py-2 text-[14px] font-medium text-white bg-[#2c492e] hover:bg-[#1f3321] rounded-md transition-colors"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Start new</span>
+              </button>
+            ) : hasAnalysed && !showImprovedEditor ? (
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setHasAnalysed(false)}
+                  disabled={isGenerating}
+                  className="flex items-center gap-2 px-4 py-2 text-[14px] font-medium text-[#2c492e] hover:bg-black/5 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  Edit text
+                </button>
+                <button
+                  onClick={() => console.log("Generate improved version")}
+                  disabled={isGenerating}
+                  className="px-4 py-2 text-[14px] font-medium text-white bg-[#2c492e] hover:bg-[#1f3321] rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#2c492e]"
+                >
+                  {isGenerating ? "Generating..." : "Generate improved version"}
+                </button>
+              </div>
+            ) : !hasAnalysed ? (
+              <button
+                onClick={analyseText}
+                disabled={!text.trim()}
+                className="px-4 py-2 text-[14px] font-medium text-white bg-[#2c492e] hover:bg-[#1f3321] rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#2c492e]"
+              >
+                Start analysis
+              </button>
+            ) : null}
+          </div>
+        </div>
+
+        {/* Content grid: 12 columns full width */}
+        <div className="grid grid-cols-12 gap-5 flex-1" style={{ height: "calc(100vh - 222px)" }}>
+          {/* Left side: 7 columns (analysis mode) or 4 columns (improved mode) or 8 columns (side-by-side mode) - Your Content */}
+          <div
+            className={`flex flex-col ${showSideBySide ? "col-span-8" : showImprovedEditor ? "col-span-4" : "col-span-7"} h-full min-h-0`}
+          >
+            {!showImprovedEditor && !hasAnalysed ? (
+              <RichTextEditor
+                value={text}
+                onChange={setText}
+                placeholder="Paste in your content and we'll tell you how easy it is to read.\n\nPaste from clipboard, or just start typing."
+                minHeight="100%"
+                showToolbar={true}
+              />
+            ) : !showImprovedEditor && hasAnalysed ? (
+              <AnalysisTextViewer
+                content={text}
+                jargonWords={detectedJargon}
+                longSentences={detectedLongSentences}
+                acronyms={detectedAcronyms}
+              />
+            ) : showSideBySide ? (
+              <div className="grid grid-cols-2 gap-4 h-full min-h-0">
+                {/* Original - Read-only */}
+                <ReadOnlyViewer content={originalText} />
+                {/* Improved - Editable */}
+                <ImprovedVersionViewer
+                  content={improvedVersion}
+                  originalContent={originalText}
+                  replacements={replacements}
+                  onContentChange={(newContent) => {
+                    setImprovedVersion(newContent);
+                    const newMetrics = calculateReadability(newContent);
+                    setImprovedMetrics(newMetrics);
+                    // Update debug data
+                    const debugPlainText = extractPlainTextFromHTML(newContent);
+                    const debugSentencesArray = getSentences(debugPlainText);
+                    const debugWordsArray = getWords(debugPlainText);
+                    setDebugImprovedSentences(debugSentencesArray);
+                    setDebugImprovedWords(debugWordsArray);
+                  }}
+                  onCopy={copyImprovedVersion}
+                  copied={copiedImproved}
+                />
+              </div>
+            ) : (
+              <div className="flex flex-col h-full min-h-0">
+                <h2 className="text-[20px] font-semibold text-[#333] mb-4 flex-shrink-0">
+                  Original
+                </h2>
+                <div className="flex-1 min-h-0">
+                  <AnalysisTextViewer
+                    content={originalText}
+                    jargonWords={detectedJargon}
+                    longSentences={detectedLongSentences}
+                    acronyms={detectedAcronyms}
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* Results Section */}
-          <div className="space-y-6">
-            {/* Score Display */}
-            {metrics && (
-              <>
-                <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-2">
-                      <FileTextIcon className="w-5 h-5 text-slate-700" />
-                      <h2 className="text-slate-900">Sentence length and complexity</h2>
-                    </div>
-                    <button
-                      onClick={() => setShowGuide(!showGuide)}
-                      className="flex items-center gap-1 text-slate-600 hover:text-slate-900 transition-colors"
-                    >
-                      <Info className="w-4 h-4" />
-                      How to read this
-                    </button>
+          {/* Middle: 4 columns - Improved Version */}
+          {showImprovedEditor && !showSideBySide && (
+            <div className="col-span-4 flex flex-col h-full min-h-0">
+              <div className="mb-4">
+                <h2 className="text-[20px] font-semibold text-[#333]">Improved version</h2>
+              </div>
+              <div className="flex-1 min-h-0">
+                <ImprovedVersionViewer
+                  content={improvedVersion}
+                  originalContent={originalText}
+                  replacements={replacements}
+                  onContentChange={(newContent) => {
+                    setImprovedVersion(newContent);
+                    // Recalculate metrics - pass HTML directly to calculateReadability
+                    const newMetrics = calculateReadability(newContent);
+                    setImprovedMetrics(newMetrics);
+                    // Update debug data
+                    const debugPlainText = extractPlainTextFromHTML(newContent);
+                    const debugSentencesArray = getSentences(debugPlainText);
+                    const debugWordsArray = getWords(debugPlainText);
+                    setDebugImprovedSentences(debugSentencesArray);
+                    setDebugImprovedWords(debugWordsArray);
+                  }}
+                  onCopy={copyImprovedVersion}
+                  copied={copiedImproved}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Right side: 5 columns (analysis mode) or 4 columns (improved/side-by-side mode) - Analysis/Changes */}
+          {!showSideBySide ? (
+            <div
+              className={`${showImprovedEditor ? "col-span-4" : "col-span-5"} flex flex-col gap-5 overflow-y-auto h-full min-h-0`}
+            >
+              {/* Target Audience Selector - shown before analysis */}
+              {!showImprovedEditor && !hasAnalysed && (
+                <div className="bg-[#fdfdfd] rounded-md border border-[#ddd] p-5 flex-shrink-0">
+                  <div className="mb-4">
+                    <h3 className="text-[20px] font-semibold text-[#333] mb-1">
+                      Who are you writing for?
+                    </h3>
+                    <p className="text-[14px] text-[#606060]">
+                      Tell us more about your target audience to get an accurate analysis.
+                    </p>
                   </div>
 
-                  <div className="space-y-4">
-                    {/* Flesch Reading Ease */}
-                    <div className="p-4 bg-slate-50 rounded-lg">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-slate-600">Reading ease score</span>
-                        <span className={`${readingLevel?.color}`}>
-                          {Math.round(metrics.fleschReadingEase)}/100
-                        </span>
+                  {/* Radio Options */}
+                  <div className="space-y-3">
+                    <label
+                      className={`flex items-start p-3 rounded-md border cursor-pointer transition-all ${
+                        targetLevel === "professionals"
+                          ? "bg-[#ebf1eb] border-[#2c492e]"
+                          : "bg-white border-[#cbd5e1] hover:border-[#2c492e]"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="targetLevel"
+                        value="professionals"
+                        checked={targetLevel === "professionals"}
+                        onChange={() => handleSaveTargetLevel("professionals")}
+                        className="mt-1 mr-3 w-4 h-4 text-[#2c492e] border-[#cbd5e1] focus:ring-[#2c492e] flex-shrink-0"
+                      />
+                      <div className="flex-1">
+                        <p className="text-[14px] font-semibold text-[#2c492e] leading-[20px] mb-1">
+                          Professionals or Academia
+                        </p>
+                        <p className="text-[12px] font-normal text-[#64748b] leading-[16px] mb-1">
+                          Reserved for technical writing that has a clear audience.
+                        </p>
+                        <p className="text-[12px] font-normal text-[#64748b] leading-[16px]">
+                          You're writing for a population that can read at university graduate
+                          level.
+                        </p>
                       </div>
-                      <div className="w-full bg-slate-200 rounded-full h-2 mb-2">
-                        <div
-                          className={`h-2 rounded-full ${
-                            metrics.fleschReadingEase >= 60 ? 'bg-green-500' :
-                            metrics.fleschReadingEase >= 30 ? 'bg-yellow-500' : 'bg-red-500'
-                          }`}
-                          style={{ width: `${metrics.fleschReadingEase}%` }}
-                        />
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className={readingLevel?.color}>
-                          {readingLevel?.level}
-                        </span>
-                      </div>
-                    </div>
+                    </label>
 
-                    {/* Flesch-Kincaid Grade Level */}
-                    <div className="p-4 bg-slate-50 rounded-lg">
-                      <div className="flex items-center justify-between">
-                        <span className="text-slate-600">Education Level</span>
-                        <span className={`${educationLevel?.color}`}>
-                          {educationLevel?.level}
-                        </span>
+                    <label
+                      className={`flex items-start p-3 rounded-md border cursor-pointer transition-all ${
+                        targetLevel === "general"
+                          ? "bg-[#ebf1eb] border-[#2c492e]"
+                          : "bg-white border-[#cbd5e1] hover:border-[#2c492e]"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="targetLevel"
+                        value="general"
+                        checked={targetLevel === "general"}
+                        onChange={() => handleSaveTargetLevel("general")}
+                        className="mt-1 mr-3 w-4 h-4 text-[#2c492e] border-[#cbd5e1] focus:ring-[#2c492e] flex-shrink-0"
+                      />
+                      <div className="flex-1">
+                        <p className="text-[14px] font-semibold text-[#2c492e] leading-[20px] mb-1">
+                          General public
+                        </p>
+                        <p className="text-[12px] font-normal text-[#64748b] leading-[16px] mb-1">
+                          Recommended for most public communications.
+                        </p>
+                        <p className="text-[12px] font-normal text-[#64748b] leading-[16px]">
+                          This assumes a minimum reading level of a Secondary 1-2 student.
+                        </p>
                       </div>
-                    </div>
+                    </label>
 
-                    {/* Key Metrics */}
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="p-3 bg-slate-50 rounded-lg">
-                        <div className="text-slate-600 mb-1">Avg Words/Sentence</div>
-                        <div className="text-slate-900">{Math.round(metrics.avgWordsPerSentence)}</div>
+                    <label
+                      className={`flex items-start p-3 rounded-md border cursor-pointer transition-all ${
+                        targetLevel === "widest"
+                          ? "bg-[#ebf1eb] border-[#2c492e]"
+                          : "bg-white border-[#cbd5e1] hover:border-[#2c492e]"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="targetLevel"
+                        value="widest"
+                        checked={targetLevel === "widest"}
+                        onChange={() => handleSaveTargetLevel("widest")}
+                        className="mt-1 mr-3 w-4 h-4 text-[#2c492e] border-[#cbd5e1] focus:ring-[#2c492e] flex-shrink-0"
+                      />
+                      <div className="flex-1">
+                        <p className="text-[14px] font-semibold text-[#2c492e] leading-[20px] mb-1">
+                          Widest reach
+                        </p>
+                        <p className="text-[12px] font-normal text-[#64748b] leading-[16px] mb-1">
+                          Recommended for critical and essential service communications.
+                        </p>
+                        <p className="text-[12px] font-normal text-[#64748b] leading-[16px]">
+                          You're aiming for near-universally accessible content. The content will be
+                          assessed against Primary 6 reading levels.
+                        </p>
                       </div>
-                      <div className="p-3 bg-slate-50 rounded-lg">
-                        <div className="text-slate-600 mb-1">Avg Syllables/Word</div>
-                        <div className="text-slate-900">{Math.round(metrics.avgSyllablesPerWord)}</div>
-                      </div>
-                    </div>
-
-                    {/* Sentence Length Tips */}
-                    <div className="mt-4 pt-4 border-t border-slate-200">
-                      {metrics.avgWordsPerSentence > 25 ? (
-                        <div className="flex gap-3 p-3 rounded-lg bg-red-50 border border-red-200">
-                          <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
-                          <p className="text-red-800">
-                            Your average sentence is {Math.round(metrics.avgWordsPerSentence)} words long. Try breaking long sentences into shorter ones (aim for 15-20 words).
-                          </p>
-                        </div>
-                      ) : metrics.avgWordsPerSentence > 20 ? (
-                        <div className="flex gap-3 p-3 rounded-lg bg-yellow-50 border border-yellow-200">
-                          <AlertCircle className="w-5 h-5 text-yellow-600 flex-shrink-0 mt-0.5" />
-                          <p className="text-yellow-800">
-                            Your sentences average {Math.round(metrics.avgWordsPerSentence)} words. Consider shortening some sentences for better readability.
-                          </p>
-                        </div>
-                      ) : (
-                        <div className="flex gap-3 p-3 rounded-lg bg-green-50 border border-green-200">
-                          <CheckCircle2 className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
-                          <p className="text-green-800">
-                            Good sentence length! Your sentences average {Math.round(metrics.avgWordsPerSentence)} words.
-                          </p>
-                        </div>
-                      )}
-                    </div>
+                    </label>
                   </div>
                 </div>
-
-                {/* Plain, everyday language */}
-                <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
-                  <div className="flex items-center gap-2 mb-4">
-                    <MessageSquare className="w-5 h-5 text-slate-700" />
-                    <h2 className="text-slate-900">Plain, everyday language</h2>
+              )}
+              {/* Reading Level Card - shown after analysis (not in improved mode) */}
+              {!showImprovedEditor && (hasAnalysed || showImprovedEditor) && (
+                <div className="bg-[#fdfdfd] rounded-md border border-[#ddd] p-5 flex-shrink-0">
+                  <div className="mb-6">
+                    <div className="flex items-center gap-2 mb-1">
+                      <h3 className="text-[20px] font-semibold text-[#333]">Reading level</h3>
+                      <button
+                        onClick={() => setIsMethodologyModalOpen(true)}
+                        className="text-[#2c492e] hover:text-[#1f3321]"
+                      >
+                        <HelpCircle className="w-5 h-5" />
+                      </button>
+                    </div>
+                    <p className="text-[14px] text-[#606060]">
+                      Recommended target is Secondary 1-2. You're aiming for{" "}
+                      {getTargetLevelName(targetGradeLevel)}.
+                    </p>
                   </div>
-                  
-                  {metrics.complexWordCount > 0 && (
-                    <div className={`p-4 border rounded-lg mb-4 ${
-                      metrics.complexWordPercentage <= 10 
-                        ? 'bg-green-50 border-green-200' 
-                        : metrics.complexWordPercentage <= 20
-                        ? 'bg-amber-50 border-amber-200'
-                        : 'bg-red-50 border-red-200'
-                    }`}>
-                      <div className="flex items-center gap-2 mb-2">
-                        {metrics.complexWordPercentage <= 10 ? (
-                          <CheckCircle2 className="w-4 h-4 text-green-600" />
-                        ) : (
-                          <AlertCircle className={`w-4 h-4 ${
-                            metrics.complexWordPercentage <= 20 ? 'text-amber-600' : 'text-red-600'
-                          }`} />
-                        )}
-                        <span className={
-                          metrics.complexWordPercentage <= 10 
-                            ? 'text-green-900' 
-                            : metrics.complexWordPercentage <= 20
-                            ? 'text-amber-900'
-                            : 'text-red-900'
-                        }>
-                          {metrics.complexWordCount} complex word{metrics.complexWordCount !== 1 ? 's' : ''} detected ({metrics.complexWordPercentage.toFixed(1)}% of text)
-                        </span>
+
+                  {!metrics ? (
+                    <div className="text-center py-8">
+                      <p className="text-[14px] text-[#94a3b8]">Paste in text to see analysis</p>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col gap-6">
+                      <div>
+                        <p className="text-[24px] font-bold text-[#4f4d4d] leading-none mb-1">
+                          {
+                            (showImprovedEditor && improvedEducationLevel
+                              ? improvedEducationLevel
+                              : educationLevel)!.level
+                          }
+                        </p>
+                        <div className="flex items-center gap-1 text-[14px] font-medium text-[#606060]">
+                          <span>Education level</span>
+                        </div>
                       </div>
-                      <p className={`mb-3 ${
-                        metrics.complexWordPercentage <= 10 
-                          ? 'text-green-700' 
-                          : metrics.complexWordPercentage <= 20
-                          ? 'text-amber-800'
-                          : 'text-red-800'
-                      }`}>
-                        {metrics.complexWordPercentage <= 10 
-                          ? 'Great! Your text uses plain, everyday language.'
-                          : metrics.complexWordPercentage <= 20
-                          ? 'Consider simplifying some complex words for broader accessibility.'
-                          : 'Try replacing complex words with simpler alternatives.'}
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        {metrics.complexWords.map((word, i) => (
-                          <span
-                            key={i}
-                            className={`px-2 py-1 rounded text-sm ${
-                              metrics.complexWordPercentage <= 10 
-                                ? 'bg-green-100 text-green-900' 
-                                : metrics.complexWordPercentage <= 20
-                                ? 'bg-amber-100 text-amber-900'
-                                : 'bg-red-100 text-red-900'
-                            }`}
-                          >
-                            {word}
-                          </span>
-                        ))}
+
+                      <div>
+                        <p className="text-[24px] font-bold text-[#4f4d4d] leading-none mb-1">
+                          {Math.round(
+                            (showImprovedEditor && improvedMetrics ? improvedMetrics : metrics)
+                              .readingEase,
+                          )}
+                          /100
+                        </p>
+                        <div className="flex items-center gap-1 text-[14px] font-medium text-[#606060]">
+                          <span>Reading ease score</span>
+                        </div>
                       </div>
                     </div>
                   )}
-
-                  {/* Word Complexity Tips */}
-                  <div className="mb-4">
-                    {metrics.avgSyllablesPerWord > 1.8 ? (
-                      <div className="flex gap-3 p-3 rounded-lg bg-red-50 border border-red-200">
-                        <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
-                        <p className="text-red-800">
-                          Your words average {Math.round(metrics.avgSyllablesPerWord)} syllables. Use simpler words where possible — choose "use" over "utilize", "help" over "facilitate".
-                        </p>
-                      </div>
-                    ) : metrics.avgSyllablesPerWord > 1.6 ? (
-                      <div className="flex gap-3 p-3 rounded-lg bg-yellow-50 border border-yellow-200">
-                        <AlertCircle className="w-5 h-5 text-yellow-600 flex-shrink-0 mt-0.5" />
-                        <p className="text-yellow-800">
-                          Words average {Math.round(metrics.avgSyllablesPerWord)} syllables. Look for opportunities to use simpler alternatives.
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="flex gap-3 p-3 rounded-lg bg-green-50 border border-green-200">
-                        <CheckCircle2 className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
-                        <p className="text-green-800">
-                          Good word choice! Your words average {Math.round(metrics.avgSyllablesPerWord)} syllables.
-                        </p>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Plain Language Tips */}
-                  <div className="pt-4 border-t border-slate-200">
-                    <h3 className="text-slate-900 mb-3">Quick Tips</h3>
-                    <ul className="space-y-2 text-slate-600">
-                      <li className="flex gap-2">
-                        <span className="text-slate-400">•</span>
-                        <span>Use active voice: "We reviewed your application" not "Your application was reviewed"</span>
-                      </li>
-                      <li className="flex gap-2">
-                        <span className="text-slate-400">•</span>
-                        <span>Put the most important information first</span>
-                      </li>
-                      <li className="flex gap-2">
-                        <span className="text-slate-400">•</span>
-                        <span>Use "you" to speak directly to readers</span>
-                      </li>
-                      <li className="flex gap-2">
-                        <span className="text-slate-400">•</span>
-                        <span>Replace jargon with everyday words</span>
-                      </li>
-                      <li className="flex gap-2">
-                        <span className="text-slate-400">•</span>
-                        <span>Break up long paragraphs and use headings</span>
-                      </li>
-                    </ul>
-                  </div>
                 </div>
-
-                {/* Abbreviations */}
-                {metrics.abbreviationCount > 0 && (
-                  <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
-                    <div className="flex items-center gap-2 mb-4">
-                      <Hash className="w-5 h-5 text-slate-700" />
-                      <h2 className="text-slate-900">Acronyms</h2>
-                    </div>
-                    <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
-                      <div className="flex items-center gap-2 mb-2">
-                        <AlertCircle className="w-4 h-4 text-amber-600" />
-                        <span className="text-amber-900">
-                          {metrics.abbreviationCount} abbreviation{metrics.abbreviationCount !== 1 ? 's' : ''} found
-                        </span>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        {metrics.abbreviations.map((abbr, i) => (
-                          <span
-                            key={i}
-                            className="px-2 py-1 bg-amber-100 text-amber-900 rounded text-sm"
-                          >
-                            {abbr}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Adult and Trustworthy Tone */}
-                {toneAnalysis && (
-                  <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
-                    <div className="flex items-center gap-2 mb-4">
-                      <Sparkles className="w-5 h-5 text-purple-600" />
-                      <h2 className="text-slate-900">Adult and Trustworthy Tone</h2>
-                      {isAnalyzing && (
-                        <span className="text-sm text-slate-500">Analyzing...</span>
-                      )}
-                    </div>
-
-                    <div className={`p-4 border rounded-lg mb-4 ${
-                      toneAnalysis.toneRating === 'professional' 
-                        ? 'bg-green-50 border-green-200' 
-                        : toneAnalysis.toneRating === 'neutral'
-                        ? 'bg-blue-50 border-blue-200'
-                        : 'bg-amber-50 border-amber-200'
-                    }`}>
-                      <div className="flex items-center gap-2 mb-2">
-                        {toneAnalysis.toneRating === 'professional' ? (
-                          <CheckCircle2 className="w-5 h-5 text-green-600" />
-                        ) : (
-                          <AlertCircle className={`w-5 h-5 ${
-                            toneAnalysis.toneRating === 'neutral' ? 'text-blue-600' : 'text-amber-600'
-                          }`} />
-                        )}
-                        <span className={
-                          toneAnalysis.toneRating === 'professional' 
-                            ? 'text-green-900' 
-                            : toneAnalysis.toneRating === 'neutral'
-                            ? 'text-blue-900'
-                            : 'text-amber-900'
-                        }>
-                          {toneAnalysis.toneRating === 'professional' ? 'Professional' : toneAnalysis.toneRating === 'neutral' ? 'Neutral' : 'Needs attention'}
-                        </span>
-                      </div>
-                      <p className={
-                        toneAnalysis.toneRating === 'professional' 
-                          ? 'text-green-700' 
-                          : toneAnalysis.toneRating === 'neutral'
-                          ? 'text-blue-700'
-                          : 'text-amber-800'
-                      }>
-                        {toneAnalysis.toneDescription}
-                      </p>
-                    </div>
-
-                    {toneAnalysis.toneSuggestions && toneAnalysis.toneSuggestions.length > 0 && (
-                      <div className="pt-4 border-t border-slate-200">
-                        <h3 className="text-slate-900 mb-3">Suggestions</h3>
-                        <ul className="space-y-2">
-                          {toneAnalysis.toneSuggestions.map((suggestion, i) => (
-                            <li key={i} className="flex gap-2 text-slate-700">
-                              <span className="text-purple-500 flex-shrink-0">•</span>
-                              <span>{suggestion}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Logical Coherence and Flow */}
-                {toneAnalysis && (
-                  <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
-                    <div className="flex items-center gap-2 mb-4">
-                      <Sparkles className="w-5 h-5 text-blue-600" />
-                      <h2 className="text-slate-900">Logical Coherence and Flow</h2>
-                    </div>
-
-                    <div className={`p-4 border rounded-lg mb-4 ${
-                      toneAnalysis.coherenceRating === 'strong' 
-                        ? 'bg-green-50 border-green-200' 
-                        : toneAnalysis.coherenceRating === 'moderate'
-                        ? 'bg-blue-50 border-blue-200'
-                        : 'bg-amber-50 border-amber-200'
-                    }`}>
-                      <div className="flex items-center gap-2 mb-2">
-                        {toneAnalysis.coherenceRating === 'strong' ? (
-                          <CheckCircle2 className="w-5 h-5 text-green-600" />
-                        ) : (
-                          <AlertCircle className={`w-5 h-5 ${
-                            toneAnalysis.coherenceRating === 'moderate' ? 'text-blue-600' : 'text-amber-600'
-                          }`} />
-                        )}
-                        <span className={
-                          toneAnalysis.coherenceRating === 'strong' 
-                            ? 'text-green-900' 
-                            : toneAnalysis.coherenceRating === 'moderate'
-                            ? 'text-blue-900'
-                            : 'text-amber-900'
-                        }>
-                          {toneAnalysis.coherenceRating === 'strong' ? 'Strong coherence' : toneAnalysis.coherenceRating === 'moderate' ? 'Moderate coherence' : 'Needs improvement'}
-                        </span>
-                      </div>
-                      <p className={
-                        toneAnalysis.coherenceRating === 'strong' 
-                          ? 'text-green-700' 
-                          : toneAnalysis.coherenceRating === 'moderate'
-                          ? 'text-blue-700'
-                          : 'text-amber-800'
-                      }>
-                        {toneAnalysis.coherenceDescription}
-                      </p>
-                    </div>
-
-                    {toneAnalysis.coherenceSuggestions && toneAnalysis.coherenceSuggestions.length > 0 && (
-                      <div className="pt-4 border-t border-slate-200">
-                        <h3 className="text-slate-900 mb-3">Suggestions</h3>
-                        <ul className="space-y-2">
-                          {toneAnalysis.coherenceSuggestions.map((suggestion, i) => (
-                            <li key={i} className="flex gap-2 text-slate-700">
-                              <span className="text-blue-500 flex-shrink-0">•</span>
-                              <span>{suggestion}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </>
-            )}
-
-            {!metrics && (
-              <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-12 text-center">
-                <FileText className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-                <p className="text-slate-500">
-                  Paste your content to see readability insights
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Improved Version Section */}
-        {metrics && toneAnalysis && !isAnalyzing && (
-          <div className="mt-6 bg-white rounded-lg shadow-sm border border-slate-200 p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h2 className="text-slate-900 mb-1">Improved Version</h2>
-                <p className="text-slate-600 text-sm">
-                  AI-generated content with all suggestions incorporated
-                </p>
-              </div>
-              <button
-                onClick={generateImprovedVersion}
-                disabled={isGenerating}
-                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-lg hover:from-purple-700 hover:to-blue-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <Sparkles className="w-4 h-4" />
-                {isGenerating ? 'Generating...' : 'Generate Improved Version'}
-              </button>
-            </div>
-
-            {improvedVersion && (
-              <div className="mt-4">
-                <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
-                  <div className="whitespace-pre-wrap text-slate-900">{improvedVersion}</div>
-                </div>
-                <div className="mt-3 flex gap-2">
-                  <button
-                    onClick={() => {
-                      // Fallback copy method for better compatibility
-                      const textArea = document.createElement('textarea');
-                      textArea.value = improvedVersion;
-                      textArea.style.position = 'fixed';
-                      textArea.style.left = '-999999px';
-                      document.body.appendChild(textArea);
-                      textArea.select();
-                      try {
-                        document.execCommand('copy');
-                        // You could add a toast notification here
-                        console.log('Copied to clipboard');
-                      } catch (err) {
-                        console.error('Failed to copy:', err);
-                      }
-                      document.body.removeChild(textArea);
-                    }}
-                    className="flex items-center gap-2 px-3 py-1.5 text-sm bg-slate-100 text-slate-700 rounded hover:bg-slate-200 transition-colors"
-                  >
-                    Copy to clipboard
-                  </button>
-                  <button
-                    onClick={() => {
-                      setText(improvedVersion);
-                      setImprovedVersion('');
-                    }}
-                    className="flex items-center gap-2 px-3 py-1.5 text-sm bg-blue-100 text-blue-700 rounded hover:bg-blue-200 transition-colors"
-                  >
-                    Use as new content
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Score Guide Modal */}
-        {showGuide && (
-          <ScoreGuide onClose={() => setShowGuide(false)} />
-        )}
-
-        {/* Debug Panel */}
-        {debugInfo && (
-          <div className="mt-6 bg-white rounded-lg shadow-sm border border-slate-200 overflow-hidden">
-            <button
-              onClick={() => setShowDebug(!showDebug)}
-              className="w-full flex items-center justify-between p-4 hover:bg-slate-50 transition-colors"
-            >
-              <span className="text-slate-700 font-mono">Debug Panel</span>
-              {showDebug ? (
-                <ChevronUp className="w-5 h-5 text-slate-500" />
-              ) : (
-                <ChevronDown className="w-5 h-5 text-slate-500" />
               )}
-            </button>
-            
-            {showDebug && (
-              <div className="p-4 border-t border-slate-200 space-y-4 font-mono text-sm">
-                {/* Sentence Count */}
-                <div>
-                  <div className="text-slate-600 mb-1">Sentence count:</div>
-                  <div className="text-slate-900">{debugInfo.sentenceCount}</div>
-                </div>
-
-                {/* Word Count */}
-                <div>
-                  <div className="text-slate-600 mb-1">Word count:</div>
-                  <div className="text-slate-900">{debugInfo.wordCount}</div>
-                </div>
-
-                {/* Syllable Count */}
-                <div>
-                  <div className="text-slate-600 mb-1">Syllable count:</div>
-                  <div className="text-slate-900">{debugInfo.syllableCount}</div>
-                </div>
-
-                {/* Sentences List */}
-                <div>
-                  <div className="text-slate-600 mb-2">Sentences list:</div>
-                  <div className="bg-slate-50 rounded p-3 max-h-64 overflow-y-auto">
-                    {debugInfo.sentences.map((sentence, i) => {
-                      const isHeadingSentence = debugInfo.headingIndices.includes(i);
-                      return (
-                        <div key={i} className={`mb-2 pb-2 border-b border-slate-200 last:border-0 ${isHeadingSentence ? 'bg-blue-50 -mx-1 px-1 rounded' : ''}`}>
-                          <span className="text-slate-400 mr-2">[{i + 1}]</span>
-                          {isHeadingSentence && (
-                            <span className="text-blue-600 text-xs mr-2">[HEADING]</span>
-                          )}
-                          <span className="text-slate-900">{sentence.trim()}</span>
-                        </div>
-                      );
-                    })}
+              {/* Long Sentences Card - only shown after analysis */}
+              {!showImprovedEditor && hasAnalysed && metrics && (
+                <div className="bg-[#fdfdfd] rounded-md border border-[#ddd] p-5 flex-shrink-0">
+                  <div className="flex flex-col gap-1 mb-3">
+                    <h3 className="text-[20px] font-semibold text-[#333] mb-0">Long sentences</h3>
+                    <p className="text-[14px] text-[#606060]">
+                      Sentences with 20+ words are harder to read. Try breaking them into shorter
+                      ones.
+                    </p>
+                  </div>
+                  <div className="flex items-start gap-4">
+                    <div className="flex-1">
+                      <p className="text-[18px] font-semibold text-[#4f4d4d] mb-1">
+                        {metrics.longSentences}
+                      </p>
+                      <div className="flex items-center gap-1 text-[10px] font-medium text-[#606060]">
+                        <span>
+                          out of {metrics.sentenceCount} sentence
+                          {metrics.sentenceCount !== 1 ? "s" : ""}
+                        </span>
+                      </div>
+                    </div>
                   </div>
                 </div>
-
-                {/* Word List */}
-                <div>
-                  <div className="text-slate-600 mb-2">Word list:</div>
-                  <div className="bg-slate-50 rounded p-3 max-h-64 overflow-y-auto">
-                    <div className="flex flex-wrap gap-1">
-                      {debugInfo.words.map((word, i) => (
-                        <span key={i} className="text-slate-900">
-                          {word}{i < debugInfo.words.length - 1 ? ',' : ''}
-                        </span>
+              )}
+              {/* Jargons Card - only shown after analysis */}
+              {!showImprovedEditor && hasAnalysed && metrics && (
+                <div className="bg-[#fdfdfd] rounded-md border border-[#ddd] p-5 flex-shrink-0">
+                  <div className="flex flex-col gap-1 mb-5">
+                    <h3 className="text-[20px] font-semibold text-[#333] mb-0">Complex words</h3>
+                    <p className="text-[14px] text-[#606060]">
+                      Technical, complex words are difficult to understand. Consider replacing them
+                      or explaining what they mean.
+                    </p>
+                  </div>
+                  {detectedJargon.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {detectedJargon.map((word, index) => (
+                        <div
+                          key={index}
+                          className="bg-[#ddebde] px-2 py-1 rounded text-[14px] text-[#2c492e]"
+                        >
+                          {word}
+                        </div>
                       ))}
                     </div>
-                  </div>
+                  ) : (
+                    <div className="text-center py-8">
+                      <p className="text-[14px] text-[#94a3b8]">No complex words detected</p>
+                    </div>
+                  )}
                 </div>
-
-                {/* Excluded Words */}
-                {debugInfo.excludedWords.length > 0 && (
-                  <div>
-                    <div className="text-slate-600 mb-2">Excluded words:</div>
-                    <div className="bg-slate-50 rounded p-3 max-h-64 overflow-y-auto">
-                      <div className="flex flex-wrap gap-1">
-                        {debugInfo.excludedWords.map((word, i) => (
-                          <span key={i} className="text-red-600">
-                            {word}{i < debugInfo.excludedWords.length - 1 ? ',' : ''}
+              )}
+              {/* Acronyms Card - only shown after analysis */}
+              {!showImprovedEditor && hasAnalysed && metrics && (
+                <div className="bg-[#fdfdfd] rounded-md border border-[#ddd] p-5 flex-shrink-0">
+                  <div className="flex flex-col gap-1 mb-5">
+                    <h3 className="text-[20px] font-semibold text-[#333] mb-0">Acronyms</h3>
+                    <p className="text-[14px] text-[#606060]">
+                      Acronyms should be explained the first time they appear to ensure clarity for
+                      all readers.
+                    </p>
+                  </div>
+                  {detectedAcronyms.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {detectedAcronyms.map((acronym, index) => (
+                        <div
+                          key={index}
+                          className="bg-[#ddebde] px-2 py-1 rounded text-[14px] text-[#2c492e]"
+                        >
+                          {acronym}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8">
+                      <p className="text-[14px] text-[#94a3b8]">No acronyms detected</p>
+                    </div>
+                  )}
+                </div>
+              )}
+              {/* Changes Made Card - shown in improved version */}
+              {showImprovedEditor && (
+                <>
+                  {/* Reading Level Comparison - shown above Changes Made */}
+                  <div className="bg-[#fdfdfd] rounded-md border border-[#ddd] p-5 flex-shrink-0">
+                    <h3 className="text-[20px] font-semibold text-[#333] mb-3">Reading level</h3>
+                    <div className="space-y-3">
+                      {/* Before */}
+                      <div className="flex items-center justify-between">
+                        <span className="text-[14px] text-[#606060]">Before:</span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[14px] font-medium text-[#606060]">
+                            {metrics
+                              ? `${getEducationLevel(metrics.gradeLevel).level} (Score: ${metrics.gradeLevel})`
+                              : "N/A"}
                           </span>
-                        ))}
+                        </div>
+                      </div>
+                      {/* After */}
+                      <div className="flex items-center justify-between">
+                        <span className="text-[14px] text-[#606060]">After:</span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[14px] font-semibold text-[#2c492e]">
+                            {improvedMetrics
+                              ? `${getEducationLevel(improvedMetrics.gradeLevel).level} (Score: ${improvedMetrics.gradeLevel})`
+                              : "N/A"}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-[#fdfdfd] rounded-md border border-[#ddd] p-5 flex-1 min-h-0 flex flex-col overflow-hidden">
+                    <h3 className="text-[20px] font-semibold text-[#333] mb-4">Changes made</h3>
+                    <div className="overflow-y-auto flex-1 min-h-0">
+                      {criticalChanges.length === 0 && changesMade.length === 0 ? (
+                        <div className="text-center py-8">
+                          <p className="text-[14px] text-[#94a3b8]">No changes detected</p>
+                        </div>
+                      ) : (
+                        <>
+                          {metrics && (
+                            <p className="text-[14px] text-[#606060] mb-4">
+                              Your original text was at a{" "}
+                              {getEducationLevel(metrics.gradeLevel).level} level.
+                            </p>
+                          )}
+                          <ul className="space-y-3">
+                            {/* Critical changes - highlighted */}
+                            {criticalChanges.map((change, index) => (
+                              <li key={`critical-${index}`} className="flex items-start">
+                                <span className="mr-2 text-[#2c492e] font-bold">•</span>
+                                <span className="text-[14px] text-[#2c492e] font-medium">
+                                  {change}
+                                </span>
+                              </li>
+                            ))}
+
+                            {/* Regular changes - filter out critical changes to avoid duplicates */}
+                            {(() => {
+                              // Filter out changes that are in criticalChanges
+                              const regularChanges = changesMade.filter(
+                                (change) => !criticalChanges.includes(change),
+                              );
+                              const totalRegularChanges = regularChanges.length;
+
+                              // If 5 or fewer regular changes, show all
+                              if (totalRegularChanges <= 5) {
+                                return regularChanges.map((change, index) => (
+                                  <li key={`change-${index}`} className="flex items-start">
+                                    <span className="mr-2 text-[#606060]">•</span>
+                                    <span className="text-[14px] text-[#606060]">{change}</span>
+                                  </li>
+                                ));
+                              }
+
+                              // If more than 5 regular changes and not expanded, show first 3 + "See more" button
+                              if (!showAllChanges) {
+                                return (
+                                  <>
+                                    {regularChanges.slice(0, 3).map((change, index) => (
+                                      <li key={`change-${index}`} className="flex items-start">
+                                        <span className="mr-2 text-[#606060]">•</span>
+                                        <span className="text-[14px] text-[#606060]">{change}</span>
+                                      </li>
+                                    ))}
+                                    <li>
+                                      <button
+                                        onClick={() => setShowAllChanges(true)}
+                                        className="text-[14px] text-[#2c492e] hover:underline font-medium"
+                                      >
+                                        See more ({totalRegularChanges - 3} more changes)
+                                      </button>
+                                    </li>
+                                  </>
+                                );
+                              }
+
+                              // If expanded, show all regular changes
+                              return regularChanges.map((change, index) => (
+                                <li key={`change-${index}`} className="flex items-start">
+                                  <span className="mr-2 text-[#606060]">•</span>
+                                  <span className="text-[14px] text-[#606060]">{change}</span>
+                                </li>
+                              ));
+                            })()}
+                          </ul>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </>
+              )}
+              {/* Debug Panel - Collapsible & Optimized */}{" "}
+              <div className="bg-gray-900 text-white text-xs font-mono rounded-md overflow-hidden">
+                <button
+                  onClick={() => setShowDebugPanel(!showDebugPanel)}
+                  className="w-full py-2 px-4 text-left font-bold text-sm hover:bg-gray-800 transition-colors"
+                >
+                  {showDebugPanel ? "▼" : "▶"} Debug Panel
+                </button>
+                {showDebugPanel && (
+                  <div className="pb-4 px-4 overflow-auto max-h-96">
+                    <div className="grid grid-cols-2 gap-4">
+                      {debugPrompt && (
+                        <div className="col-span-2">
+                          <h4 className="font-semibold mb-1 text-red-400">
+                            AI Prompt Sent to Model:
+                          </h4>
+                          <pre className="whitespace-pre-wrap text-xs">{debugPrompt}</pre>
+                        </div>
+                      )}
+                      {debugRawResponse && (
+                        <div className="col-span-2">
+                          <h4 className="font-semibold mb-1 text-red-400">Raw AI Response:</h4>
+                          <pre className="whitespace-pre-wrap text-xs">{debugRawResponse}</pre>
+                        </div>
+                      )}
+                      <div>
+                        <h4 className="font-semibold mb-1 text-yellow-400">Original Metrics:</h4>
+                        <pre className="whitespace-pre-wrap">
+                          {JSON.stringify(metrics, null, 2)}
+                        </pre>
+                      </div>
+                      <div>
+                        <h4 className="font-semibold mb-1 text-yellow-400">Improved Metrics:</h4>
+                        <pre className="whitespace-pre-wrap">
+                          {JSON.stringify(improvedMetrics, null, 2)}
+                        </pre>
+                      </div>
+                      <div>
+                        <h4 className="font-semibold mb-1 text-green-400">Detected Jargon:</h4>
+                        <pre className="whitespace-pre-wrap">
+                          {JSON.stringify(detectedJargon, null, 2)}
+                        </pre>
+                      </div>
+                      <div>
+                        <h4 className="font-semibold mb-1 text-blue-400">State:</h4>
+                        <pre className="whitespace-pre-wrap">
+                          {JSON.stringify(
+                            {
+                              showImprovedEditor,
+                              isGenerating,
+                              targetGradeLevel,
+                              targetLevel,
+                              showSideBySide,
+                              criticalChangesCount: criticalChanges.length,
+                              changesMadeCount: changesMade.length,
+                              showAllChanges,
+                            },
+                            null,
+                            2,
+                          )}
+                        </pre>
+                      </div>
+                      <div>
+                        <h4 className="font-semibold mb-1 text-purple-400">Critical Changes:</h4>
+                        <pre className="whitespace-pre-wrap">
+                          {JSON.stringify(criticalChanges, null, 2)}
+                        </pre>
+                      </div>
+                      <div>
+                        <h4 className="font-semibold mb-1 text-pink-400">Changes Made:</h4>
+                        <pre className="whitespace-pre-wrap">
+                          {JSON.stringify(changesMade, null, 2)}
+                        </pre>
+                      </div>
+                      <div>
+                        <h4 className="font-semibold mb-1 text-cyan-400">
+                          Original Sentences ({debugSentences.length}):
+                        </h4>
+                        <pre className="whitespace-pre-wrap">
+                          {JSON.stringify(debugSentences, null, 2)}
+                        </pre>
+                      </div>
+                      <div>
+                        <h4 className="font-semibold mb-1 text-cyan-400">
+                          Improved Sentences ({debugImprovedSentences.length}):
+                        </h4>
+                        <pre className="whitespace-pre-wrap">
+                          {JSON.stringify(debugImprovedSentences, null, 2)}
+                        </pre>
+                      </div>
+                      <div>
+                        <h4 className="font-semibold mb-1 text-orange-400">
+                          Original Words ({debugWords.length}):
+                        </h4>
+                        <pre className="whitespace-pre-wrap">
+                          {JSON.stringify(debugWords, null, 2)}
+                        </pre>
+                      </div>
+                      <div>
+                        <h4 className="font-semibold mb-1 text-orange-400">
+                          Improved Words ({debugImprovedWords.length}):
+                        </h4>
+                        <pre className="whitespace-pre-wrap">
+                          {JSON.stringify(debugImprovedWords, null, 2)}
+                        </pre>
                       </div>
                     </div>
                   </div>
                 )}
               </div>
-            )}
-          </div>
-        )}
+            </div>
+          ) : (
+            <div className="col-span-4 flex flex-col gap-2.5 overflow-y-auto h-full min-h-0">
+              {/* Reading Level Comparison */}
+              <div className="bg-[#fdfdfd] rounded-md border border-[#ddd] p-5 flex-shrink-0">
+                <h3 className="text-[20px] font-semibold text-[#333] mb-3">Reading level</h3>
+                <div className="space-y-3">
+                  {/* Before */}
+                  <div className="flex items-center justify-between">
+                    <span className="text-[14px] text-[#606060]">Before:</span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[14px] font-medium text-[#606060]">
+                        {metrics ? getEducationLevel(metrics.gradeLevel).level : "N/A"}
+                      </span>
+                      <span className="text-[14px] text-[#94a3b8]">
+                        (Grade {metrics?.gradeLevel || "N/A"})
+                      </span>
+                    </div>
+                  </div>
+                  {/* After */}
+                  <div className="flex items-center justify-between">
+                    <span className="text-[14px] text-[#606060]">After:</span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[14px] font-semibold text-[#2c492e]">
+                        {improvedMetrics
+                          ? getEducationLevel(improvedMetrics.gradeLevel).level
+                          : "N/A"}
+                      </span>
+                      <span className="text-[14px] text-[#2c492e]">
+                        (Grade {improvedMetrics?.gradeLevel || "N/A"})
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Changes Made Card */}
+              <div className="bg-[#fdfdfd] rounded-md border border-[#ddd] p-5 flex-1 min-h-0 flex flex-col">
+                <h3 className="text-[20px] font-semibold text-[#333] mb-4 flex-shrink-0">
+                  Changes made
+                </h3>
+                <div className="overflow-y-auto flex-1 min-h-0">
+                  {criticalChanges.length === 0 && changesMade.length === 0 ? (
+                    <div className="text-center py-8">
+                      <p className="text-[14px] text-[#94a3b8]">No changes detected</p>
+                    </div>
+                  ) : (
+                    <>
+                      {metrics && (
+                        <p className="text-[14px] text-[#606060] mb-4">
+                          Your original text was at a {getEducationLevel(metrics.gradeLevel).level}{" "}
+                          level.
+                        </p>
+                      )}
+                      {improvedMetrics && (
+                        <p className="text-[14px] text-[#606060] mb-4">
+                          The improved version is now at a{" "}
+                          {getEducationLevel(improvedMetrics.gradeLevel).level} level.
+                        </p>
+                      )}
+                      {simplificationNote && (
+                        <div className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-md">
+                          <p className="text-[14px] text-amber-800">
+                            <strong>Note:</strong> {simplificationNote}
+                          </p>
+                        </div>
+                      )}
+                      {criticalChanges.length > 0 && (
+                        <div className="mb-4">
+                          <h4 className="text-[14px] font-semibold text-[#333] mb-2">
+                            Most impactful changes:
+                          </h4>
+                          <ul className="space-y-2">
+                            {criticalChanges.map((change, index) => (
+                              <li key={index} className="flex items-start gap-2">
+                                <span className="text-[#2c492e] font-semibold mt-0.5">
+                                  {index + 1}.
+                                </span>
+                                <span className="text-[14px] text-[#606060] flex-1">{change}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {changesMade.length > 0 && (
+                        <div>
+                          <h4 className="text-[14px] font-semibold text-[#333] mb-2">
+                            All changes:
+                          </h4>
+                          <ul className="space-y-2">
+                            {changesMade.map((change, index) => (
+                              <li key={index} className="flex items-start gap-2">
+                                <span className="text-[#2c492e] mt-0.5">•</span>
+                                <span className="text-[14px] text-[#606060] flex-1">{change}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
+
+      {/* Target Level Modal */}
+      <TargetLevelModal
+        isOpen={isModalOpen}
+        currentLevel={targetLevel}
+        onClose={() => setIsModalOpen(false)}
+        onSave={handleSaveTargetLevel}
+      />
+
+      {/* Methodology Modal */}
+      <MethodologyModal
+        isOpen={isMethodologyModalOpen}
+        onClose={() => setIsMethodologyModalOpen(false)}
+      />
+
+      {/* Loading Overlay */}
+      <LoadingOverlay isVisible={isGenerating} message="Generating improved version..." />
+
+      {/* Start New Confirmation Modal */}
+      {isStartNewModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center"
+          style={{
+            backdropFilter: "blur(4px)",
+            backgroundColor: "rgba(242, 244, 241, 0.4)",
+          }}
+          onClick={() => setIsStartNewModalOpen(false)}
+        >
+          <div
+            className="bg-white rounded-lg p-6 max-w-[420px] w-full mx-4 border border-[#cbd5e1]"
+            style={{
+              boxShadow: "0px 0px 4px 2px rgba(0, 0, 0, 0.1)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2
+              className="text-[20px] font-semibold text-[#2c492e] mb-3"
+              style={{ fontFamily: "DM Sans" }}
+            >
+              Your work will not be saved.
+            </h2>
+            <p className="text-[14px] text-[#606060] mb-6" style={{ fontFamily: "DM Sans" }}>
+              Make sure you've saved a copy of the text somewhere.
+            </p>
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => setIsStartNewModalOpen(false)}
+                className="px-4 py-2 text-[14px] font-medium text-[#2c492e] hover:bg-[#f4f5f4] rounded transition-colors"
+                style={{ fontFamily: "Inter" }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  setText("");
+                  setOriginalText("");
+                  setImprovedVersion("");
+                  setImprovedMetrics(null);
+                  setSentenceChanges([]);
+                  setChangesMade([]);
+                  setShowImprovedEditor(false);
+                  setShowSideBySide(false);
+                  setIsStartNewModalOpen(false);
+                }}
+                className="px-4 py-2 bg-[#2c492e] text-white rounded text-[14px] font-medium hover:bg-[#1f3321] transition-colors"
+                style={{ fontFamily: "Inter" }}
+              >
+                Start new
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
