@@ -32,46 +32,48 @@ A text readability analysis tool that helps make government and public communica
    bun install
    ```
 
-2. Create a `.env.local` file with your OpenAI API key:
+2. Create a `.env` file with your OpenAI API key:
 
    ```bash
-   cp .env.example .env.local
-   # Edit .env.local and add your API key
+   cp .env.example .env
+   # Edit .env and add your API key
    ```
 
 3. Start the development server:
 
    ```bash
-   bun run dev
+   bun run start
    ```
 
    This runs `vercel dev` which starts both the frontend and API functions locally.
 
 ### Alternative: Frontend Only
 
-If you only want to run the frontend without the API:
+If you only want to run the frontend without the API (faster startup):
 
 ```bash
-bun run dev:frontend
+bun run dev
 ```
 
 ## Project Structure
 
 ```
 speakeasy/
-├── api/                      # Vercel serverless functions
+├── api/                      # Vercel serverless functions (Edge Runtime)
 │   └── generate-improved.ts  # AI text improvement endpoint
+├── lib/                      # Shared backend utilities (used by API)
+│   ├── openai.ts            # AI service (Vercel AI SDK)
+│   ├── gradeLevel.ts        # Grade level calculations
+│   └── types.ts             # Shared types
 ├── src/
 │   ├── components/           # React components
 │   ├── hooks/                # Custom React hooks
-│   ├── lib/                  # Backend utilities
-│   │   ├── openai.ts        # AI service (Vercel AI SDK)
-│   │   └── types.ts         # Shared types
-│   ├── utils/               # Frontend utilities
-│   │   ├── textAnalysis.ts  # Readability calculations
-│   │   ├── jargon.ts        # Jargon detection
-│   │   └── acronyms.ts      # Acronym detection
+│   ├── lib/                  # Frontend utilities
+│   │   ├── gradeLevel.ts    # Readability calculations
+│   │   └── types.ts         # Frontend types
 │   └── App.tsx              # Main application
+├── tsconfig.json            # TypeScript config for API/lib (ts-node compatible)
+├── tsconfig.app.json        # TypeScript config for frontend (Vite)
 ├── .env.example             # Environment variables template
 └── vercel.json              # Vercel configuration
 ```
@@ -119,14 +121,14 @@ Generates an improved version of text with simplified language.
 
 ## Scripts
 
-| Command                | Description                               |
-| ---------------------- | ----------------------------------------- |
-| `bun run dev`          | Start development server (frontend + API) |
-| `bun run dev:frontend` | Start frontend only                       |
-| `bun run build`        | Build for production                      |
-| `bun run lint`         | Run linter                                |
-| `bun run typecheck`    | Run TypeScript type checking              |
-| `bun run test`         | Run tests                                 |
+| Command             | Description                               |
+| ------------------- | ----------------------------------------- |
+| `bun run start`     | Start development server (frontend + API) |
+| `bun run dev`       | Start frontend only (faster)              |
+| `bun run build`     | Build for production                      |
+| `bun run lint`      | Run linter                                |
+| `bun run typecheck` | Run TypeScript type checking              |
+| `bun run test`      | Run tests                                 |
 
 ## Deployment
 
