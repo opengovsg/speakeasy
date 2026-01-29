@@ -109,6 +109,11 @@ function extractPlainTextFromHTML(html: string): string {
  * - Input: "1. What is property tax?"
  * - Output: ["1. What is property tax?"]
  */
+function escapeRegExp(input: string): string {
+  // Escape characters that have special meaning in regular expressions
+  return input.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 function getSentences(text: string): string[] {
   // Common abbreviations that should not be treated as sentence boundaries
   const abbreviations = [
@@ -145,8 +150,8 @@ function getSentences(text: string): string[] {
   abbreviations.forEach((abbr, index) => {
     const placeholder = `|||ABBR_${index}|||`;
     abbreviationMap[placeholder] = abbr;
-    // Escape periods once and create regex once
-    const escaped = abbr.replace(/\./g, "\\.");
+    // Escape abbreviation for safe use in RegExp
+    const escaped = escapeRegExp(abbr);
     // Use simple replace with regex - much faster
     processedText = processedText.replace(new RegExp(escaped, "gi"), placeholder);
   });
