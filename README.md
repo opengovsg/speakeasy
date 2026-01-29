@@ -61,18 +61,15 @@ bun run dev
 speakeasy/
 ├── api/                      # Vercel serverless functions (Edge Runtime)
 │   └── generate-improved.ts  # AI text improvement endpoint
-├── lib/                      # Shared backend utilities (used by API)
-│   ├── openai.ts            # AI service (Vercel AI SDK)
-│   ├── gradeLevel.ts        # Grade level calculations
-│   └── types.ts             # Shared types
 ├── src/
 │   ├── components/           # React components
 │   ├── hooks/                # Custom React hooks
-│   ├── lib/                  # Frontend utilities
+│   ├── lib/                  # Shared utilities (used by frontend & API)
+│   │   ├── openai.ts        # AI service (Vercel AI SDK)
 │   │   ├── gradeLevel.ts    # Readability calculations
-│   │   └── types.ts         # Frontend types
+│   │   └── types.ts         # Shared types
 │   └── App.tsx              # Main application
-├── tsconfig.json            # TypeScript config for API/lib (ts-node compatible)
+├── tsconfig.json            # TypeScript config for API (ts-node compatible)
 ├── tsconfig.app.json        # TypeScript config for frontend (Vite)
 ├── .env.example             # Environment variables template
 └── vercel.json              # Vercel configuration
