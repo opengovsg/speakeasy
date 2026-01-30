@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { type ReadabilityMetrics } from "../utils/textAnalysis";
+import sanitizeHtml from "sanitize-html";
 
 // Types
 export type AppState = "default" | "analyzed" | "improved";
@@ -175,14 +176,10 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   getHasTextContent: () => {
     const { text } = get();
-    let strippedText = text.replace(/<[^>]*>/g, "");
-    strippedText = strippedText
-      .replace(/&nbsp;/g, " ")
-      .replace(/&lt;/g, "<")
-      .replace(/&gt;/g, ">")
-      .replace(/&quot;/g, '"')
-      .replace(/&#39;/g, "'")
-      .replace(/&amp;/g, "&");
+    const strippedText = sanitizeHtml(text, {
+      allowedTags: [],
+      allowedAttributes: {},
+    });
     return strippedText.trim().length > 0;
   },
 
