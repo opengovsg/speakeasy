@@ -14,7 +14,8 @@ A text readability analysis tool that helps make government and public communica
 
 - **Frontend**: React 18, Vite, TailwindCSS, TipTap (rich text editor)
 - **Backend**: Vercel Serverless Functions, Hono
-- **AI**: Vercel AI SDK with OpenAI (GPT-4o-mini)
+- **AI**: Vercel AI SDK with OpenAI (GPT-4o-mini); supports direct API or Vercel AI Gateway
+- **Rate limiting**: hono-rate-limiter with Upstash Redis (production) or in-memory (dev)
 - **Runtime**: Bun
 
 ## Getting Started
@@ -22,7 +23,7 @@ A text readability analysis tool that helps make government and public communica
 ### Prerequisites
 
 - [Bun](https://bun.sh/) installed
-- OpenAI API key
+- OpenAI API key **or** Vercel AI Gateway API key (for AI improvement)
 
 ### Setup
 
@@ -32,12 +33,17 @@ A text readability analysis tool that helps make government and public communica
    bun install
    ```
 
-2. Create a `.env` file with your OpenAI API key:
+2. Create a `.env` file (see [.env.example](.env.example)):
 
    ```bash
    cp .env.example .env
-   # Edit .env and add your API key
    ```
+
+   Configure at least one of:
+   - **`OPENAI_API_KEY`** — OpenAI API key ([platform.openai.com](https://platform.openai.com/api-keys))
+   - **`AI_GATEWAY_API_KEY`** — Vercel AI Gateway key (when using the gateway)
+
+   For production or to test rate limiting locally, add **`KV_URL`** and **`KV_REST_API_TOKEN`** (Upstash Redis). Optional for local dev (in-memory store is used when unset).
 
 3. Start the development server:
 
@@ -59,20 +65,32 @@ bun run dev
 
 ```
 speakeasy/
-├── api/                      # Vercel serverless functions (Edge Runtime)
-│   └── generate-improved.ts  # AI text improvement endpoint
+├── api/
+│   └── generate-improved.ts   # AI text improvement endpoint (Hono, Edge Runtime)
 ├── src/
-│   ├── components/           # React components
-│   ├── hooks/                # Custom React hooks
-│   ├── lib/                  # Shared utilities (used by frontend & API)
-│   │   ├── openai.ts        # AI service (Vercel AI SDK)
-│   │   ├── gradeLevel.ts    # Readability calculations
-│   │   └── types.ts         # Shared types
-│   └── App.tsx              # Main application
-├── tsconfig.json            # TypeScript config for API (ts-node compatible)
-├── tsconfig.app.json        # TypeScript config for frontend (Vite)
-├── .env.example             # Environment variables template
-└── vercel.json              # Vercel configuration
+│   ├── components/            # React UI (editor, analysis viewer, modals, etc.)
+│   ├── hooks/                 # useBaseEditor, useGenerateImproved
+│   ├── lib/                   # Shared code (frontend & API)
+│   │   ├── openai.ts          # AI service (Vercel AI SDK, gateway-aware)
+│   │   ├── env.ts             # Env validation (OpenAI / AI Gateway / Upstash)
+│   │   ├── cors.ts            # Allowed origins
+│   │   ├── gradeLevel.ts      # Readability calculations
+│   │   ├── htmlUtils.ts       # HTML/plain text helpers
+│   │   ├── allowedHtmlTags.ts # Sanitization allowlist
+│   │   ├── apiErrors.ts       # API error handling
+│   │   └── types.ts           # Shared types
+│   ├── utils/                 # Frontend text analysis
+│   │   ├── textAnalysis.ts    # Readability + jargon/acronym detection
+│   │   ├── jargon.ts
+│   │   ├── acronyms.ts
+│   │   └── allWhitelistedWords.ts
+│   ├── App.tsx
+│   └── main.tsx
+├── vite.config.ts            # Vite + env-validation plugin
+├── tsconfig.json              # TypeScript (API)
+├── tsconfig.app.json          # TypeScript (frontend)
+├── .env.example               # Env template (OPENAI / AI Gateway / KV)
+└── vercel.json                # Rewrites, security headers
 ```
 
 ## API Endpoints
@@ -91,9 +109,13 @@ Generates an improved version of text with simplified language.
     "readingEaseScore": 45,
     "avgWordsPerSentence": 22,
     "avgSyllablesPerWord": 1.8,
+    "jargonCount": 2,
+    "jargonPercentage": 5,
     "jargonWords": ["utilise", "facilitate"],
     "acronyms": [{ "acronym": "CPF" }]
   },
+  "readingLevel": "Grade 10",
+  "educationLevel": "Secondary",
   "targetGradeLevel": 8
 }
 ```
@@ -112,27 +134,36 @@ Generates an improved version of text with simplified language.
       "replacement": "use"
     }
   ],
-  "achievedGradeLevel": 7.2
+  "achievedGradeLevel": 7.2,
+  "simplificationNote": "Optional note from the model"
 }
 ```
 
+The API is rate-limited (per-IP and global, per minute and per hour). In production it uses Upstash Redis; locally it uses an in-memory store when KV is not set.
+
 ## Scripts
 
-| Command             | Description                               |
-| ------------------- | ----------------------------------------- |
-| `bun run start`     | Start development server (frontend + API) |
-| `bun run dev`       | Start frontend only (faster)              |
-| `bun run build`     | Build for production                      |
-| `bun run lint`      | Run linter                                |
-| `bun run typecheck` | Run TypeScript type checking              |
-| `bun run test`      | Run tests                                 |
+| Command              | Description                               |
+| -------------------- | ----------------------------------------- |
+| `bun run start`      | Start development server (frontend + API) |
+| `bun run dev`        | Start frontend only (faster)              |
+| `bun run build`      | Build for production                      |
+| `bun run lint`       | Run linter (oxlint)                       |
+| `bun run lint:fix`   | Lint and fix where possible               |
+| `bun run format`     | Check formatting (oxfmt)                  |
+| `bun run format:fix` | Format code                               |
+| `bun run typecheck`  | TypeScript type checking                  |
+| `bun run test`       | Run tests                                 |
 
 ## Deployment
 
 The project is configured for deployment on Vercel:
 
 1. Connect your repository to Vercel
-2. Add `OPENAI_API_KEY` to Environment Variables in Vercel Dashboard
+2. Add environment variables in the Vercel Dashboard:
+   - **Option A (direct OpenAI):** `OPENAI_API_KEY` — your OpenAI API key
+   - **Option B (Vercel AI Gateway):** `AI_GATEWAY_API_KEY` — create a key at [Vercel AI Gateway](https://vercel.com/d?to=/~/ai-gateway/api-keys)
+   - **Required for production:** `KV_URL` and `KV_REST_API_TOKEN` (Upstash Redis for rate limiting)
 3. Deploy
 
 ## License

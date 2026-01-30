@@ -37,9 +37,13 @@ function envValidationPlugin(): Plugin {
         errors.push("KV_REST_API_TOKEN is required");
       }
 
-      // Required for API functionality
-      if (!process.env.OPENAI_API_KEY) {
-        errors.push("OPENAI_API_KEY is required");
+      // Required for API functionality: either direct OpenAI or Vercel AI Gateway
+      const hasOpenAI = !!process.env.OPENAI_API_KEY;
+      const hasGateway = !!process.env.AI_GATEWAY_API_KEY;
+      if (!hasOpenAI && !hasGateway) {
+        errors.push(
+          "Either OPENAI_API_KEY or AI_GATEWAY_API_KEY is required (use AI_GATEWAY_API_KEY when using Vercel AI Gateway)",
+        );
       }
 
       if (errors.length > 0) {
