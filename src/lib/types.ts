@@ -30,7 +30,7 @@ export interface Replacement {
   type: "jargon" | "acronym";
   original: string;
   replacement: string;
-  reason?: string;
+  reason: string;
 }
 
 // OpenAI structured output schema

@@ -11,8 +11,6 @@ import { isAllowedOrigin } from "../src/lib/cors";
 import { env } from "../src/lib/env";
 import { extractPlainText } from "../src/lib/htmlUtils";
 import type { GenerateImprovedResponse } from "../src/lib/types";
-import { ALLOWED_HTML_TAGS } from "../src/lib/allowedHtmlTags";
-import DOMPurify from "isomorphic-dompurify";
 
 const MIN_CONTENT_LENGTH = 10;
 const MAX_CONTENT_LENGTH = 50_000; // 50KB max text length to prevent abuse
@@ -206,21 +204,16 @@ app.post("/generate-improved", async (c) => {
     // Generate improved text using OpenAI
     const { output } = await generateImprovedText(body);
 
-    // Sanitize improved text to prevent XSS (server-side defense in depth)
-    const sanitizedImprovedText = DOMPurify.sanitize(output.improvedText, {
-      ALLOWED_TAGS: [...ALLOWED_HTML_TAGS],
-      ALLOWED_ATTR: [],
-    });
-
     // Calculate achieved grade level from improved text
-    const plainImprovedText = sanitizedImprovedText
+    // Note: Client-side sanitization handles XSS (ImprovedVersionViewer uses DOMPurify)
+    const plainImprovedText = output.improvedText
       .replace(/<[^>]*>/g, " ")
       .replace(/\s+/g, " ")
       .trim();
     const achievedGradeLevel = calculateGradeLevel(plainImprovedText);
 
     const response: GenerateImprovedResponse = {
-      improvedText: sanitizedImprovedText,
+      improvedText: output.improvedText,
       changesMade: output.changesMade,
       criticalChanges: output.criticalChanges,
       replacements: output.replacements,

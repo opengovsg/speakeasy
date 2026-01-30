@@ -15,7 +15,7 @@ interface Replacement {
   type: "jargon" | "acronym";
   original: string;
   replacement: string;
-  reason?: string;
+  reason: string;
 }
 
 interface ImprovedVersionViewerProps {

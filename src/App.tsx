@@ -59,7 +59,7 @@ const App = () => {
       type: "jargon" | "acronym";
       original: string;
       replacement: string;
-      reason?: string;
+      reason: string;
     }>
   >([]);
 

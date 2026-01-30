@@ -10,7 +10,7 @@ const replacementSchema = z.object({
   type: z.enum(["jargon", "acronym"] as const),
   original: z.string(),
   replacement: z.string(),
-  reason: z.string().optional(),
+  reason: z.string().describe("Brief explanation for the replacement"),
 });
 
 const aiOutputSchema = z.object({
