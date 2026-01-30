@@ -96,28 +96,60 @@ const createStore = (prefix: string): Store | undefined => {
   return new RedisStore({ client: redis, prefix });
 };
 
+// Helper to extract client IP from request
+const getClientIp = (c: Parameters<typeof perIpMinuteLimiter>[0]) =>
+  c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "anonymous";
+
+// =============================================================================
+// Per-minute rate limiters (burst protection)
+// =============================================================================
+
 // Per-IP rate limiter: 20 requests per minute per IP
-const perIpLimiter = rateLimiter({
+const perIpMinuteLimiter = rateLimiter({
   windowMs: 60 * 1000, // 1 minute
   limit: 20, // max 20 requests per window per IP
   standardHeaders: "draft-6",
-  keyGenerator: (c) => c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "anonymous",
-  store: createStore("rl:ip:"),
+  keyGenerator: getClientIp,
+  store: createStore("rl:ip:min:"),
 });
 
 // Global rate limiter: 30 requests per minute across all IPs (DDoS protection)
 // Reduced from 100 to limit financial exposure from unauthenticated API abuse
-const globalLimiter = rateLimiter({
+const globalMinuteLimiter = rateLimiter({
   windowMs: 60 * 1000, // 1 minute
   limit: 30, // max 30 requests per window total
   standardHeaders: "draft-6",
   keyGenerator: () => "global", // same key for all requests
-  store: createStore("rl:global:"),
+  store: createStore("rl:global:min:"),
+});
+
+// =============================================================================
+// Per-hour rate limiters (sustained attack protection)
+// =============================================================================
+
+// Per-IP hourly limiter: 100 requests per hour per IP
+// Prevents sustained abuse from a single source (~1.67 req/min average)
+const perIpHourLimiter = rateLimiter({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  limit: 100, // max 100 requests per hour per IP
+  standardHeaders: "draft-6",
+  keyGenerator: getClientIp,
+  store: createStore("rl:ip:hour:"),
+});
+
+// Global hourly limiter: 500 requests per hour across all IPs
+// Caps maximum daily API cost exposure (~$360/day at $0.03/request)
+const globalHourLimiter = rateLimiter({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  limit: 500, // max 500 requests per hour total
+  standardHeaders: "draft-6",
+  keyGenerator: () => "global",
+  store: createStore("rl:global:hour:"),
 });
 
 // Content-Length check middleware to reject oversized requests early
 const bodySizeLimiter = async (
-  c: Parameters<typeof perIpLimiter>[0],
+  c: Parameters<typeof perIpMinuteLimiter>[0],
   next: () => Promise<void>,
 ) => {
   const contentLength = c.req.header("content-length");
@@ -133,8 +165,16 @@ const bodySizeLimiter = async (
   await next();
 };
 
-// Apply global limiter first, then per-IP limiter, then body size limiter
-app.use("/generate-improved", globalLimiter, perIpLimiter, bodySizeLimiter);
+// Apply rate limiters in order: hourly limits first, then per-minute, then body size
+// This ensures sustained attacks are caught even if they stay under per-minute limits
+app.use(
+  "/generate-improved",
+  globalHourLimiter,
+  globalMinuteLimiter,
+  perIpHourLimiter,
+  perIpMinuteLimiter,
+  bodySizeLimiter,
+);
 
 app.post("/generate-improved", async (c) => {
   try {
