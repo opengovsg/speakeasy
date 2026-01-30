@@ -1,10 +1,48 @@
 import { Hono } from "hono";
 import { handle } from "hono/vercel";
+import { rateLimiter, type Store } from "hono-rate-limiter";
+import { RedisStore } from "@hono-rate-limiter/redis";
+import { Redis } from "@upstash/redis";
 import { generateImprovedText } from "../src/lib/openai";
 import { calculateGradeLevel } from "../src/lib/gradeLevel";
+import { env } from "../src/lib/env";
 import type { GenerateImprovedRequest, GenerateImprovedResponse } from "../src/lib/types";
 
 const app = new Hono().basePath("/api");
+
+function createStore(prefix: string): Store | undefined {
+  if (!env.upstash.isConfigured) {
+    // In-memory store for local development (undefined = default in-memory)
+    return undefined;
+  }
+
+  const redis = new Redis({
+    url: env.upstash.url!,
+    token: env.upstash.token!,
+  });
+  return new RedisStore({ client: redis, prefix });
+}
+
+// Per-IP rate limiter: 20 requests per minute per IP
+const perIpLimiter = rateLimiter({
+  windowMs: 60 * 1000, // 1 minute
+  limit: 20, // max 20 requests per window per IP
+  standardHeaders: "draft-6",
+  keyGenerator: (c) => c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "anonymous",
+  store: createStore("rl:ip:"),
+});
+
+// Global rate limiter: 100 requests per minute across all IPs (DDoS protection)
+const globalLimiter = rateLimiter({
+  windowMs: 60 * 1000, // 1 minute
+  limit: 100, // max 100 requests per window total
+  standardHeaders: "draft-6",
+  keyGenerator: () => "global", // same key for all requests
+  store: createStore("rl:global:"),
+});
+
+// Apply global limiter first, then per-IP limiter
+app.use("/generate-improved", globalLimiter, perIpLimiter);
 
 app.post("/generate-improved", async (c) => {
   try {
