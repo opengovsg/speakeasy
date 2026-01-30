@@ -12,6 +12,13 @@ export interface Replacement {
   reason: string;
 }
 
+// Mapping from target level to grade level (constant, not state)
+const TARGET_GRADE_MAP: Record<TargetLevel, number> = {
+  professionals: 13, // University (minimum)
+  general: 8, // Secondary 1-2 (grades 7-8)
+  widest: 6, // Primary 4-6 (grades 4-6)
+};
+
 interface AppStore {
   // Core text state
   text: string;
@@ -25,8 +32,7 @@ interface AppStore {
   criticalChanges: string[];
   replacements: Replacement[];
 
-  // Target settings
-  targetGradeLevel: number;
+  // Target settings (only targetLevel is stored, grade is derived)
   targetLevel: TargetLevel;
 
   // UI state
@@ -34,14 +40,12 @@ interface AppStore {
   copiedImproved: boolean;
   isStartNewModalOpen: boolean;
 
-  // Analysis results
-  detectedJargon: string[];
+  // View state (user can be in "edit" mode even with metrics)
+  hasAnalysed: boolean;
+
+  // Analysis results (only those not derivable from metrics)
   detectedAcronyms: string[];
   detectedLongSentences: string[];
-
-  // App state tracking
-  hasAnalysed: boolean;
-  showImprovedEditor: boolean;
 
   // Actions - Text
   setText: (text: string) => void;
@@ -63,22 +67,22 @@ interface AppStore {
   setCopiedImproved: (copied: boolean) => void;
   setIsStartNewModalOpen: (isOpen: boolean) => void;
 
+  // Actions - View state
+  setHasAnalysed: (hasAnalysed: boolean) => void;
+
   // Actions - Analysis results
-  setDetectedJargon: (jargon: string[]) => void;
   setDetectedAcronyms: (acronyms: string[]) => void;
   setDetectedLongSentences: (sentences: string[]) => void;
-
-  // Actions - App state
-  setHasAnalysed: (hasAnalysed: boolean) => void;
-  setShowImprovedEditor: (show: boolean) => void;
 
   // Compound actions
   resetAnalysis: () => void;
   resetAll: () => void;
 
-  // Computed getters (as functions since zustand doesn't have native computed)
+  // Derived getters (computed from other state)
   getAppState: () => AppState;
   getHasTextContent: () => boolean;
+  getTargetGradeLevel: () => number;
+  getDetectedJargon: () => string[];
 }
 
 export const useAppStore = create<AppStore>((set, get) => ({
@@ -95,7 +99,6 @@ export const useAppStore = create<AppStore>((set, get) => ({
   replacements: [],
 
   // Initial state - Target settings
-  targetGradeLevel: 8, // Default to Secondary 1-2 (general public)
   targetLevel: "general",
 
   // Initial state - UI
@@ -103,14 +106,12 @@ export const useAppStore = create<AppStore>((set, get) => ({
   copiedImproved: false,
   isStartNewModalOpen: false,
 
+  // Initial state - View state
+  hasAnalysed: false,
+
   // Initial state - Analysis results
-  detectedJargon: [],
   detectedAcronyms: [],
   detectedLongSentences: [],
-
-  // Initial state - App state tracking
-  hasAnalysed: false,
-  showImprovedEditor: false,
 
   // Actions - Text
   setText: (text) => set({ text }),
@@ -125,34 +126,24 @@ export const useAppStore = create<AppStore>((set, get) => ({
   setReplacements: (replacements) => set({ replacements }),
 
   // Actions - Target settings
-  setTargetLevel: (level) => {
-    const gradeMap: Record<TargetLevel, number> = {
-      professionals: 13, // University (minimum)
-      general: 8, // Secondary 1-2 (grades 7-8)
-      widest: 6, // Primary 4-6 (grades 4-6)
-    };
-    set({ targetLevel: level, targetGradeLevel: gradeMap[level] });
-  },
+  setTargetLevel: (targetLevel) => set({ targetLevel }),
 
   // Actions - UI state
   setIsMethodologyModalOpen: (isMethodologyModalOpen) => set({ isMethodologyModalOpen }),
   setCopiedImproved: (copiedImproved) => set({ copiedImproved }),
   setIsStartNewModalOpen: (isStartNewModalOpen) => set({ isStartNewModalOpen }),
 
+  // Actions - View state
+  setHasAnalysed: (hasAnalysed) => set({ hasAnalysed }),
+
   // Actions - Analysis results
-  setDetectedJargon: (detectedJargon) => set({ detectedJargon }),
   setDetectedAcronyms: (detectedAcronyms) => set({ detectedAcronyms }),
   setDetectedLongSentences: (detectedLongSentences) => set({ detectedLongSentences }),
-
-  // Actions - App state
-  setHasAnalysed: (hasAnalysed) => set({ hasAnalysed }),
-  setShowImprovedEditor: (showImprovedEditor) => set({ showImprovedEditor }),
 
   // Compound actions
   resetAnalysis: () =>
     set({
       metrics: null,
-      detectedJargon: [],
       detectedAcronyms: [],
       detectedLongSentences: [],
       hasAnalysed: false,
@@ -168,18 +159,16 @@ export const useAppStore = create<AppStore>((set, get) => ({
       changesMade: [],
       criticalChanges: [],
       replacements: [],
-      detectedJargon: [],
       detectedAcronyms: [],
       detectedLongSentences: [],
       hasAnalysed: false,
-      showImprovedEditor: false,
       isStartNewModalOpen: false,
     }),
 
-  // Computed getters
+  // Derived getters - these compute values from other state
   getAppState: () => {
-    const { showImprovedEditor, hasAnalysed } = get();
-    if (showImprovedEditor) return "improved";
+    const { improvedVersion, hasAnalysed } = get();
+    if (improvedVersion !== "") return "improved";
     if (hasAnalysed) return "analyzed";
     return "default";
   },
@@ -196,4 +185,8 @@ export const useAppStore = create<AppStore>((set, get) => ({
       .replace(/&#39;/g, "'");
     return strippedText.trim().length > 0;
   },
+
+  getTargetGradeLevel: () => TARGET_GRADE_MAP[get().targetLevel],
+
+  getDetectedJargon: () => get().metrics?.jargonWords ?? [],
 }));

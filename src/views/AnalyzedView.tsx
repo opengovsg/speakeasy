@@ -7,13 +7,15 @@ export const AnalyzedView = () => {
   const {
     text,
     metrics,
-    targetGradeLevel,
-    detectedJargon,
     detectedAcronyms,
     detectedLongSentences,
     setIsMethodologyModalOpen,
+    getTargetGradeLevel,
+    getDetectedJargon,
   } = useAppStore();
 
+  const targetGradeLevel = getTargetGradeLevel();
+  const detectedJargon = getDetectedJargon();
   const educationLevel = metrics ? getEducationLevel(metrics.gradeLevel) : null;
 
   return (

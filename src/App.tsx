@@ -48,24 +48,22 @@ const App = () => {
     setChangesMade,
     setCriticalChanges,
     setReplacements,
-    targetGradeLevel,
     isMethodologyModalOpen,
     setIsMethodologyModalOpen,
     setCopiedImproved,
     isStartNewModalOpen,
     setIsStartNewModalOpen,
-    detectedJargon,
-    setDetectedJargon,
     detectedAcronyms,
     setDetectedAcronyms,
     setDetectedLongSentences,
     hasAnalysed,
     setHasAnalysed,
-    setShowImprovedEditor,
     resetAnalysis,
     resetAll,
     getAppState,
     getHasTextContent,
+    getTargetGradeLevel,
+    getDetectedJargon,
   } = useAppStore();
 
   // TanStack Query mutation for generating improved text
@@ -75,6 +73,8 @@ const App = () => {
   // Derived state
   const appState = getAppState();
   const hasTextContent = getHasTextContent();
+  const targetGradeLevel = getTargetGradeLevel();
+  const detectedJargon = getDetectedJargon();
 
   // Reset analysis when text changes
   useEffect(() => {
@@ -92,9 +92,6 @@ const App = () => {
     const plainText = extractPlainTextFromHTML(text, document);
     const results = calculateReadability(text, document);
     setMetrics(results);
-
-    // Detect jargon using whitelist-based system
-    setDetectedJargon(results.jargonWords);
 
     // Get sentences and words for analysis
     const sentences = getSentences(plainText);
@@ -195,7 +192,6 @@ const App = () => {
           }
 
           setImprovedVersion(improvedHTML);
-          setShowImprovedEditor(true);
 
           const newMetrics = calculateReadability(improvedHTML, document);
           setImprovedMetrics(newMetrics);

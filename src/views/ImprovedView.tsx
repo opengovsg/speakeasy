@@ -16,15 +16,16 @@ export const ImprovedView = ({ onImprovedContentChange, onCopyImproved }: Improv
     improvedVersion,
     metrics,
     improvedMetrics,
-    detectedJargon,
     detectedAcronyms,
     detectedLongSentences,
     changesMade,
     criticalChanges,
     replacements,
     copiedImproved,
+    getDetectedJargon,
   } = useAppStore();
 
+  const detectedJargon = getDetectedJargon();
   const [showAllChanges, setShowAllChanges] = useState(false);
 
   return (
