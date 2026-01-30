@@ -43,7 +43,7 @@ export interface ErrorMessages {
  * });
  * ```
  */
-export function handleApiError(error: ApiError, customMessages?: ErrorMessages): void {
+export const handleApiError = (error: ApiError, customMessages?: ErrorMessages): void => {
   const messages = { ...DEFAULT_ERROR_MESSAGES, ...customMessages };
 
   // Network error (no status code)
@@ -78,4 +78,4 @@ export function handleApiError(error: ApiError, customMessages?: ErrorMessages):
 
   // Other errors - show server's message
   toast.error(error.message);
-}
+};

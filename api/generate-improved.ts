@@ -65,7 +65,7 @@ const generateImprovedRequestSchema = z
 
 const app = new Hono().basePath("/api");
 
-function createStore(prefix: string): Store | undefined {
+const createStore = (prefix: string): Store | undefined => {
   if (!env.upstash.isConfigured) {
     // In-memory store for local development (undefined = default in-memory)
     return undefined;
@@ -76,7 +76,7 @@ function createStore(prefix: string): Store | undefined {
     token: env.upstash.token!,
   });
   return new RedisStore({ client: redis, prefix });
-}
+};
 
 // Per-IP rate limiter: 20 requests per minute per IP
 const perIpLimiter = rateLimiter({

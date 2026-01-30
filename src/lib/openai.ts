@@ -22,7 +22,7 @@ const aiOutputSchema = z.object({
   simplificationNote: z.string().describe("Brief note about the simplification approach"),
 });
 
-function buildSystemPrompt(): string {
+const buildSystemPrompt = (): string => {
   return `You are an expert writing assistant specializing in improving text readability for government and public communications. Your goal is to make text more accessible while maintaining its meaning, accuracy, and professional tone.
 
 IMPORTANT GUIDELINES:
@@ -35,9 +35,9 @@ IMPORTANT GUIDELINES:
 7. Preserve the original structure (paragraphs, lists, headings) as much as possible
 8. Keep proper nouns, names, and specific technical terms that cannot be simplified
 9. If HTML is provided, preserve the HTML structure in your output`;
-}
+};
 
-function buildUserPrompt(request: GenerateImprovedRequest): string {
+const buildUserPrompt = (request: GenerateImprovedRequest): string => {
   const targetLevelDescription = getTargetLevelDescription(request.targetGradeLevel);
 
   return `Please improve the following text to achieve a ${targetLevelDescription} reading level.
@@ -60,11 +60,11 @@ Remember to:
 2. Replace or explain the jargon words listed above
 3. Expand acronyms on first use
 4. Maintain HTML structure if present`;
-}
+};
 
-export async function generateImprovedText(
+export const generateImprovedText = async (
   request: GenerateImprovedRequest,
-): Promise<{ output: AITextImprovementOutput }> {
+): Promise<{ output: AITextImprovementOutput }> => {
   const systemPrompt = buildSystemPrompt();
   const userPrompt = buildUserPrompt(request);
 
@@ -88,4 +88,4 @@ export async function generateImprovedText(
   };
 
   return { output };
-}
+};

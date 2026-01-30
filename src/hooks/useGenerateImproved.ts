@@ -2,9 +2,9 @@ import { useMutation } from "@tanstack/react-query";
 import type { GenerateImprovedRequest, GenerateImprovedResponse } from "../lib/types";
 import { handleApiError, type ApiError } from "../lib/apiErrors";
 
-async function generateImprovedText(
+const generateImprovedText = async (
   request: GenerateImprovedRequest,
-): Promise<GenerateImprovedResponse> {
+): Promise<GenerateImprovedResponse> => {
   const response = await fetch("/api/generate-improved", {
     method: "POST",
     headers: {
@@ -31,9 +31,9 @@ async function generateImprovedText(
   }
 
   return response.json();
-}
+};
 
-export function useGenerateImproved() {
+export const useGenerateImproved = () => {
   return useMutation({
     mutationFn: generateImprovedText,
     onError: (error: ApiError) => {
@@ -42,4 +42,4 @@ export function useGenerateImproved() {
       });
     },
   });
-}
+};
