@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { handle } from "hono/vercel";
 import { cors } from "hono/cors";
 import { rateLimiter, type Store } from "hono-rate-limiter";
@@ -97,7 +97,7 @@ const createStore = (prefix: string): Store | undefined => {
 };
 
 // Helper to extract client IP from request
-const getClientIp = (c: Parameters<typeof perIpMinuteLimiter>[0]) =>
+const getClientIp = (c: Context) =>
   c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "anonymous";
 
 // =============================================================================
@@ -148,10 +148,7 @@ const globalHourLimiter = rateLimiter({
 });
 
 // Content-Length check middleware to reject oversized requests early
-const bodySizeLimiter = async (
-  c: Parameters<typeof perIpMinuteLimiter>[0],
-  next: () => Promise<void>,
-) => {
+const bodySizeLimiter = async (c: Context, next: () => Promise<void>) => {
   const contentLength = c.req.header("content-length");
   if (contentLength) {
     const size = parseInt(contentLength, 10);
