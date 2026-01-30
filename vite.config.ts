@@ -30,11 +30,11 @@ function envValidationPlugin(): Plugin {
       const errors: string[] = [];
 
       // Required in production for rate limiting
-      if (!process.env.UPSTASH_REDIS_REST_URL) {
-        errors.push("UPSTASH_REDIS_REST_URL is required");
+      if (!process.env.KV_URL) {
+        errors.push("KV_URL is required");
       }
-      if (!process.env.UPSTASH_REDIS_REST_TOKEN) {
-        errors.push("UPSTASH_REDIS_REST_TOKEN is required");
+      if (!process.env.KV_REST_API_TOKEN) {
+        errors.push("KV_REST_API_TOKEN is required");
       }
 
       // Required for API functionality

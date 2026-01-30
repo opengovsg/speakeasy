@@ -1,6 +1,7 @@
-import { generateObject } from "ai";
+import { createGateway, generateObject } from "ai";
 import { openai } from "@ai-sdk/openai";
 import { z } from "zod";
+import { env } from "./env";
 import type { GenerateImprovedRequest, AITextImprovementOutput } from "./types";
 import { getTargetLevelDescription } from "./gradeLevel";
 
@@ -62,14 +63,21 @@ Remember to:
 4. Maintain HTML structure if present`;
 };
 
+// Use Vercel AI Gateway when configured; otherwise OpenAI directly
+const gateway = env.gateway.isConfigured
+  ? createGateway({ apiKey: env.gateway.apiKey ?? "" })
+  : null;
+
 export const generateImprovedText = async (
   request: GenerateImprovedRequest,
 ): Promise<{ output: AITextImprovementOutput }> => {
   const systemPrompt = buildSystemPrompt();
   const userPrompt = buildUserPrompt(request);
 
+  const model = gateway ? gateway("openai/gpt-4o-mini") : openai("gpt-4o-mini");
+
   const { object, usage } = await generateObject({
-    model: openai("gpt-4o-mini"),
+    model,
     schema: aiOutputSchema,
     system: systemPrompt,
     prompt: userPrompt,

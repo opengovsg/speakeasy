@@ -12,35 +12,39 @@ const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
 
-    // OpenAI
+    // OpenAI (direct — used when not using Vercel AI Gateway)
     OPENAI_API_KEY: z.string().optional(),
 
+    // Vercel AI Gateway (optional; when set, OpenAI requests go through the gateway)
+    // Create a key at https://vercel.com/d?to=/[team]/~/ai-gateway/api-keys
+    AI_GATEWAY_API_KEY: z.string().optional(),
+
     // Upstash Redis (required in production for rate limiting)
-    UPSTASH_REDIS_REST_URL: z.string().url().optional(),
-    UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
+    KV_URL: z.string().url().optional(),
+    KV_REST_API_TOKEN: z.string().min(1).optional(),
   })
   .refine(
     (data) => {
       // In production, Upstash must be configured
       if (data.NODE_ENV === "production") {
-        return data.UPSTASH_REDIS_REST_URL && data.UPSTASH_REDIS_REST_TOKEN;
+        return data.KV_URL && data.KV_REST_API_TOKEN;
       }
       return true;
     },
     {
-      message: "UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are required in production",
+      message: "KV_URL and KV_REST_API_TOKEN are required in production",
     },
   )
   .refine(
     (data) => {
-      // In production, OpenAI API key is required
+      // In production, either OpenAI direct or Vercel AI Gateway must be configured
       if (data.NODE_ENV === "production") {
-        return !!data.OPENAI_API_KEY;
+        return !!data.OPENAI_API_KEY || !!data.AI_GATEWAY_API_KEY;
       }
       return true;
     },
     {
-      message: "OPENAI_API_KEY is required in production",
+      message: "Either OPENAI_API_KEY or AI_GATEWAY_API_KEY is required in production",
     },
   );
 
@@ -60,13 +64,19 @@ export const env = {
 
   // Upstash Redis (required in production, optional in development)
   upstash: {
-    url: validatedEnv.UPSTASH_REDIS_REST_URL,
-    token: validatedEnv.UPSTASH_REDIS_REST_TOKEN,
-    isConfigured: !!(validatedEnv.UPSTASH_REDIS_REST_URL && validatedEnv.UPSTASH_REDIS_REST_TOKEN),
+    url: validatedEnv.KV_URL,
+    token: validatedEnv.KV_REST_API_TOKEN,
+    isConfigured: !!(validatedEnv.KV_URL && validatedEnv.KV_REST_API_TOKEN),
   },
 
-  // OpenAI
+  // OpenAI (direct key; used when not using gateway)
   openai: {
     apiKey: validatedEnv.OPENAI_API_KEY,
+  },
+
+  // Vercel AI Gateway — when set, use gateway for OpenAI instead of OPENAI_API_KEY
+  gateway: {
+    apiKey: validatedEnv.AI_GATEWAY_API_KEY,
+    isConfigured: !!validatedEnv.AI_GATEWAY_API_KEY,
   },
 } as const;
