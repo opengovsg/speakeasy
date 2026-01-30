@@ -30,6 +30,18 @@ const envSchema = z
     {
       message: "UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are required in production",
     },
+  )
+  .refine(
+    (data) => {
+      // In production, OpenAI API key is required
+      if (data.NODE_ENV === "production") {
+        return !!data.OPENAI_API_KEY;
+      }
+      return true;
+    },
+    {
+      message: "OPENAI_API_KEY is required in production",
+    },
   );
 
 // Parse and validate environment variables
