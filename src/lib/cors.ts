@@ -12,7 +12,7 @@ const TEAM_SLUG = "ogp-speakeasy";
 const PRODUCTION_DOMAIN = "ogp-speakeasy.vercel.app";
 
 /** Custom production domain */
-const CUSTOM_DOMAIN = "speakeasy.hack.gov.sg";
+const CUSTOM_DOMAIN = "speakeasy.hack2026.gov.sg";
 
 /**
  * Vercel preview URL patterns with team validation:
@@ -32,7 +32,7 @@ const VERCEL_PREVIEW_PATTERN = new RegExp(
  * Allows:
  * - localhost (any port) for development
  * - Exact production domain: ogp-speakeasy.vercel.app
- * - Custom domain: speakeasy.hack.gov.sg
+ * - Custom domain: speakeasy.hack2026.gov.sg
  * - Vercel preview deployments matching strict pattern (team-validated)
  * - The current Vercel deployment URL (via VERCEL_URL env var)
  *

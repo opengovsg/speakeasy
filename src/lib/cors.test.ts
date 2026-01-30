@@ -45,12 +45,12 @@ describe("isAllowedOrigin", () => {
     });
 
     test("allows custom production domain", () => {
-      expect(isAllowedOrigin("https://speakeasy.hack.gov.sg")).toBe(true);
+      expect(isAllowedOrigin("https://speakeasy.hack2026.gov.sg")).toBe(true);
     });
 
     test("allows production domains with trailing path", () => {
       expect(isAllowedOrigin("https://ogp-speakeasy.vercel.app/")).toBe(true);
-      expect(isAllowedOrigin("https://speakeasy.hack.gov.sg/")).toBe(true);
+      expect(isAllowedOrigin("https://speakeasy.hack2026.gov.sg/")).toBe(true);
     });
   });
 
@@ -120,7 +120,7 @@ describe("isAllowedOrigin", () => {
 
     test("rejects subdomains of production domain", () => {
       expect(isAllowedOrigin("https://sub.ogp-speakeasy.vercel.app")).toBe(false);
-      expect(isAllowedOrigin("https://evil.speakeasy.hack.gov.sg")).toBe(false);
+      expect(isAllowedOrigin("https://evil.speakeasy.hack2026.gov.sg")).toBe(false);
     });
 
     test("rejects similar but not matching domains", () => {
