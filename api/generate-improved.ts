@@ -244,7 +244,6 @@ app.post("/generate-improved", async (c) => {
     const { output } = await generateImprovedText(body);
 
     // Calculate achieved grade level from improved text
-    // Note: Client-side sanitization handles XSS (ImprovedVersionViewer uses DOMPurify)
     const plainImprovedText = output.improvedText
       .replace(/<[^>]*>/g, " ")
       .replace(/\s+/g, " ")

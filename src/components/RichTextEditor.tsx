@@ -2,7 +2,8 @@ import { EditorContent } from "@tiptap/react";
 import Placeholder from "@tiptap/extension-placeholder";
 import { Bold, Italic, List, ListOrdered } from "lucide-react";
 import { useBaseEditor } from "../hooks/useBaseEditor";
-import { EDITOR_BLOCK_TAGS } from "../lib/allowedHtmlTags";
+
+const BLOCK_TAGS = ["p", "h1", "h2", "h3"] as const;
 
 interface RichTextEditorProps {
   value: string;
@@ -43,11 +44,11 @@ export const RichTextEditor = ({
       className={`border border-[#ddd] rounded-lg bg-white overflow-hidden flex flex-col h-full ${className}`}
     >
       {showToolbar && (
-        <div className="sticky top-0 z-10 flex items-center gap-2 p-2 bg-[#2a2e2a] border-b border-[#dfdfdf] flex-shrink-0">
+        <div className="sticky top-0 z-10 flex items-center gap-2 p-2 bg-[#2a2e2a] border-b border-[#dfdfdf] shrink-0">
           {/* Text style dropdown */}
           <select
             onChange={(e) => {
-              const val = e.target.value as (typeof EDITOR_BLOCK_TAGS)[number];
+              const val = e.target.value as (typeof BLOCK_TAGS)[number];
               if (val === "p") {
                 editor?.chain().focus().setParagraph().run();
               } else if (val === "h1") {
@@ -69,7 +70,7 @@ export const RichTextEditor = ({
                     : "p"
             }
           >
-            {EDITOR_BLOCK_TAGS.map((tag) => (
+            {BLOCK_TAGS.map((tag) => (
               <option key={tag} value={tag}>
                 {tag === "p" ? "Normal text" : `Heading ${tag.slice(1)}`}
               </option>
