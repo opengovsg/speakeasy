@@ -6,7 +6,7 @@
 const PROJECT_NAME = "speakeasy";
 
 /** The Vercel team slug - prevents other teams from exploiting the API */
-const TEAM_SLUG = "speakeasy";
+const TEAM_SLUG = "ogp-speakeasy";
 
 /** Production Vercel domain */
 const PRODUCTION_DOMAIN = "ogp-speakeasy.vercel.app";
