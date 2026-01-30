@@ -6,6 +6,8 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { useBaseEditor } from "../hooks/useBaseEditor";
 
+// TipTap schema (StarterKit + heading levels 1–3) aligns with ALLOWED_HTML_TAGS in lib/allowedHtmlTags.ts
+
 interface HighlightData {
   jargonWords: string[];
   longSentences: string[];
