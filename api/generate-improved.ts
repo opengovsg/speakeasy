@@ -7,6 +7,7 @@ import { z } from "zod";
 import { generateImprovedText } from "../src/lib/openai";
 import { calculateGradeLevel } from "../src/lib/gradeLevel";
 import { env } from "../src/lib/env";
+import { extractPlainText } from "../src/lib/htmlUtils";
 import type { GenerateImprovedResponse } from "../src/lib/types";
 
 const MIN_CONTENT_LENGTH = 10;
@@ -14,14 +15,6 @@ const MAX_CONTENT_LENGTH = 50_000; // 50KB max text length to prevent abuse
 const MAX_BODY_SIZE = 100_000; // 100KB max request body size
 const MIN_GRADE_LEVEL = 1;
 const MAX_GRADE_LEVEL = 20;
-
-// Helper to extract plain text from HTML
-export function extractPlainText(html: string): string {
-  return html
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 // Zod schema for metrics validation
 const metricsSchema = z.object({

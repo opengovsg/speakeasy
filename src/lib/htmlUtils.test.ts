@@ -1,5 +1,5 @@
 import { describe, test, expect } from "bun:test";
-import { extractPlainText } from "./generate-improved";
+import { extractPlainText } from "./htmlUtils";
 
 describe("extractPlainText", () => {
   test("returns empty string for empty input", () => {
