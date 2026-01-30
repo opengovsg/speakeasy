@@ -34,7 +34,9 @@ export const RichTextEditor = ({
     },
   });
 
-  const isEmpty = editor?.isEmpty ?? true;
+  // Check both editor state and value prop to handle external content updates
+  const hasValueContent = value.replace(/<[^>]*>/g, "").trim().length > 0;
+  const isEmpty = !hasValueContent && (editor?.isEmpty ?? true);
 
   return (
     <div
