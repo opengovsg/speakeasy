@@ -1,99 +1,69 @@
 import { createGateway, generateObject } from "ai";
 import { openai } from "@ai-sdk/openai";
-import { z } from "zod";
+import type { z } from "zod";
 import { env } from "./env";
-import type { GenerateImprovedRequest, AITextImprovementOutput } from "./types";
-import { getTargetLevelDescription } from "./gradeLevel";
 
-// Zod schema for AI response validation
-const replacementSchema = z.object({
-  type: z.enum(["jargon", "acronym"] as const),
-  original: z.string(),
-  replacement: z.string(),
-  reason: z.string().describe("Brief explanation for the replacement"),
-});
-
-const aiOutputSchema = z.object({
-  improvedText: z.string().describe("The improved text with HTML preserved if input was HTML"),
-  changesMade: z.array(z.string()).describe("List of specific changes made"),
-  criticalChanges: z
-    .array(z.string())
-    .describe("Important changes that significantly alter meaning"),
-  replacements: z.array(replacementSchema).describe("Jargon and acronym replacements"),
-  simplificationNote: z.string().describe("Brief note about the simplification approach"),
-});
-
-const buildSystemPrompt = (): string => {
-  return `You are an expert writing assistant specializing in improving text readability for government and public communications. Your goal is to make text more accessible while maintaining its meaning, accuracy, and professional tone.
-
-IMPORTANT GUIDELINES:
-1. Simplify complex sentences without losing meaning
-2. Replace jargon and technical terms with simpler alternatives
-3. Expand acronyms on first use (e.g., "CPF" becomes "Central Provident Fund (CPF)")
-4. Break long sentences into shorter ones (aim for under 20 words per sentence)
-5. Use active voice instead of passive voice where possible
-6. Maintain a professional, respectful tone - never patronizing
-7. Preserve the original structure (paragraphs, lists, headings) as much as possible
-8. Keep proper nouns, names, and specific technical terms that cannot be simplified
-9. If HTML is provided, preserve the HTML structure in your output`;
-};
-
-const buildUserPrompt = (request: GenerateImprovedRequest): string => {
-  const targetLevelDescription = getTargetLevelDescription(request.targetGradeLevel);
-
-  return `Please improve the following text to achieve a ${targetLevelDescription} reading level.
-
-CURRENT TEXT METRICS:
-- Current reading level: ${request.educationLevel}
-- Reading ease score: ${request.metrics.readingEaseScore}/100
-- Average words per sentence: ${request.metrics.avgWordsPerSentence}
-- Average syllables per word: ${request.metrics.avgSyllablesPerWord}
-- Jargon words detected: ${request.metrics.jargonWords.join(", ") || "None"}
-- Acronyms detected: ${request.metrics.acronyms.map((a) => a.acronym).join(", ") || "None"}
-
-TARGET: Grade level ${request.targetGradeLevel} (${targetLevelDescription})
-
-TEXT TO IMPROVE:
-${request.htmlText || request.text}
-
-Remember to:
-1. Simplify to reach the target grade level
-2. Replace or explain the jargon words listed above
-3. Expand acronyms on first use
-4. Maintain HTML structure if present`;
-};
+// =============================================================================
+// AI Gateway Configuration
+// =============================================================================
 
 // Use Vercel AI Gateway when configured; otherwise OpenAI directly
 const gateway = env.gateway.isConfigured
   ? createGateway({ apiKey: env.gateway.apiKey ?? "" })
   : null;
 
-export const generateImprovedText = async (
-  request: GenerateImprovedRequest,
-): Promise<{ output: AITextImprovementOutput }> => {
-  const systemPrompt = buildSystemPrompt();
-  const userPrompt = buildUserPrompt(request);
+/**
+ * Available model identifiers
+ */
+export type ModelId = "gpt-4o-mini";
 
-  const model = gateway ? gateway("openai/gpt-4o-mini") : openai("gpt-4o-mini");
+/**
+ * Configuration options for generateStructuredOutput
+ */
+export interface GenerateStructuredOutputOptions<T extends z.ZodType> {
+  /** Zod schema defining the expected output structure */
+  schema: T;
+  /** System prompt that sets the AI's behavior and context */
+  systemPrompt: string;
+  /** User prompt containing the specific request/input */
+  userPrompt: string;
+  /** Model to use (defaults to gpt-4o-mini) */
+  model?: ModelId;
+  /** Temperature for response variability (0-2, defaults to 0.7) */
+  temperature?: number;
+}
+
+/**
+ * Generic function to generate structured output from OpenAI.
+ * Uses Vercel AI Gateway when configured, falls back to direct OpenAI.
+ *
+ * @param options - Configuration including schema, prompts, and model settings
+ * @returns The validated output matching the provided schema
+ */
+export const generateStructuredOutput = async <T extends z.ZodType>(
+  options: GenerateStructuredOutputOptions<T>,
+): Promise<{ output: z.infer<T> }> => {
+  const {
+    schema,
+    systemPrompt,
+    userPrompt,
+    model: modelId = "gpt-4o-mini",
+    temperature = 0.7,
+  } = options;
+
+  const model = gateway ? gateway(`openai/${modelId}`) : openai(modelId);
 
   const { object, usage } = await generateObject({
     model,
-    schema: aiOutputSchema,
+    schema,
     system: systemPrompt,
     prompt: userPrompt,
-    temperature: 0.7,
+    temperature,
   });
 
   // Log usage for debugging (server-side only, not exposed to clients)
   console.log("AI Usage:", usage);
 
-  const output: AITextImprovementOutput = {
-    improvedText: object.improvedText,
-    changesMade: object.changesMade || [],
-    criticalChanges: object.criticalChanges || [],
-    replacements: object.replacements || [],
-    simplificationNote: object.simplificationNote || "",
-  };
-
-  return { output };
+  // Cast is safe: generateObject validates against schema before returning
+  return { output: object as z.infer<T> };
 };

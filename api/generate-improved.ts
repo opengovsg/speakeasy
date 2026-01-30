@@ -1,16 +1,25 @@
-import { Hono, type Context } from "hono";
 import { handle } from "hono/vercel";
-import { cors } from "hono/cors";
-import { rateLimiter, type Store } from "hono-rate-limiter";
-import { RedisStore } from "@hono-rate-limiter/redis";
-import { Redis } from "@upstash/redis";
+import { rateLimiter } from "hono-rate-limiter";
 import { z } from "zod";
-import { generateImprovedText } from "../src/lib/openai";
 import { calculateGradeLevel } from "../src/lib/gradeLevel";
-import { isAllowedOrigin } from "../src/lib/cors";
-import { env } from "../src/lib/env";
+import { generateImprovedText } from "./lib/prompts/generate-improved";
 import { extractPlainText } from "../src/lib/htmlUtils";
 import type { GenerateImprovedResponse } from "../src/lib/types";
+import {
+  createApiApp,
+  createRateLimitStore,
+  createBodySizeLimiter,
+  validateContentType,
+  validateBodySize,
+  parseJsonBody,
+  getClientIp,
+  healthCheckHandler,
+  edgeRuntimeConfig,
+} from "./lib/middleware";
+
+// =============================================================================
+// Endpoint-specific Constants
+// =============================================================================
 
 const MIN_CONTENT_LENGTH = 10;
 const MAX_CONTENT_LENGTH = 50_000; // 50KB max text length to prevent abuse
@@ -18,7 +27,10 @@ const MAX_BODY_SIZE = 100_000; // 100KB max request body size
 const MIN_GRADE_LEVEL = 1;
 const MAX_GRADE_LEVEL = 20;
 
-// Zod schema for metrics validation
+// =============================================================================
+// Request Validation Schemas
+// =============================================================================
+
 const metricsSchema = z.object({
   readingEaseScore: z.number(),
   avgWordsPerSentence: z.number(),
@@ -29,7 +41,6 @@ const metricsSchema = z.object({
   acronyms: z.array(z.object({ acronym: z.string() })),
 });
 
-// Zod schema for request validation
 const generateImprovedRequestSchema = z
   .object({
     text: z
@@ -65,78 +76,17 @@ const generateImprovedRequestSchema = z
     { message: `Text content must be at least ${MIN_CONTENT_LENGTH} characters` },
   );
 
-const app = new Hono().basePath("/api");
-
-// Strictly require origin header for all production requests
-// CORS only protects browser clients; non-browser clients (curl, scripts) bypass it entirely
-// This middleware blocks non-browser requests to prevent unauthorized API access
-app.use("*", async (c, next) => {
-  if (env.isProduction) {
-    const origin = c.req.header("origin");
-    if (!origin) {
-      return c.json({ error: "Forbidden: Origin header required" }, 403);
-    }
-    if (!isAllowedOrigin(origin)) {
-      return c.json({ error: "Forbidden: Invalid origin" }, 403);
-    }
-  }
-  await next();
-});
-
-// CORS middleware for browser compatibility - sets appropriate response headers
-app.use(
-  "*",
-  cors({
-    origin: (origin) => {
-      // Origin already validated above in production
-      if (!origin) {
-        return env.isProduction ? null : "*";
-      }
-      return isAllowedOrigin(origin) ? origin : null;
-    },
-    allowMethods: ["POST", "GET", "OPTIONS"],
-    allowHeaders: ["Content-Type"],
-  }),
-);
-
 // =============================================================================
-// CSRF Protection Middleware
+// App Setup
 // =============================================================================
 
-// Require Content-Type: application/json to ensure CORS preflight is triggered
-// Simple requests (text/plain, form-urlencoded) bypass preflight and reach the server
-// By requiring application/json, browsers must send OPTIONS first which CORS can block
-const validateContentType = async (c: Context, next: () => Promise<void>) => {
-  const contentType = c.req.header("content-type");
-
-  // Require application/json for POST requests
-  if (c.req.method === "POST" && !contentType?.includes("application/json")) {
-    return c.json({ error: "Content-Type must be application/json" }, 415);
-  }
-
-  await next();
-};
-
-const createStore = (prefix: string): Store | undefined => {
-  if (!env.upstash.isConfigured) {
-    // In-memory store for local development (undefined = default in-memory)
-    return undefined;
-  }
-
-  const redis = new Redis({
-    url: env.upstash.url!,
-    token: env.upstash.token!,
-  });
-  return new RedisStore({ client: redis, prefix });
-};
-
-// Helper to extract client IP from request
-const getClientIp = (c: Context) =>
-  c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "anonymous";
+const app = createApiApp("/api");
 
 // =============================================================================
+// Endpoint-specific Rate Limiters
+// =============================================================================
+
 // Per-minute rate limiters (burst protection)
-// =============================================================================
 
 // Per-IP rate limiter: 20 requests per minute per IP
 const perIpMinuteLimiter = rateLimiter({
@@ -144,7 +94,7 @@ const perIpMinuteLimiter = rateLimiter({
   limit: 20, // max 20 requests per window per IP
   standardHeaders: "draft-6",
   keyGenerator: getClientIp,
-  store: createStore("rl:ip:min:"),
+  store: createRateLimitStore("rl:ip:min:"),
 });
 
 // Global rate limiter: 30 requests per minute across all IPs (DDoS protection)
@@ -154,12 +104,10 @@ const globalMinuteLimiter = rateLimiter({
   limit: 30, // max 30 requests per window total
   standardHeaders: "draft-6",
   keyGenerator: () => "global", // same key for all requests
-  store: createStore("rl:global:min:"),
+  store: createRateLimitStore("rl:global:min:"),
 });
 
-// =============================================================================
 // Per-hour rate limiters (sustained attack protection)
-// =============================================================================
 
 // Per-IP hourly limiter: 100 requests per hour per IP
 // Prevents sustained abuse from a single source (~1.67 req/min average)
@@ -168,7 +116,7 @@ const perIpHourLimiter = rateLimiter({
   limit: 100, // max 100 requests per hour per IP
   standardHeaders: "draft-6",
   keyGenerator: getClientIp,
-  store: createStore("rl:ip:hour:"),
+  store: createRateLimitStore("rl:ip:hour:"),
 });
 
 // Global hourly limiter: 500 requests per hour across all IPs
@@ -178,29 +126,21 @@ const globalHourLimiter = rateLimiter({
   limit: 500, // max 500 requests per hour total
   standardHeaders: "draft-6",
   keyGenerator: () => "global",
-  store: createStore("rl:global:hour:"),
+  store: createRateLimitStore("rl:global:hour:"),
 });
 
-// Content-Length check middleware to reject oversized requests early
-const bodySizeLimiter = async (c: Context, next: () => Promise<void>) => {
-  const contentLength = c.req.header("content-length");
-  if (contentLength) {
-    const size = parseInt(contentLength, 10);
-    if (!Number.isNaN(size) && size > MAX_BODY_SIZE) {
-      return c.json(
-        { error: `Request body too large. Maximum size is ${MAX_BODY_SIZE} bytes.` },
-        413,
-      );
-    }
-  }
-  await next();
-};
+// Body size limiter for this endpoint
+const bodySizeLimiter = createBodySizeLimiter(MAX_BODY_SIZE);
+
+// =============================================================================
+// Middleware Stack for /generate-improved
+// =============================================================================
 
 // Apply CSRF protection and rate limiters in order:
 // 1. Content-Type validation (reject non-JSON requests)
 // 2. Hourly limits, then per-minute limits (burst protection)
 // 3. Body size limiter
-// Note: Origin validation is handled globally before CORS middleware
+// Note: Origin validation is handled globally by createApiApp
 app.use(
   "/generate-improved",
   validateContentType,
@@ -211,24 +151,23 @@ app.use(
   bodySizeLimiter,
 );
 
+// =============================================================================
+// Route Handlers
+// =============================================================================
+
 app.post("/generate-improved", async (c) => {
   try {
     // Read raw body text first to validate actual size (defense against spoofed Content-Length)
     const rawText = await c.req.text();
-    const bodySize = new TextEncoder().encode(rawText).length;
-    if (bodySize > MAX_BODY_SIZE) {
-      return c.json(
-        { error: `Request body too large. Maximum size is ${MAX_BODY_SIZE} bytes.` },
-        413,
-      );
+    const bodySizeValidation = validateBodySize(rawText, MAX_BODY_SIZE);
+    if (!bodySizeValidation.isValid) {
+      return c.json({ error: bodySizeValidation.error }, 413);
     }
 
     // Parse JSON from validated text
-    let rawBody: unknown;
-    try {
-      rawBody = JSON.parse(rawText);
-    } catch {
-      return c.json({ error: "Invalid JSON" }, 400);
+    const { data: rawBody, error: jsonError } = parseJsonBody(rawText);
+    if (jsonError) {
+      return c.json({ error: jsonError }, 400);
     }
 
     // Validate request body with Zod
@@ -274,12 +213,12 @@ app.post("/generate-improved", async (c) => {
 });
 
 // Health check endpoint
-app.get("/health", (c) => {
-  return c.json({ status: "ok", timestamp: new Date().toISOString() });
-});
+app.get("/health", healthCheckHandler);
 
-export const config = {
-  runtime: "edge",
-};
+// =============================================================================
+// Export
+// =============================================================================
+
+export const config = edgeRuntimeConfig;
 
 export default handle(app);
