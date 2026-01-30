@@ -1,12 +1,21 @@
 import { useState, useRef, useEffect } from "react";
 import { Bold, Italic, List, ListOrdered, Copy, Check } from "lucide-react";
 import { diffWords } from "diff";
+import DOMPurify from "dompurify";
+import { ALLOWED_HTML_TAGS } from "../lib/allowedHtmlTags";
+
+function sanitizeImprovedHtml(html: string): string {
+  return DOMPurify.sanitize(html, {
+    ALLOWED_TAGS: [...ALLOWED_HTML_TAGS],
+    ALLOWED_ATTR: [],
+  });
+}
 
 interface Replacement {
   type: "jargon" | "acronym";
   original: string;
   replacement: string;
-  reason?: string;
+  reason: string;
 }
 
 interface ImprovedVersionViewerProps {
@@ -40,10 +49,10 @@ export const ImprovedVersionViewer = ({
       return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     };
 
-    // Helper function to extract plain text from HTML
+    // Helper function to extract plain text from HTML (sanitize first to prevent XSS)
     const getPlainText = (html: string): string => {
       const temp = document.createElement("div");
-      temp.innerHTML = html;
+      temp.innerHTML = sanitizeImprovedHtml(html);
       return temp.textContent || temp.innerText || "";
     };
 
@@ -115,7 +124,7 @@ export const ImprovedVersionViewer = ({
     }
 
     const tempDiv = document.createElement("div");
-    tempDiv.innerHTML = content;
+    tempDiv.innerHTML = sanitizeImprovedHtml(content);
 
     // Process text nodes to add highlights for identified ranges
     let currentDomIndex = 0;

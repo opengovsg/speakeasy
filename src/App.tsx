@@ -16,6 +16,8 @@ import { AnalysisTextViewer } from "./components/AnalysisTextViewer";
 import { ImprovedVersionViewer } from "./components/ImprovedVersionViewer";
 import { MethodologyModal } from "./components/MethodologyModal";
 import { LoadingOverlay } from "./components/LoadingOverlay";
+import { useGenerateImproved } from "./hooks/useGenerateImproved";
+import { toast } from "sonner";
 
 interface SentenceChange {
   originalSentence: string;
@@ -32,16 +34,16 @@ const App = () => {
   const [showImprovedEditor, setShowImprovedEditor] = useState(false);
   const [improvedVersion, setImprovedVersion] = useState("");
   const [improvedMetrics, setImprovedMetrics] = useState<ReadabilityMetrics | null>(null);
-  const [_sentenceChanges, setSentenceChanges] = useState<SentenceChange[]>([]);
+  const [, setSentenceChanges] = useState<SentenceChange[]>([]);
   const [changesMade, setChangesMade] = useState<string[]>([]);
-  const [criticalChanges, _setCriticalChanges] = useState<string[]>([]);
+  const [criticalChanges, setCriticalChanges] = useState<string[]>([]);
   const [showAllChanges, setShowAllChanges] = useState(false);
-  const [debugPrompt, _setDebugPrompt] = useState<string>("");
-  const [debugRawResponse, _setDebugRawResponse] = useState<string>("");
-  const [_achievedGradeLevel, _setAchievedGradeLevel] = useState<number | null>(null);
-  const [_achievedReadingLevel, _setAchievedReadingLevel] = useState<string>("");
+  const [, setAchievedGradeLevel] = useState<number | null>(null);
+  const [, setAchievedReadingLevel] = useState<string>("");
 
-  const [isGenerating, _setIsGenerating] = useState(false);
+  // TanStack Query mutation for generating improved text
+  const generateMutation = useGenerateImproved();
+  const isGenerating = generateMutation.isPending;
   const [targetGradeLevel, setTargetGradeLevel] = useState<number>(8); // Default to Secondary 1-2 (general public)
   const [targetLevel, setTargetLevel] = useState<"professionals" | "general" | "widest">("general");
   const [isMethodologyModalOpen, setIsMethodologyModalOpen] = useState(false);
@@ -52,26 +54,17 @@ const App = () => {
   const [detectedLongSentences, setDetectedLongSentences] = useState<string[]>([]);
 
   // Replacements from AI (jargon and acronym replacements)
-  const [replacements, _setReplacements] = useState<
+  const [replacements, setReplacements] = useState<
     Array<{
       type: "jargon" | "acronym";
       original: string;
       replacement: string;
-      reason?: string;
+      reason: string;
     }>
   >([]);
 
   // Track whether user has clicked "Analyse text"
   const [hasAnalysed, setHasAnalysed] = useState(false);
-
-  // Debug state - computed once, not on every render
-  const [debugSentences, setDebugSentences] = useState<string[]>([]);
-  const [debugWords, setDebugWords] = useState<string[]>([]);
-  const [showDebugPanel, setShowDebugPanel] = useState(false);
-
-  // Debug state for improved version
-  const [debugImprovedSentences, setDebugImprovedSentences] = useState<string[]>([]);
-  const [debugImprovedWords, setDebugImprovedWords] = useState<string[]>([]);
 
   // Check if editor has actual text content (not just empty HTML tags)
   const hasTextContent = useMemo(() => {
@@ -95,8 +88,6 @@ const App = () => {
       setDetectedJargon([]);
       setDetectedAcronyms([]);
       setDetectedLongSentences([]);
-      setDebugSentences([]);
-      setDebugWords([]);
       setHasAnalysed(false);
     } else if (hasAnalysed) {
       // If user has already analysed, reset the flag so they need to re-analyse
@@ -115,11 +106,9 @@ const App = () => {
     // Detect jargon using whitelist-based system (already in results.jargonWords)
     setDetectedJargon(results.jargonWords);
 
-    // Compute debug info ONCE, not on every render
+    // Get sentences and words for analysis
     const sentences = getSentences(plainText);
     const words = getWords(plainText);
-    setDebugSentences(sentences);
-    setDebugWords(words);
 
     // Detect acronyms
     const acronyms = new Set<string>();
@@ -136,6 +125,124 @@ const App = () => {
     setDetectedLongSentences(longSents);
 
     setHasAnalysed(true);
+  };
+
+  // Helper to convert plain text to HTML
+  const convertTextToHTML = (textContent: string): string => {
+    const paragraphs = textContent.split(/\n\n+/);
+
+    return paragraphs
+      .map((para) => {
+        const trimmed = para.trim();
+        if (!trimmed) return "";
+
+        // Check if it's a list item
+        if (trimmed.match(/^[*\-+]\s/)) {
+          const items = trimmed.split(/\n/).filter((line) => line.trim());
+          const listItems = items
+            .map((item) => {
+              const content = item.replace(/^[*\-+]\s+/, "");
+              return `<li>${content}</li>`;
+            })
+            .join("");
+          return `<ul>${listItems}</ul>`;
+        } else if (trimmed.match(/^\d+\.\s/)) {
+          const items = trimmed.split(/\n/).filter((line) => line.trim());
+          const listItems = items
+            .map((item) => {
+              const content = item.replace(/^\d+\.\s+/, "");
+              return `<li>${content}</li>`;
+            })
+            .join("");
+          return `<ol>${listItems}</ol>`;
+        } else if (trimmed.startsWith("#")) {
+          const match = trimmed.match(/^(#{1,3})\s+(.+)$/);
+          if (match) {
+            const level = match[1].length;
+            const content = match[2];
+            return `<h${level}>${content}</h${level}>`;
+          }
+        }
+
+        return `<p>${trimmed.replace(/\n/g, "<br>")}</p>`;
+      })
+      .join("");
+  };
+
+  // Function to generate improved version using backend API
+  const generateImprovedVersion = () => {
+    if (!text || !metrics) return;
+
+    setOriginalText(text);
+
+    const tempDiv = document.createElement("div");
+    tempDiv.innerHTML = text;
+    const plainText = tempDiv.textContent || tempDiv.innerText || "";
+
+    generateMutation.mutate(
+      {
+        text: plainText,
+        htmlText: text,
+        metrics: {
+          readingEaseScore: metrics.readingEase,
+          avgWordsPerSentence: metrics.avgWordsPerSentence,
+          avgSyllablesPerWord: metrics.avgSyllablesPerWord,
+          jargonCount: detectedJargon.length,
+          jargonPercentage: (detectedJargon.length / (metrics.wordCount || 1)) * 100,
+          jargonWords: detectedJargon,
+          acronyms: detectedAcronyms.map((acronym) => ({ acronym })),
+        },
+        readingLevel: getEducationLevel(metrics.gradeLevel).level,
+        educationLevel: `${getEducationLevel(metrics.gradeLevel).level} (ages ${getEducationLevel(metrics.gradeLevel).ageRange})`,
+        targetGradeLevel,
+      },
+      {
+        onSuccess: (data) => {
+          if (!data.improvedText) return;
+
+          // Use the HTML directly from the response if available, otherwise convert
+          let improvedHTML = data.improvedText;
+          if (!improvedHTML.includes("<p>") && !improvedHTML.includes("<h")) {
+            improvedHTML = convertTextToHTML(data.improvedText);
+          }
+
+          // Set all content at once
+          setImprovedVersion(improvedHTML);
+          setShowImprovedEditor(true);
+
+          // Calculate metrics
+          const newMetrics = calculateReadability(improvedHTML, document);
+          setImprovedMetrics(newMetrics);
+
+          // Set achieved grade level and reading level
+          setAchievedGradeLevel(newMetrics.gradeLevel);
+          setAchievedReadingLevel(getEducationLevel(newMetrics.gradeLevel).level);
+
+          // Store changes made
+          setChangesMade(data.changesMade ?? []);
+          setCriticalChanges(data.criticalChanges ?? []);
+          setReplacements(data.replacements ?? []);
+
+          // Extract plain text for sentence comparison
+          const improvedTempDiv = document.createElement("div");
+          improvedTempDiv.innerHTML = improvedHTML;
+          const plainImprovedText = improvedTempDiv.textContent || improvedTempDiv.innerText || "";
+
+          // Map sentence changes
+          const originalSentences = plainText.split(/[.!?]+\s*/).filter((s) => s.trim());
+          const improvedSentences = plainImprovedText.split(/[.!?]+\s*/).filter((s) => s.trim());
+
+          const changes: SentenceChange[] = improvedSentences.map((sent, idx) => ({
+            originalSentence: originalSentences[idx] || "",
+            improvedSentence: sent,
+            changeType: originalSentences[idx] !== sent ? "Simplified" : "Unchanged",
+            isChanged: originalSentences[idx] !== sent,
+          }));
+
+          setSentenceChanges(changes);
+        },
+      },
+    );
   };
 
   const handleSaveTargetLevel = (level: "professionals" | "general" | "widest") => {
@@ -196,9 +303,11 @@ const App = () => {
         setTimeout(() => setCopiedImproved(false), 2000);
       } else {
         console.error("Fallback copy method failed");
+        toast.error("Failed to copy to clipboard. Please try selecting and copying manually.");
       }
     } catch (error) {
       console.error("Failed to copy:", error);
+      toast.error("Failed to copy to clipboard. Please try selecting and copying manually.");
     }
   };
 
@@ -264,7 +373,7 @@ const App = () => {
                   Edit text
                 </button>
                 <button
-                  onClick={() => console.log("Generate improved version")}
+                  onClick={generateImprovedVersion}
                   disabled={isGenerating}
                   className="px-4 py-2 text-[14px] font-medium text-white bg-[#2c492e] hover:bg-[#1f3321] rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#2c492e]"
                 >
@@ -342,12 +451,6 @@ const App = () => {
                     // Recalculate metrics - pass HTML directly to calculateReadability
                     const newMetrics = calculateReadability(newContent, document);
                     setImprovedMetrics(newMetrics);
-                    // Update debug data
-                    const debugPlainText = extractPlainTextFromHTML(newContent, document);
-                    const debugSentencesArray = getSentences(debugPlainText);
-                    const debugWordsArray = getWords(debugPlainText);
-                    setDebugImprovedSentences(debugSentencesArray);
-                    setDebugImprovedWords(debugWordsArray);
                   }}
                   onCopy={copyImprovedVersion}
                   copied={copiedImproved}
@@ -709,113 +812,6 @@ const App = () => {
                 </div>
               </>
             )}
-            {/* Debug Panel - Collapsible & Optimized */}{" "}
-            <div className="bg-gray-900 text-white text-xs font-mono rounded-md overflow-hidden">
-              <button
-                onClick={() => setShowDebugPanel(!showDebugPanel)}
-                className="w-full py-2 px-4 text-left font-bold text-sm hover:bg-gray-800 transition-colors"
-              >
-                {showDebugPanel ? "▼" : "▶"} Debug Panel
-              </button>
-              {showDebugPanel && (
-                <div className="pb-4 px-4 overflow-auto max-h-96">
-                  <div className="grid grid-cols-2 gap-4">
-                    {debugPrompt && (
-                      <div className="col-span-2">
-                        <h4 className="font-semibold mb-1 text-red-400">
-                          AI Prompt Sent to Model:
-                        </h4>
-                        <pre className="whitespace-pre-wrap text-xs">{debugPrompt}</pre>
-                      </div>
-                    )}
-                    {debugRawResponse && (
-                      <div className="col-span-2">
-                        <h4 className="font-semibold mb-1 text-red-400">Raw AI Response:</h4>
-                        <pre className="whitespace-pre-wrap text-xs">{debugRawResponse}</pre>
-                      </div>
-                    )}
-                    <div>
-                      <h4 className="font-semibold mb-1 text-yellow-400">Original Metrics:</h4>
-                      <pre className="whitespace-pre-wrap">{JSON.stringify(metrics, null, 2)}</pre>
-                    </div>
-                    <div>
-                      <h4 className="font-semibold mb-1 text-yellow-400">Improved Metrics:</h4>
-                      <pre className="whitespace-pre-wrap">
-                        {JSON.stringify(improvedMetrics, null, 2)}
-                      </pre>
-                    </div>
-                    <div>
-                      <h4 className="font-semibold mb-1 text-green-400">Detected Jargon:</h4>
-                      <pre className="whitespace-pre-wrap">
-                        {JSON.stringify(detectedJargon, null, 2)}
-                      </pre>
-                    </div>
-                    <div>
-                      <h4 className="font-semibold mb-1 text-blue-400">State:</h4>
-                      <pre className="whitespace-pre-wrap">
-                        {JSON.stringify(
-                          {
-                            showImprovedEditor,
-                            isGenerating,
-                            targetGradeLevel,
-                            targetLevel,
-                            criticalChangesCount: criticalChanges.length,
-                            changesMadeCount: changesMade.length,
-                            showAllChanges,
-                          },
-                          null,
-                          2,
-                        )}
-                      </pre>
-                    </div>
-                    <div>
-                      <h4 className="font-semibold mb-1 text-purple-400">Critical Changes:</h4>
-                      <pre className="whitespace-pre-wrap">
-                        {JSON.stringify(criticalChanges, null, 2)}
-                      </pre>
-                    </div>
-                    <div>
-                      <h4 className="font-semibold mb-1 text-pink-400">Changes Made:</h4>
-                      <pre className="whitespace-pre-wrap">
-                        {JSON.stringify(changesMade, null, 2)}
-                      </pre>
-                    </div>
-                    <div>
-                      <h4 className="font-semibold mb-1 text-cyan-400">
-                        Original Sentences ({debugSentences.length}):
-                      </h4>
-                      <pre className="whitespace-pre-wrap">
-                        {JSON.stringify(debugSentences, null, 2)}
-                      </pre>
-                    </div>
-                    <div>
-                      <h4 className="font-semibold mb-1 text-cyan-400">
-                        Improved Sentences ({debugImprovedSentences.length}):
-                      </h4>
-                      <pre className="whitespace-pre-wrap">
-                        {JSON.stringify(debugImprovedSentences, null, 2)}
-                      </pre>
-                    </div>
-                    <div>
-                      <h4 className="font-semibold mb-1 text-orange-400">
-                        Original Words ({debugWords.length}):
-                      </h4>
-                      <pre className="whitespace-pre-wrap">
-                        {JSON.stringify(debugWords, null, 2)}
-                      </pre>
-                    </div>
-                    <div>
-                      <h4 className="font-semibold mb-1 text-orange-400">
-                        Improved Words ({debugImprovedWords.length}):
-                      </h4>
-                      <pre className="whitespace-pre-wrap">
-                        {JSON.stringify(debugImprovedWords, null, 2)}
-                      </pre>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
           </div>
         </div>
       </div>
