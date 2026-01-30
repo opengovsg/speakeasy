@@ -17,8 +17,10 @@ function envValidationPlugin(): Plugin {
   return {
     name: "env-validation",
     buildStart() {
-      // Only validate in CI or Vercel deployments, not local builds
-      const isDeployment = process.env.VERCEL_ENV || process.env.CI === "true";
+      // Only validate in CI or Vercel production/preview deployments, not local builds
+      const isDeployment =
+        (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "development") ||
+        process.env.CI === "true";
 
       if (!isDeployment) {
         console.log("⏭️  Skipping env validation (local build)");
