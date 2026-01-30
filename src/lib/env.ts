@@ -10,7 +10,7 @@ const isProduction = process.env.NODE_ENV === "production";
 // Schema for environment variables
 const envSchema = z
   .object({
-    NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
+    NODE_ENV: z.enum(["development", "production", "test"] as const).default("development"),
 
     // OpenAI (direct — used when not using Vercel AI Gateway)
     OPENAI_API_KEY: z.string().optional(),
@@ -20,19 +20,36 @@ const envSchema = z
     AI_GATEWAY_API_KEY: z.string().optional(),
 
     // Upstash Redis (required in production for rate limiting)
-    KV_URL: z.string().url().optional(),
+    // Must be the REST API URL (https://...), NOT the Redis connection string (rediss://...)
+    KV_REST_API_URL: z.string().url().optional(),
     KV_REST_API_TOKEN: z.string().min(1).optional(),
   })
   .refine(
     (data) => {
+      if (!data.KV_REST_API_URL) return true;
+      if (
+        data.KV_REST_API_URL.startsWith("redis://") ||
+        data.KV_REST_API_URL.startsWith("rediss://")
+      ) {
+        return false;
+      }
+      return data.KV_REST_API_URL.startsWith("https://");
+    },
+    {
+      message:
+        "KV_REST_API_URL must be the Upstash REST API URL (https://...). Use the REST URL from the Upstash console, not the Redis connection string (rediss://...).",
+    },
+  )
+  .refine(
+    (data) => {
       // In production, Upstash must be configured
       if (data.NODE_ENV === "production") {
-        return data.KV_URL && data.KV_REST_API_TOKEN;
+        return data.KV_REST_API_URL && data.KV_REST_API_TOKEN;
       }
       return true;
     },
     {
-      message: "KV_URL and KV_REST_API_TOKEN are required in production",
+      message: "KV_REST_API_URL and KV_REST_API_TOKEN are required in production",
     },
   )
   .refine(
@@ -64,9 +81,9 @@ export const env = {
 
   // Upstash Redis (required in production, optional in development)
   upstash: {
-    url: validatedEnv.KV_URL,
+    url: validatedEnv.KV_REST_API_URL,
     token: validatedEnv.KV_REST_API_TOKEN,
-    isConfigured: !!(validatedEnv.KV_URL && validatedEnv.KV_REST_API_TOKEN),
+    isConfigured: !!(validatedEnv.KV_REST_API_URL && validatedEnv.KV_REST_API_TOKEN),
   },
 
   // OpenAI (direct key; used when not using gateway)

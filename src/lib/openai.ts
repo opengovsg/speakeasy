@@ -7,7 +7,7 @@ import { getTargetLevelDescription } from "./gradeLevel";
 
 // Zod schema for AI response validation
 const replacementSchema = z.object({
-  type: z.enum(["jargon", "acronym"]),
+  type: z.enum(["jargon", "acronym"] as const),
   original: z.string(),
   replacement: z.string(),
   reason: z.string().optional(),

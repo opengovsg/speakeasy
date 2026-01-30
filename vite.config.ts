@@ -30,8 +30,8 @@ function envValidationPlugin(): Plugin {
       const errors: string[] = [];
 
       // Required in production for rate limiting
-      if (!process.env.KV_URL) {
-        errors.push("KV_URL is required");
+      if (!process.env.KV_REST_API_URL) {
+        errors.push("KV_REST_API_URL is required");
       }
       if (!process.env.KV_REST_API_TOKEN) {
         errors.push("KV_REST_API_TOKEN is required");

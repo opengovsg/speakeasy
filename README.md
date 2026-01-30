@@ -43,7 +43,7 @@ A text readability analysis tool that helps make government and public communica
    - **`OPENAI_API_KEY`** — OpenAI API key ([platform.openai.com](https://platform.openai.com/api-keys))
    - **`AI_GATEWAY_API_KEY`** — Vercel AI Gateway key (when using the gateway)
 
-   For production or to test rate limiting locally, add **`KV_URL`** and **`KV_REST_API_TOKEN`** (Upstash Redis). Optional for local dev (in-memory store is used when unset).
+   For production or to test rate limiting locally, add **`KV_REST_API_URL`** and **`KV_REST_API_TOKEN`** (Upstash Redis). Optional for local dev (in-memory store is used when unset).
 
 3. Start the development server:
 
@@ -163,7 +163,7 @@ The project is configured for deployment on Vercel:
 2. Add environment variables in the Vercel Dashboard:
    - **Option A (direct OpenAI):** `OPENAI_API_KEY` — your OpenAI API key
    - **Option B (Vercel AI Gateway):** `AI_GATEWAY_API_KEY` — create a key at [Vercel AI Gateway](https://vercel.com/d?to=/~/ai-gateway/api-keys)
-   - **Required for production:** `KV_URL` and `KV_REST_API_TOKEN` (Upstash Redis for rate limiting)
+   - **Required for production:** `KV_REST_API_URL` and `KV_REST_API_TOKEN` (Upstash Redis for rate limiting)
 3. Deploy
 
 ## License
