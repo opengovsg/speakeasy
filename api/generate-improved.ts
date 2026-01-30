@@ -3,10 +3,72 @@ import { handle } from "hono/vercel";
 import { rateLimiter, type Store } from "hono-rate-limiter";
 import { RedisStore } from "@hono-rate-limiter/redis";
 import { Redis } from "@upstash/redis";
+import { z } from "zod";
 import { generateImprovedText } from "../src/lib/openai";
 import { calculateGradeLevel } from "../src/lib/gradeLevel";
 import { env } from "../src/lib/env";
-import type { GenerateImprovedRequest, GenerateImprovedResponse } from "../src/lib/types";
+import type { GenerateImprovedResponse } from "../src/lib/types";
+
+const MIN_CONTENT_LENGTH = 10;
+const MAX_CONTENT_LENGTH = 50_000; // 50KB max text length to prevent abuse
+const MAX_BODY_SIZE = 100_000; // 100KB max request body size
+const MIN_GRADE_LEVEL = 1;
+const MAX_GRADE_LEVEL = 20;
+
+// Helper to extract plain text from HTML
+export function extractPlainText(html: string): string {
+  return html
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+// Zod schema for metrics validation
+const metricsSchema = z.object({
+  readingEaseScore: z.number(),
+  avgWordsPerSentence: z.number(),
+  avgSyllablesPerWord: z.number(),
+  jargonCount: z.number(),
+  jargonPercentage: z.number(),
+  jargonWords: z.array(z.string()),
+  acronyms: z.array(z.object({ acronym: z.string() })),
+});
+
+// Zod schema for request validation
+const generateImprovedRequestSchema = z
+  .object({
+    text: z
+      .string()
+      .max(MAX_CONTENT_LENGTH, `Text must not exceed ${MAX_CONTENT_LENGTH} characters`),
+    htmlText: z
+      .string()
+      .max(MAX_CONTENT_LENGTH, `HTML text must not exceed ${MAX_CONTENT_LENGTH} characters`),
+    metrics: metricsSchema,
+    readingLevel: z.string(),
+    educationLevel: z.string(),
+    targetGradeLevel: z
+      .number()
+      .int("targetGradeLevel must be an integer")
+      .min(MIN_GRADE_LEVEL, `targetGradeLevel must be at least ${MIN_GRADE_LEVEL}`)
+      .max(MAX_GRADE_LEVEL, `targetGradeLevel must be at most ${MAX_GRADE_LEVEL}`),
+  })
+  .refine((data) => data.text || data.htmlText, {
+    message: "Either text or htmlText must be provided",
+  })
+  .refine(
+    (data) => {
+      const content = data.htmlText ? extractPlainText(data.htmlText) : data.text.trim();
+      return content.length > 0;
+    },
+    { message: "Text content cannot be empty or whitespace-only" },
+  )
+  .refine(
+    (data) => {
+      const content = data.htmlText ? extractPlainText(data.htmlText) : data.text.trim();
+      return content.length >= MIN_CONTENT_LENGTH;
+    },
+    { message: `Text content must be at least ${MIN_CONTENT_LENGTH} characters` },
+  );
 
 const app = new Hono().basePath("/api");
 
@@ -41,24 +103,58 @@ const globalLimiter = rateLimiter({
   store: createStore("rl:global:"),
 });
 
-// Apply global limiter first, then per-IP limiter
-app.use("/generate-improved", globalLimiter, perIpLimiter);
+// Content-Length check middleware to reject oversized requests early
+const bodySizeLimiter = async (
+  c: Parameters<typeof perIpLimiter>[0],
+  next: () => Promise<void>,
+) => {
+  const contentLength = c.req.header("content-length");
+  if (contentLength) {
+    const size = parseInt(contentLength, 10);
+    if (!Number.isNaN(size) && size > MAX_BODY_SIZE) {
+      return c.json(
+        { error: `Request body too large. Maximum size is ${MAX_BODY_SIZE} bytes.` },
+        413,
+      );
+    }
+  }
+  await next();
+};
+
+// Apply global limiter first, then per-IP limiter, then body size limiter
+app.use("/generate-improved", globalLimiter, perIpLimiter, bodySizeLimiter);
 
 app.post("/generate-improved", async (c) => {
   try {
-    const body = await c.req.json<GenerateImprovedRequest>();
-
-    // Validate required fields
-    if (!body.text && !body.htmlText) {
-      return c.json({ error: "Missing text content" }, 400);
+    // Read raw body text first to validate actual size (defense against spoofed Content-Length)
+    const rawText = await c.req.text();
+    const bodySize = new TextEncoder().encode(rawText).length;
+    if (bodySize > MAX_BODY_SIZE) {
+      return c.json(
+        { error: `Request body too large. Maximum size is ${MAX_BODY_SIZE} bytes.` },
+        413,
+      );
     }
 
-    if (!body.targetGradeLevel) {
-      return c.json({ error: "Missing targetGradeLevel" }, 400);
+    // Parse JSON from validated text
+    let rawBody: unknown;
+    try {
+      rawBody = JSON.parse(rawText);
+    } catch {
+      return c.json({ error: "Invalid JSON" }, 400);
     }
+
+    // Validate request body with Zod
+    const parseResult = generateImprovedRequestSchema.safeParse(rawBody);
+    if (!parseResult.success) {
+      const firstIssue = parseResult.error.issues[0];
+      return c.json({ error: firstIssue?.message ?? "Invalid request" }, 400);
+    }
+
+    const body = parseResult.data;
 
     // Generate improved text using OpenAI
-    const { output, debugPrompt, debugRawResponse } = await generateImprovedText(body);
+    const { output } = await generateImprovedText(body);
 
     // Calculate achieved grade level from improved text
     const plainImprovedText = output.improvedText
@@ -74,20 +170,16 @@ app.post("/generate-improved", async (c) => {
       replacements: output.replacements,
       achievedGradeLevel,
       simplificationNote: output.simplificationNote,
-      debugPrompt,
-      debugRawResponse,
     };
 
     return c.json(response);
   } catch (error) {
+    // Log detailed error server-side for debugging (never expose to client)
     console.error("Error generating improved version:", error);
-
-    const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
 
     return c.json(
       {
-        error: "Failed to generate improved version",
-        details: errorMessage,
+        error: "Failed to generate improved version. Please try again later.",
       },
       500,
     );

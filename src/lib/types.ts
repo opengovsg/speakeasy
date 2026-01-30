@@ -24,8 +24,6 @@ export interface GenerateImprovedResponse {
   replacements: Replacement[];
   achievedGradeLevel: number;
   simplificationNote?: string;
-  debugPrompt?: string; // For debug panel
-  debugRawResponse?: string; // For debug panel
 }
 
 export interface Replacement {

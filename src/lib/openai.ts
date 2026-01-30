@@ -64,10 +64,9 @@ Remember to:
 
 export async function generateImprovedText(
   request: GenerateImprovedRequest,
-): Promise<{ output: AITextImprovementOutput; debugPrompt: string; debugRawResponse: string }> {
+): Promise<{ output: AITextImprovementOutput }> {
   const systemPrompt = buildSystemPrompt();
   const userPrompt = buildUserPrompt(request);
-  const fullDebugPrompt = `SYSTEM:\n${systemPrompt}\n\nUSER:\n${userPrompt}`;
 
   const { object, usage } = await generateObject({
     model: openai("gpt-4o-mini"),
@@ -77,7 +76,7 @@ export async function generateImprovedText(
     temperature: 0.7,
   });
 
-  // Log usage for debugging
+  // Log usage for debugging (server-side only, not exposed to clients)
   console.log("AI Usage:", usage);
 
   const output: AITextImprovementOutput = {
@@ -88,9 +87,5 @@ export async function generateImprovedText(
     simplificationNote: object.simplificationNote || "",
   };
 
-  return {
-    output,
-    debugPrompt: fullDebugPrompt,
-    debugRawResponse: JSON.stringify(object, null, 2),
-  };
+  return { output };
 }
