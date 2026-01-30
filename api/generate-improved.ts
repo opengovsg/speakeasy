@@ -67,12 +67,28 @@ const generateImprovedRequestSchema = z
 
 const app = new Hono().basePath("/api");
 
-// CORS middleware - restricts API access to allowed origins only
+// Strictly require origin header for all production requests
+// CORS only protects browser clients; non-browser clients (curl, scripts) bypass it entirely
+// This middleware blocks non-browser requests to prevent unauthorized API access
+app.use("*", async (c, next) => {
+  if (env.isProduction) {
+    const origin = c.req.header("origin");
+    if (!origin) {
+      return c.json({ error: "Forbidden: Origin header required" }, 403);
+    }
+    if (!isAllowedOrigin(origin)) {
+      return c.json({ error: "Forbidden: Invalid origin" }, 403);
+    }
+  }
+  await next();
+});
+
+// CORS middleware for browser compatibility - sets appropriate response headers
 app.use(
   "*",
   cors({
     origin: (origin) => {
-      // If no origin header (e.g., server-to-server, curl), reject in production
+      // Origin already validated above in production
       if (!origin) {
         return env.isProduction ? null : "*";
       }
@@ -82,6 +98,24 @@ app.use(
     allowHeaders: ["Content-Type"],
   }),
 );
+
+// =============================================================================
+// CSRF Protection Middleware
+// =============================================================================
+
+// Require Content-Type: application/json to ensure CORS preflight is triggered
+// Simple requests (text/plain, form-urlencoded) bypass preflight and reach the server
+// By requiring application/json, browsers must send OPTIONS first which CORS can block
+const validateContentType = async (c: Context, next: () => Promise<void>) => {
+  const contentType = c.req.header("content-type");
+
+  // Require application/json for POST requests
+  if (c.req.method === "POST" && !contentType?.includes("application/json")) {
+    return c.json({ error: "Content-Type must be application/json" }, 415);
+  }
+
+  await next();
+};
 
 const createStore = (prefix: string): Store | undefined => {
   if (!env.upstash.isConfigured) {
@@ -162,9 +196,14 @@ const bodySizeLimiter = async (c: Context, next: () => Promise<void>) => {
   await next();
 };
 
-// Apply rate limiters in order: hourly limits first, then per-minute, then body size
+// Apply CSRF protection and rate limiters in order:
+// 1. Content-Type validation (reject non-JSON requests)
+// 2. Hourly limits, then per-minute limits (burst protection)
+// 3. Body size limiter
+// Note: Origin validation is handled globally before CORS middleware
 app.use(
   "/generate-improved",
+  validateContentType,
   globalHourLimiter,
   globalMinuteLimiter,
   perIpHourLimiter,
