@@ -1,4 +1,4 @@
-# SpeakEasy - Readability Assistant
+# SpeakEasy
 
 A text readability analysis tool that helps make government and public communications more accessible. Analyzes text using Flesch-Kincaid readability formulas and provides AI-powered suggestions for improvement.
 
