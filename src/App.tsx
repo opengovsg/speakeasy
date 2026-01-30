@@ -349,9 +349,16 @@ const App = () => {
       >
         {/* Header row with title and action button */}
         <div className="flex items-center justify-between mb-5">
-          <h1 className="text-[28px] font-semibold text-[#333]">
-            {hasAnalysed ? "Analysis" : "SpeakEasy"}
-          </h1>
+          <div>
+            <h1 className="text-[28px] font-semibold text-[#333]">
+              {hasAnalysed ? "Analysis" : "SpeakEasy"}
+            </h1>
+            {!hasAnalysed && (
+              <p className="text-[13px] text-[#606060] mt-1">
+                Please do not input any sensitive or confidential information.
+              </p>
+            )}
+          </div>
 
           <div className="flex items-center gap-3">
             {showImprovedEditor ? (
