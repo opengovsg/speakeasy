@@ -1,11 +1,13 @@
 import { Hono } from "hono";
 import { handle } from "hono/vercel";
+import { cors } from "hono/cors";
 import { rateLimiter, type Store } from "hono-rate-limiter";
 import { RedisStore } from "@hono-rate-limiter/redis";
 import { Redis } from "@upstash/redis";
 import { z } from "zod";
 import { generateImprovedText } from "../src/lib/openai";
 import { calculateGradeLevel } from "../src/lib/gradeLevel";
+import { isAllowedOrigin } from "../src/lib/cors";
 import { env } from "../src/lib/env";
 import { extractPlainText } from "../src/lib/htmlUtils";
 import type { GenerateImprovedResponse } from "../src/lib/types";
@@ -65,6 +67,22 @@ const generateImprovedRequestSchema = z
 
 const app = new Hono().basePath("/api");
 
+// CORS middleware - restricts API access to allowed origins only
+app.use(
+  "*",
+  cors({
+    origin: (origin) => {
+      // If no origin header (e.g., server-to-server, curl), reject in production
+      if (!origin) {
+        return env.isProduction ? null : "*";
+      }
+      return isAllowedOrigin(origin) ? origin : null;
+    },
+    allowMethods: ["POST", "GET", "OPTIONS"],
+    allowHeaders: ["Content-Type"],
+  }),
+);
+
 const createStore = (prefix: string): Store | undefined => {
   if (!env.upstash.isConfigured) {
     // In-memory store for local development (undefined = default in-memory)
@@ -87,10 +105,11 @@ const perIpLimiter = rateLimiter({
   store: createStore("rl:ip:"),
 });
 
-// Global rate limiter: 100 requests per minute across all IPs (DDoS protection)
+// Global rate limiter: 30 requests per minute across all IPs (DDoS protection)
+// Reduced from 100 to limit financial exposure from unauthenticated API abuse
 const globalLimiter = rateLimiter({
   windowMs: 60 * 1000, // 1 minute
-  limit: 100, // max 100 requests per window total
+  limit: 30, // max 30 requests per window total
   standardHeaders: "draft-6",
   keyGenerator: () => "global", // same key for all requests
   store: createStore("rl:global:"),
