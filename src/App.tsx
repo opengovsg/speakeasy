@@ -1,13 +1,5 @@
-import { useEffect, useState } from "react";
-import { Plus, ArrowLeft } from "lucide-react";
-
-import { cn } from "./lib/cn";
-import { getEducationLevel } from "./utils/textAnalysis";
-
 import { Footer } from "./components/Footer";
 import { StickyBanner } from "./components/StickyBanner";
-import { LoadingOverlay } from "./components/LoadingOverlay";
-import { useGenerateImproved } from "./hooks/useGenerateImproved";
 
 import { DefaultView } from "./views/DefaultView";
 import { AnalyzedView } from "./views/AnalyzedView";
@@ -16,223 +8,26 @@ import { ImprovedView } from "./views/ImprovedView";
 import { useAppStore } from "./stores/appStore";
 
 const App = () => {
-  // Get state and actions from store
-  const {
-    text,
-    metrics,
-    detectedAcronyms,
-    analyseText,
-    setImprovedFromAPIResponse,
-    goBackToEdit,
-    resetAnalysis,
-    resetAll,
-    getAppState,
-    getHasTextContent,
-    getTargetGradeLevel,
-    getDetectedJargon,
-  } = useAppStore();
+  const viewStep = useAppStore((s) => s.viewStep);
 
-  // Local UI state for modal
-  const [isStartNewModalOpen, setIsStartNewModalOpen] = useState(false);
-
-  // TanStack Query mutation for generating improved text
-  const generateMutation = useGenerateImproved();
-  const isGenerating = generateMutation.isPending;
-
-  // Derived state
-  const appState = getAppState();
-  const hasTextContent = getHasTextContent();
-  const targetGradeLevel = getTargetGradeLevel();
-  const detectedJargon = getDetectedJargon();
-
-  // Reset analysis when text changes
-  useEffect(() => {
-    if (text.trim() === "") {
-      resetAnalysis();
-    } else if (appState === "analyzed") {
-      // If text changes while in analyzed state, go back to default
-      goBackToEdit();
-    }
-  }, [text]);
-
-  // Function to generate improved version using backend API
-  const generateImprovedVersion = () => {
-    if (!text || !metrics) return;
-
-    const tempDiv = document.createElement("div");
-    tempDiv.innerHTML = text;
-    const plainText = tempDiv.textContent || tempDiv.innerText || "";
-
-    generateMutation.mutate(
-      {
-        text: plainText,
-        htmlText: text,
-        metrics: {
-          readingEaseScore: metrics.readingEase,
-          avgWordsPerSentence: metrics.avgWordsPerSentence,
-          avgSyllablesPerWord: metrics.avgSyllablesPerWord,
-          jargonCount: detectedJargon.length,
-          jargonPercentage: (detectedJargon.length / (metrics.wordCount || 1)) * 100,
-          jargonWords: detectedJargon,
-          acronyms: detectedAcronyms.map((acronym) => ({ acronym })),
-        },
-        readingLevel: getEducationLevel(metrics.gradeLevel).level,
-        educationLevel: `${getEducationLevel(metrics.gradeLevel).level} (ages ${getEducationLevel(metrics.gradeLevel).ageRange})`,
-        targetGradeLevel,
-      },
-      {
-        onSuccess: (data) => {
-          setImprovedFromAPIResponse(data);
-        },
-      },
-    );
-  };
-
-  const handleResetAll = () => {
-    resetAll();
-    setIsStartNewModalOpen(false);
-  };
-
-  // Render header action buttons based on app state
-  const renderHeaderActions = () => {
-    switch (appState) {
-      case "improved":
-        return (
-          <button
-            onClick={() => setIsStartNewModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 text-[14px] font-medium text-white bg-[#2c492e] hover:bg-[#1f3321] rounded-md transition-colors cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Start new</span>
-          </button>
-        );
-      case "analyzed":
-        return (
-          <div className="flex items-center gap-2">
-            <button
-              onClick={goBackToEdit}
-              disabled={isGenerating}
-              className="flex items-center gap-2 px-4 py-2 text-[14px] font-medium text-[#2c492e] hover:bg-black/5 rounded-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Edit text
-            </button>
-            <button
-              onClick={generateImprovedVersion}
-              disabled={isGenerating}
-              className="px-4 py-2 text-[14px] font-medium text-white bg-[#2c492e] hover:bg-[#1f3321] rounded-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#2c492e]"
-            >
-              {isGenerating ? "Generating..." : "Generate improved version"}
-            </button>
-          </div>
-        );
-      case "default":
-        return (
-          <button
-            onClick={analyseText}
-            disabled={!hasTextContent}
-            className={cn(
-              "px-4 py-2 text-[14px] font-medium text-white rounded-md transition-colors bg-[#2c492e]",
-              hasTextContent ? "cursor-pointer" : "opacity-50 cursor-not-allowed",
-            )}
-          >
-            Start analysis
-          </button>
-        );
-    }
-  };
-
-  // Render the current view based on app state
-  const renderCurrentView = () => {
-    switch (appState) {
+  const renderView = () => {
+    switch (viewStep) {
       case "improved":
         return <ImprovedView />;
       case "analyzed":
         return <AnalyzedView />;
       case "default":
         return <DefaultView />;
-    }
-  };
-
-  // Get header title based on app state
-  const getHeaderTitle = () => {
-    switch (appState) {
-      case "improved":
-        return "Analysis";
-      case "analyzed":
-        return "Analysis";
-      case "default":
-        return "SpeakEasy";
+      default:
+        const _exhaustiveCheck: never = viewStep;
+        return _exhaustiveCheck;
     }
   };
 
   return (
     <div className="min-h-screen bg-[#f4f5f4] flex flex-col font-dm-sans">
       <StickyBanner />
-
-      {/* Grid container */}
-      <div
-        className={cn(
-          "flex-1 w-full mx-auto flex flex-col p-6",
-          appState === "improved" ? "max-w-[1440px]" : "max-w-[1280px]",
-        )}
-      >
-        {/* Header row with title and action button */}
-        <div className="flex items-center justify-between mb-5">
-          <div>
-            <h1 className="text-[28px] font-semibold text-[#333]">{getHeaderTitle()}</h1>
-            {appState === "default" && (
-              <p className="text-[13px] text-[#606060] mt-1">
-                Please do not input any sensitive or confidential information.
-              </p>
-            )}
-          </div>
-          <div className="flex items-center gap-3">{renderHeaderActions()}</div>
-        </div>
-
-        {/* Content grid */}
-        <div className="grid grid-cols-12 gap-5 flex-1 h-[calc(100vh-222px)]">
-          {renderCurrentView()}
-        </div>
-      </div>
-
-      {/* Loading Overlay */}
-      <LoadingOverlay isVisible={isGenerating} message="Generating improved version..." />
-
-      {/* Start New Confirmation Modal - local to App */}
-      {isStartNewModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-[4px] bg-[rgba(242,244,241,0.4)]"
-          onClick={() => setIsStartNewModalOpen(false)}
-        >
-          <div
-            className="bg-white rounded-lg p-6 max-w-[420px] w-full mx-4 border border-[#cbd5e1] shadow-[0px_0px_4px_2px_rgba(0,0,0,0.1)]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="text-[20px] font-semibold text-[#2c492e] mb-3 font-dm-sans">
-              Your work will not be saved.
-            </h2>
-            <p className="text-[14px] text-[#606060] mb-6 font-dm-sans">
-              Make sure you've saved a copy of the text somewhere.
-            </p>
-            <div className="flex gap-3 justify-end">
-              <button
-                onClick={() => setIsStartNewModalOpen(false)}
-                className="px-4 py-2 text-[14px] font-medium text-[#2c492e] hover:bg-[#f4f5f4] rounded transition-colors cursor-pointer font-inter"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleResetAll}
-                className="px-4 py-2 bg-[#2c492e] text-white rounded text-[14px] font-medium hover:bg-[#1f3321] transition-colors cursor-pointer font-inter"
-              >
-                Start new
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
+      {renderView()}
       <Footer />
     </div>
   );

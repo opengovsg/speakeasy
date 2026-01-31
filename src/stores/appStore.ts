@@ -11,7 +11,7 @@ import { isAcronym } from "../utils/acronyms";
 import { allWhitelistedWords } from "../utils/allWhitelistedWords";
 
 // Types
-type AppState = "default" | "analyzed" | "improved";
+export type ViewStep = "default" | "analyzed" | "improved";
 type TargetLevel = "professionals" | "general" | "widest";
 
 interface Replacement {
@@ -36,7 +36,15 @@ const TARGET_GRADE_MAP: Record<TargetLevel, number> = {
   widest: 6, // Primary 4-6 (grades 4-6)
 };
 
+/**
+ * App store: data, view step, and business logic.
+ * Views read viewStep and call setViewStep / analyseText / resetAll as needed (no props).
+ */
 interface AppStore {
+  // View state: which screen we're on (set explicitly when navigating or when improved content arrives)
+  viewStep: ViewStep;
+  setViewStep: (step: ViewStep) => void;
+
   // Core text state
   text: string;
   originalText: string;
@@ -49,11 +57,8 @@ interface AppStore {
   criticalChanges: string[];
   replacements: Replacement[];
 
-  // Target settings
+  // Target settings (could be App state and passed down; kept here to avoid prop drilling)
   targetLevel: TargetLevel;
-
-  // View state
-  isShowingAnalysis: boolean; // renamed from hasAnalysed for clarity
 
   // Analysis results (only those not derivable from metrics)
   detectedAcronyms: string[];
@@ -67,14 +72,12 @@ interface AppStore {
   analyseText: () => void;
   setImprovedFromAPIResponse: (data: ImprovedAPIResponse) => void;
   updateImprovedContent: (content: string) => void;
-  goBackToEdit: () => void;
 
   // Compound actions
   resetAnalysis: () => void;
   resetAll: () => void;
 
   // Derived getters
-  getAppState: () => AppState;
   getHasTextContent: () => boolean;
   getTargetGradeLevel: () => number;
   getDetectedJargon: () => string[];
@@ -122,6 +125,10 @@ const convertTextToHTML = (textContent: string): string => {
 };
 
 export const useAppStore = create<AppStore>((set, get) => ({
+  // View state
+  viewStep: "default" satisfies ViewStep,
+  setViewStep: (viewStep) => set({ viewStep }),
+
   // Initial state - Core text
   text: "",
   originalText: "",
@@ -137,15 +144,23 @@ export const useAppStore = create<AppStore>((set, get) => ({
   // Initial state - Target settings
   targetLevel: "general",
 
-  // Initial state - View state
-  isShowingAnalysis: false,
-
   // Initial state - Analysis results
   detectedAcronyms: [],
   detectedLongSentences: [],
 
-  // Basic setters
-  setText: (text) => set({ text }),
+  // Basic setters (setText also keeps view/analysis in sync: clear analysis when text empty, leave analyzed when text changes)
+  setText: (newText) => {
+    const { text: oldText, viewStep } = get();
+    const hasContent =
+      sanitizeHtml(newText, { allowedTags: [], allowedAttributes: {} }).trim().length > 0;
+    const cleared = !hasContent;
+    const changedWhileAnalyzed = viewStep === "analyzed" && oldText !== newText;
+    set({
+      text: newText,
+      ...(cleared ? { metrics: null, detectedAcronyms: [], detectedLongSentences: [] } : {}),
+      ...(changedWhileAnalyzed ? { viewStep: "default" } : {}),
+    });
+  },
   setTargetLevel: (targetLevel) => set({ targetLevel }),
 
   // Business logic actions
@@ -182,7 +197,6 @@ export const useAppStore = create<AppStore>((set, get) => ({
       metrics: results,
       detectedAcronyms: Array.from(acronyms).sort(),
       detectedLongSentences: longSents,
-      isShowingAnalysis: true,
     });
   },
 
@@ -199,6 +213,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
     const newMetrics = calculateReadability(improvedHTML, document);
 
     set({
+      viewStep: "improved",
       originalText: text,
       improvedVersion: improvedHTML,
       improvedMetrics: newMetrics,
@@ -216,19 +231,17 @@ export const useAppStore = create<AppStore>((set, get) => ({
     });
   },
 
-  goBackToEdit: () => set({ isShowingAnalysis: false }),
-
   // Compound actions
   resetAnalysis: () =>
     set({
       metrics: null,
       detectedAcronyms: [],
       detectedLongSentences: [],
-      isShowingAnalysis: false,
     }),
 
   resetAll: () =>
     set({
+      viewStep: "default",
       text: "",
       originalText: "",
       metrics: null,
@@ -239,17 +252,9 @@ export const useAppStore = create<AppStore>((set, get) => ({
       replacements: [],
       detectedAcronyms: [],
       detectedLongSentences: [],
-      isShowingAnalysis: false,
     }),
 
   // Derived getters
-  getAppState: () => {
-    const { improvedVersion, isShowingAnalysis } = get();
-    if (improvedVersion !== "") return "improved";
-    if (isShowingAnalysis) return "analyzed";
-    return "default";
-  },
-
   getHasTextContent: () => {
     const { text } = get();
     const strippedText = sanitizeHtml(text, {
