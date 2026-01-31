@@ -10,7 +10,11 @@ import { getEducationLevel, getTargetLevelName } from "../utils/textAnalysis";
 import { useAppStore } from "../stores/appStore";
 import { cn } from "../lib/cn";
 
-const DETAIL_MODAL_TRANSITION = { type: "tween" as const, duration: 0.3, ease: "easeOut" };
+const DETAIL_MODAL_TRANSITION = {
+  type: "tween" as const,
+  duration: 0.18,
+  ease: [0.25, 0.1, 0.25, 1],
+};
 
 export const AnalyzedView = () => {
   const {
