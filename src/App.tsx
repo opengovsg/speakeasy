@@ -165,7 +165,7 @@ const App = () => {
   };
 
   return (
-    <div className={cn("min-h-screen bg-[#f4f5f4] flex flex-col font-dm-sans")}>
+    <div className="min-h-screen bg-[#f4f5f4] flex flex-col font-dm-sans">
       {/* Sticky Banner */}
       <div className="sticky top-0 z-50 bg-[#2c492e] text-white py-3 px-6">
         <div className="max-w-[1400px] mx-auto flex items-center justify-center gap-2">
@@ -206,7 +206,7 @@ const App = () => {
         </div>
 
         {/* Content grid */}
-        <div className={cn("grid grid-cols-12 gap-5 flex-1 h-[calc(100vh-222px)]")}>
+        <div className="grid grid-cols-12 gap-5 flex-1 h-[calc(100vh-222px)]">
           {renderCurrentView()}
         </div>
       </div>
@@ -217,37 +217,29 @@ const App = () => {
       {/* Start New Confirmation Modal - local to App */}
       {isStartNewModalOpen && (
         <div
-          className={cn(
-            "fixed inset-0 z-50 flex items-center justify-center backdrop-blur-[4px] bg-[rgba(242,244,241,0.4)]",
-          )}
+          className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-[4px] bg-[rgba(242,244,241,0.4)]"
           onClick={() => setIsStartNewModalOpen(false)}
         >
           <div
-            className={cn(
-              "bg-white rounded-lg p-6 max-w-[420px] w-full mx-4 border border-[#cbd5e1] shadow-[0px_0px_4px_2px_rgba(0,0,0,0.1)]",
-            )}
+            className="bg-white rounded-lg p-6 max-w-[420px] w-full mx-4 border border-[#cbd5e1] shadow-[0px_0px_4px_2px_rgba(0,0,0,0.1)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 className={cn("text-[20px] font-semibold text-[#2c492e] mb-3 font-dm-sans")}>
+            <h2 className="text-[20px] font-semibold text-[#2c492e] mb-3 font-dm-sans">
               Your work will not be saved.
             </h2>
-            <p className={cn("text-[14px] text-[#606060] mb-6 font-dm-sans")}>
+            <p className="text-[14px] text-[#606060] mb-6 font-dm-sans">
               Make sure you've saved a copy of the text somewhere.
             </p>
             <div className="flex gap-3 justify-end">
               <button
                 onClick={() => setIsStartNewModalOpen(false)}
-                className={cn(
-                  "px-4 py-2 text-[14px] font-medium text-[#2c492e] hover:bg-[#f4f5f4] rounded transition-colors cursor-pointer font-inter",
-                )}
+                className="px-4 py-2 text-[14px] font-medium text-[#2c492e] hover:bg-[#f4f5f4] rounded transition-colors cursor-pointer font-inter"
               >
                 Cancel
               </button>
               <button
                 onClick={handleResetAll}
-                className={cn(
-                  "px-4 py-2 bg-[#2c492e] text-white rounded text-[14px] font-medium hover:bg-[#1f3321] transition-colors cursor-pointer font-inter",
-                )}
+                className="px-4 py-2 bg-[#2c492e] text-white rounded text-[14px] font-medium hover:bg-[#1f3321] transition-colors cursor-pointer font-inter"
               >
                 Start new
               </button>
