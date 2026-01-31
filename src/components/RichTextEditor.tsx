@@ -36,8 +36,10 @@ export const RichTextEditor = ({
   });
 
   // Check both editor state and value prop to handle external content updates
-  const hasValueContent = value.replace(/<[^>]*>/g, "").trim().length > 0;
-  const isEmpty = !hasValueContent && (editor?.isEmpty ?? true);
+  const hasTextContent = value.replace(/<[^>]*>/g, "").trim().length > 0;
+  // Check for structural content like lists (even if they have no text yet)
+  const hasStructuralContent = /<(ul|ol|li|h[1-6])\b/.test(value);
+  const isEmpty = !hasTextContent && !hasStructuralContent && (editor?.isEmpty ?? true);
 
   return (
     <div
