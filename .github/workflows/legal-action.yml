@@ -1,4 +1,6 @@
 name: 🏛️🔨📜 Legalfile CI
+permissions:
+  contents: read
 
 on:
   push:
