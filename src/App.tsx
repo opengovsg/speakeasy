@@ -131,7 +131,7 @@ const App = () => {
             disabled={!hasTextContent}
             className={cn(
               "px-4 py-2 text-[14px] font-medium text-white rounded-md transition-colors bg-[#2c492e]",
-              hasTextContent ? "opacity-100 cursor-pointer" : "opacity-50 cursor-not-allowed",
+              hasTextContent ? "cursor-pointer" : "opacity-50 cursor-not-allowed",
             )}
           >
             Start analysis

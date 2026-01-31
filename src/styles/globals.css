@@ -206,6 +206,14 @@ html {
   font-family: var(--font-inter);
 }
 
+/* Opacity utilities (Tailwind v4 doesn't generate these by default) */
+.opacity-100 {
+  opacity: 1;
+}
+.opacity-50 {
+  opacity: 0.5;
+}
+
 /* TipTap Editor Styles */
 .tiptap {
   min-height: 100%;
