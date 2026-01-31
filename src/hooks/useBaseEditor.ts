@@ -3,7 +3,7 @@ import { useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import type { Extensions } from "@tiptap/core";
 
-export interface UseBaseEditorOptions {
+interface UseBaseEditorOptions {
   content: string;
   editable?: boolean;
   extensions?: Extensions;
