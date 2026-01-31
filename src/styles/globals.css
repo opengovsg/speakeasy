@@ -211,9 +211,10 @@ html {
   opacity: 0.5;
 }
 
-/* TipTap Editor Styles */
+/* TipTap Editor Styles — line-height aligned with placeholder body (1.5) */
 .tiptap {
   min-height: 100%;
+  line-height: 1.5;
 }
 
 .tiptap:focus {
@@ -258,7 +259,7 @@ html {
 
 .tiptap p {
   margin-bottom: 1rem;
-  line-height: 1.7;
+  line-height: 1.5;
 }
 
 .tiptap ul,
@@ -277,7 +278,7 @@ html {
 
 .tiptap li {
   margin-bottom: 0.5rem;
-  line-height: 1.6;
+  line-height: 1.5;
   display: list-item;
 }
 
@@ -287,6 +288,21 @@ html {
 
 .tiptap em {
   font-style: italic;
+}
+
+@media (max-width: 640px) {
+  .tiptap {
+    font-size: 0.875rem;
+  }
+  .tiptap h1 {
+    font-size: 1.5rem;
+  }
+  .tiptap h2 {
+    font-size: 1.25rem;
+  }
+  .tiptap h3 {
+    font-size: 1.125rem;
+  }
 }
 
 /* Analysis Highlight Styles */

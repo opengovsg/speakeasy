@@ -62,7 +62,7 @@ export const AnalyzedView = () => {
   const [isMethodologyModalOpen, setIsMethodologyModalOpen] = useState(false);
 
   return (
-    <div className="flex-1 w-full mx-auto flex flex-col p-6 max-w-[1280px]">
+    <div className="flex-1 w-full mx-auto flex flex-col p-4 md:p-6 max-w-[1280px]">
       {/* Header */}
       <div className="flex items-center justify-between mb-5">
         <div>
