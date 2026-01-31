@@ -4,6 +4,7 @@ import { Info, Plus, ArrowLeft } from "lucide-react";
 import { cn } from "./lib/cn";
 import { getEducationLevel } from "./utils/textAnalysis";
 
+import { Footer } from "./components/Footer";
 import { LoadingOverlay } from "./components/LoadingOverlay";
 import { useGenerateImproved } from "./hooks/useGenerateImproved";
 
@@ -248,33 +249,7 @@ const App = () => {
         </div>
       )}
 
-      {/* Footer */}
-      <footer className="mt-2 mb-4 max-w-[1400px] mx-auto flex items-center justify-center gap-6">
-        <a
-          href="https://margin-quirky-30157027.figma.site/privacy-policy"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-[14px] text-[#606060] hover:text-[#2c492e] transition-colors"
-        >
-          Privacy Statement
-        </a>
-        <a
-          href="https://margin-quirky-30157027.figma.site/terms-of-use"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-[14px] text-[#606060] hover:text-[#2c492e] transition-colors"
-        >
-          Terms of Use
-        </a>
-        <a
-          href="https://go.gov.sg/speakeasy-interest-form"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-[14px] text-[#606060] hover:text-[#2c492e] transition-colors"
-        >
-          Contact us
-        </a>
-      </footer>
+      <Footer />
     </div>
   );
 };
