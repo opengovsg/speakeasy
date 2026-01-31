@@ -33,7 +33,7 @@ export const DefaultView = () => {
       {/* Right side: Target Audience Selector */}
       <div className="col-span-5 flex flex-col gap-5 overflow-y-auto h-full min-h-0">
         {/* Target Audience Selector */}
-        <div className="bg-[#fdfdfd] rounded-md border border-[#ddd] p-5 flex-shrink-0">
+        <div className="bg-[#fdfdfd] rounded-md border border-[#ddd] p-5 shrink-0">
           <div className="mb-4">
             <h3 className="text-[20px] font-semibold text-[#333] mb-1">Who are you writing for?</h3>
             <p className="text-[14px] text-[#606060]">
@@ -56,7 +56,7 @@ export const DefaultView = () => {
                 value="professionals"
                 checked={targetLevel === "professionals"}
                 onChange={() => setTargetLevel("professionals")}
-                className="mt-1 mr-3 w-4 h-4 text-[#2c492e] border-[#cbd5e1] focus:ring-[#2c492e] flex-shrink-0"
+                className="mt-1 mr-3 w-4 h-4 text-[#2c492e] border-[#cbd5e1] focus:ring-[#2c492e] shrink-0"
               />
               <div className="flex-1">
                 <p className="text-[14px] font-semibold text-[#2c492e] leading-[20px] mb-1">
@@ -84,7 +84,7 @@ export const DefaultView = () => {
                 value="general"
                 checked={targetLevel === "general"}
                 onChange={() => setTargetLevel("general")}
-                className="mt-1 mr-3 w-4 h-4 text-[#2c492e] border-[#cbd5e1] focus:ring-[#2c492e] flex-shrink-0"
+                className="mt-1 mr-3 w-4 h-4 text-[#2c492e] border-[#cbd5e1] focus:ring-[#2c492e] shrink-0"
               />
               <div className="flex-1">
                 <p className="text-[14px] font-semibold text-[#2c492e] leading-[20px] mb-1">
@@ -112,7 +112,7 @@ export const DefaultView = () => {
                 value="widest"
                 checked={targetLevel === "widest"}
                 onChange={() => setTargetLevel("widest")}
-                className="mt-1 mr-3 w-4 h-4 text-[#2c492e] border-[#cbd5e1] focus:ring-[#2c492e] flex-shrink-0"
+                className="mt-1 mr-3 w-4 h-4 text-[#2c492e] border-[#cbd5e1] focus:ring-[#2c492e] shrink-0"
               />
               <div className="flex-1">
                 <p className="text-[14px] font-semibold text-[#2c492e] leading-[20px] mb-1">

@@ -80,7 +80,7 @@ export const ImprovedView = () => {
     <>
       {/* Left side: Original text (4 columns) */}
       <div className="col-span-4 flex flex-col h-full min-h-0">
-        <h2 className="text-[20px] font-semibold text-[#333] mb-4 flex-shrink-0">Original</h2>
+        <h2 className="text-[20px] font-semibold text-[#333] mb-4 shrink-0">Original</h2>
         <div className="flex-1 min-h-0">
           <AnalysisTextViewer
             content={originalText}
@@ -111,7 +111,7 @@ export const ImprovedView = () => {
       {/* Right side: Reading Level + Changes Made (4 columns) */}
       <div className="col-span-4 flex flex-col gap-5 overflow-y-auto h-full min-h-0">
         {/* Reading Level Comparison */}
-        <div className="bg-[#fdfdfd] rounded-md border border-[#ddd] p-5 flex-shrink-0">
+        <div className="bg-[#fdfdfd] rounded-md border border-[#ddd] p-5 shrink-0">
           <h3 className="text-[20px] font-semibold text-[#333] mb-3">Reading level</h3>
           <div className="space-y-3">
             {/* Before */}

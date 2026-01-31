@@ -37,7 +37,7 @@ export const AnalyzedView = () => {
       {/* Right side: Analysis Cards */}
       <div className="col-span-5 flex flex-col gap-5 overflow-y-auto h-full min-h-0">
         {/* Reading Level Card */}
-        <div className="bg-[#fdfdfd] rounded-md border border-[#ddd] p-5 flex-shrink-0">
+        <div className="bg-[#fdfdfd] rounded-md border border-[#ddd] p-5 shrink-0">
           <div className="mb-6">
             <div className="flex items-center gap-2 mb-1">
               <h3 className="text-[20px] font-semibold text-[#333]">Reading level</h3>
@@ -83,7 +83,7 @@ export const AnalyzedView = () => {
 
         {/* Long Sentences Card */}
         {metrics && (
-          <div className="bg-[#fdfdfd] rounded-md border border-[#ddd] p-5 flex-shrink-0">
+          <div className="bg-[#fdfdfd] rounded-md border border-[#ddd] p-5 shrink-0">
             <div className="flex flex-col gap-1 mb-3">
               <h3 className="text-[20px] font-semibold text-[#333] mb-0">Long sentences</h3>
               <p className="text-[14px] text-[#606060]">
@@ -108,7 +108,7 @@ export const AnalyzedView = () => {
 
         {/* Jargons Card */}
         {metrics && (
-          <div className="bg-[#fdfdfd] rounded-md border border-[#ddd] p-5 flex-shrink-0">
+          <div className="bg-[#fdfdfd] rounded-md border border-[#ddd] p-5 shrink-0">
             <div className="flex flex-col gap-1 mb-5">
               <h3 className="text-[20px] font-semibold text-[#333] mb-0">Complex words</h3>
               <p className="text-[14px] text-[#606060]">
@@ -137,7 +137,7 @@ export const AnalyzedView = () => {
 
         {/* Acronyms Card */}
         {metrics && (
-          <div className="bg-[#fdfdfd] rounded-md border border-[#ddd] p-5 flex-shrink-0">
+          <div className="bg-[#fdfdfd] rounded-md border border-[#ddd] p-5 shrink-0">
             <div className="flex flex-col gap-1 mb-5">
               <h3 className="text-[20px] font-semibold text-[#333] mb-0">Acronyms</h3>
               <p className="text-[14px] text-[#606060]">
