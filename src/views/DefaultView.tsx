@@ -133,7 +133,7 @@ export const DefaultView = () => {
         {/* Run Demo Button */}
         <button
           onClick={() => setText(DEMO_TEXT)}
-          className="text-[13px] text-[#2c492e] underline hover:text-[#1f3321] transition-colors self-start cursor-pointer"
+          className="text-[13px] text-[#2c492e] underline hover:text-[#1f3321] transition-colors cursor-pointer"
         >
           Run demo
         </button>
