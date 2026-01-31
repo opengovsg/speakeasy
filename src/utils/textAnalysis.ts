@@ -1,3 +1,5 @@
+import { decodeHTML } from "entities";
+import sanitizeHtml from "sanitize-html";
 import { countSyllables, detectJargon } from "./jargon";
 
 /**
@@ -109,24 +111,15 @@ export const extractPlainTextFromHTML = (
   // Regex-based fallback for non-browser environments (testing)
   let text = html;
 
-  // Replace BR tags with newlines
+  // Replace BR tags with newlines, then newlines after block elements (so structure is preserved after tag stripping)
   text = text.replace(/<br\s*\/?>/gi, "\n");
-
-  // Add newlines after block elements
   text = text.replace(/<\/(h[1-6]|p|li|blockquote|div|ul|ol)>/gi, "\n");
 
-  // Remove all remaining HTML tags
-  text = text.replace(/<[^>]+>/g, "");
+  // Strip all HTML tags using a well-tested sanitization library (handles malformed HTML, comments, etc.)
+  text = sanitizeHtml(text, { allowedTags: [], allowedAttributes: {} });
 
-  // Decode common HTML entities
-  text = text
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&apos;/g, "'");
+  // Decode HTML entities using a well-tested library (handles named, numeric, hex, corner cases)
+  text = decodeHTML(text);
 
   // Clean up excessive spaces on the same line, but preserve line breaks
   return text

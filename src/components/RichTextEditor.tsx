@@ -1,4 +1,5 @@
 import { useState } from "react";
+import sanitizeHtml from "sanitize-html";
 import { EditorContent } from "@tiptap/react";
 import { cn } from "../lib/cn";
 import Placeholder from "@tiptap/extension-placeholder";
@@ -37,8 +38,9 @@ export const RichTextEditor = ({
     },
   });
 
-  // Check both editor state and value prop to handle external content updates
-  const hasTextContent = value.replace(/<[^>]*>/g, "").trim().length > 0;
+  // Check both editor state and value prop to handle external content updates (matches appStore)
+  const hasTextContent =
+    sanitizeHtml(value, { allowedTags: [], allowedAttributes: {} }).trim().length > 0;
   // Check for structural content like lists (even if they have no text yet)
   const hasStructuralContent = /<(ul|ol|li|h[1-6])\b/.test(value);
   const isEmpty = !hasTextContent && !hasStructuralContent && (editor?.isEmpty ?? true);
