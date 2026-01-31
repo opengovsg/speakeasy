@@ -1,7 +1,11 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 
-const METHODOLOGY_TRANSITION = { type: "tween" as const, duration: 0.3, ease: "easeOut" };
+const METHODOLOGY_TRANSITION = {
+  type: "tween" as const,
+  duration: 0.18,
+  ease: [0.25, 0.1, 0.25, 1],
+};
 
 interface MethodologyModalProps {
   isOpen: boolean;
