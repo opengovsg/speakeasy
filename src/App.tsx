@@ -24,11 +24,20 @@ const App = () => {
     }
   };
 
+  // Default and Analyzed render Footer in their fixed bottom on mobile; show App footer on desktop or when Improved
+  const footerInView = viewStep === "default" || viewStep === "analyzed";
+
   return (
     <div className="min-h-screen bg-[#f4f5f4] flex flex-col font-dm-sans">
       <StickyBanner />
-      {renderView()}
-      <Footer />
+      <div className="flex-1 flex flex-col min-h-0 w-full">{renderView()}</div>
+      {footerInView ? (
+        <div className="hidden md:block">
+          <Footer />
+        </div>
+      ) : (
+        <Footer />
+      )}
     </div>
   );
 };
