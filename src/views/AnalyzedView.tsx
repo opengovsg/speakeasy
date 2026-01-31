@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { HelpCircle } from "lucide-react";
 import { AnalysisTextViewer } from "../components/AnalysisTextViewer";
+import { MethodologyModal } from "../components/MethodologyModal";
 import { getEducationLevel, getTargetLevelName } from "../utils/textAnalysis";
 import { useAppStore } from "../stores/appStore";
 
@@ -9,10 +11,12 @@ export const AnalyzedView = () => {
     metrics,
     detectedAcronyms,
     detectedLongSentences,
-    setIsMethodologyModalOpen,
     getTargetGradeLevel,
     getDetectedJargon,
   } = useAppStore();
+
+  // Local UI state for modal
+  const [isMethodologyModalOpen, setIsMethodologyModalOpen] = useState(false);
 
   const targetGradeLevel = getTargetGradeLevel();
   const detectedJargon = getDetectedJargon();
@@ -160,6 +164,12 @@ export const AnalyzedView = () => {
           </div>
         )}
       </div>
+
+      {/* Methodology Modal - local to this view */}
+      <MethodologyModal
+        isOpen={isMethodologyModalOpen}
+        onClose={() => setIsMethodologyModalOpen(false)}
+      />
     </>
   );
 };

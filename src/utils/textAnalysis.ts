@@ -18,7 +18,7 @@ export interface ReadabilityMetrics {
 /**
  * Education level mapping result
  */
-export interface EducationLevel {
+interface EducationLevel {
   level: string;
   ageRange: string;
 }

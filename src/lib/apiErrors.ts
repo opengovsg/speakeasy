@@ -20,7 +20,7 @@ const DEFAULT_ERROR_MESSAGES = {
 /**
  * Custom error messages that can override defaults
  */
-export interface ErrorMessages {
+interface ErrorMessages {
   rateLimit?: string;
   tooLarge?: string;
   server?: string;

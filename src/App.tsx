@@ -1,18 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Info, Plus, ArrowLeft } from "lucide-react";
-import { toast } from "sonner";
 
-import { isAcronym } from "./utils/acronyms";
-import { allWhitelistedWords } from "./utils/allWhitelistedWords";
-import {
-  extractPlainTextFromHTML,
-  getSentences,
-  getWords,
-  calculateReadability,
-  getEducationLevel,
-} from "./utils/textAnalysis";
+import { getEducationLevel } from "./utils/textAnalysis";
 
-import { MethodologyModal } from "./components/MethodologyModal";
 import { LoadingOverlay } from "./components/LoadingOverlay";
 import { useGenerateImproved } from "./hooks/useGenerateImproved";
 
@@ -39,25 +29,11 @@ const App = () => {
   // Get state and actions from store
   const {
     text,
-    setOriginalText,
     metrics,
-    setMetrics,
-    improvedVersion,
-    setImprovedVersion,
-    setImprovedMetrics,
-    setChangesMade,
-    setCriticalChanges,
-    setReplacements,
-    isMethodologyModalOpen,
-    setIsMethodologyModalOpen,
-    setCopiedImproved,
-    isStartNewModalOpen,
-    setIsStartNewModalOpen,
     detectedAcronyms,
-    setDetectedAcronyms,
-    setDetectedLongSentences,
-    hasAnalysed,
-    setHasAnalysed,
+    analyseText,
+    setImprovedFromAPIResponse,
+    goBackToEdit,
     resetAnalysis,
     resetAll,
     getAppState,
@@ -65,6 +41,9 @@ const App = () => {
     getTargetGradeLevel,
     getDetectedJargon,
   } = useAppStore();
+
+  // Local UI state for modal
+  const [isStartNewModalOpen, setIsStartNewModalOpen] = useState(false);
 
   // TanStack Query mutation for generating improved text
   const generateMutation = useGenerateImproved();
@@ -80,86 +59,15 @@ const App = () => {
   useEffect(() => {
     if (text.trim() === "") {
       resetAnalysis();
-    } else if (hasAnalysed) {
-      setHasAnalysed(false);
+    } else if (appState === "analyzed") {
+      // If text changes while in analyzed state, go back to default
+      goBackToEdit();
     }
   }, [text]);
-
-  // Function to perform analysis
-  const analyseText = () => {
-    if (!hasTextContent) return;
-
-    const plainText = extractPlainTextFromHTML(text, document);
-    const results = calculateReadability(text, document);
-    setMetrics(results);
-
-    // Get sentences and words for analysis
-    const sentences = getSentences(plainText);
-    const words = getWords(plainText);
-
-    // Detect acronyms
-    const acronyms = new Set<string>();
-    words.forEach((word) => {
-      const cleanWord = word.replace(/[^a-zA-Z&]/g, "");
-      if (isAcronym(cleanWord, allWhitelistedWords)) {
-        acronyms.add(cleanWord);
-      }
-    });
-    setDetectedAcronyms(Array.from(acronyms).sort());
-
-    // Get long sentences (20+ words)
-    const longSents = sentences.filter((s) => getWords(s).length >= 20);
-    setDetectedLongSentences(longSents);
-
-    setHasAnalysed(true);
-  };
-
-  // Helper to convert plain text to HTML
-  const convertTextToHTML = (textContent: string): string => {
-    const paragraphs = textContent.split(/\n\n+/);
-
-    return paragraphs
-      .map((para) => {
-        const trimmed = para.trim();
-        if (!trimmed) return "";
-
-        if (trimmed.match(/^[*\-+]\s/)) {
-          const items = trimmed.split(/\n/).filter((line) => line.trim());
-          const listItems = items
-            .map((item) => {
-              const content = item.replace(/^[*\-+]\s+/, "");
-              return `<li>${content}</li>`;
-            })
-            .join("");
-          return `<ul>${listItems}</ul>`;
-        } else if (trimmed.match(/^\d+\.\s/)) {
-          const items = trimmed.split(/\n/).filter((line) => line.trim());
-          const listItems = items
-            .map((item) => {
-              const content = item.replace(/^\d+\.\s+/, "");
-              return `<li>${content}</li>`;
-            })
-            .join("");
-          return `<ol>${listItems}</ol>`;
-        } else if (trimmed.startsWith("#")) {
-          const match = trimmed.match(/^(#{1,3})\s+(.+)$/);
-          if (match) {
-            const level = match[1].length;
-            const content = match[2];
-            return `<h${level}>${content}</h${level}>`;
-          }
-        }
-
-        return `<p>${trimmed.replace(/\n/g, "<br>")}</p>`;
-      })
-      .join("");
-  };
 
   // Function to generate improved version using backend API
   const generateImprovedVersion = () => {
     if (!text || !metrics) return;
-
-    setOriginalText(text);
 
     const tempDiv = document.createElement("div");
     tempDiv.innerHTML = text;
@@ -184,79 +92,15 @@ const App = () => {
       },
       {
         onSuccess: (data) => {
-          if (!data.improvedText) return;
-
-          let improvedHTML = data.improvedText;
-          if (!improvedHTML.includes("<p>") && !improvedHTML.includes("<h")) {
-            improvedHTML = convertTextToHTML(data.improvedText);
-          }
-
-          setImprovedVersion(improvedHTML);
-
-          const newMetrics = calculateReadability(improvedHTML, document);
-          setImprovedMetrics(newMetrics);
-
-          setChangesMade(data.changesMade ?? []);
-          setCriticalChanges(data.criticalChanges ?? []);
-          setReplacements(data.replacements ?? []);
+          setImprovedFromAPIResponse(data);
         },
       },
     );
   };
 
-  const copyImprovedVersion = async () => {
-    try {
-      const tempDiv = document.createElement("div");
-      tempDiv.innerHTML = improvedVersion;
-      const plainText = tempDiv.textContent || tempDiv.innerText || "";
-
-      if (navigator.clipboard && window.ClipboardItem) {
-        try {
-          const htmlBlob = new Blob([improvedVersion], { type: "text/html" });
-          const textBlob = new Blob([plainText], { type: "text/plain" });
-          const clipboardItem = new ClipboardItem({
-            "text/html": htmlBlob,
-            "text/plain": textBlob,
-          });
-
-          await navigator.clipboard.write([clipboardItem]);
-          setCopiedImproved(true);
-          setTimeout(() => setCopiedImproved(false), 2000);
-          return;
-        } catch {
-          console.log("Clipboard API with HTML failed, trying fallback");
-        }
-      }
-
-      const listener = (e: ClipboardEvent) => {
-        if (e.clipboardData) {
-          e.clipboardData.setData("text/html", improvedVersion);
-          e.clipboardData.setData("text/plain", plainText);
-          e.preventDefault();
-        }
-      };
-
-      document.addEventListener("copy", listener);
-      const successful = document.execCommand("copy");
-      document.removeEventListener("copy", listener);
-
-      if (successful) {
-        setCopiedImproved(true);
-        setTimeout(() => setCopiedImproved(false), 2000);
-      } else {
-        console.error("Fallback copy method failed");
-        toast.error("Failed to copy to clipboard. Please try selecting and copying manually.");
-      }
-    } catch (error) {
-      console.error("Failed to copy:", error);
-      toast.error("Failed to copy to clipboard. Please try selecting and copying manually.");
-    }
-  };
-
-  const handleImprovedContentChange = (newContent: string) => {
-    setImprovedVersion(newContent);
-    const newMetrics = calculateReadability(newContent, document);
-    setImprovedMetrics(newMetrics);
+  const handleResetAll = () => {
+    resetAll();
+    setIsStartNewModalOpen(false);
   };
 
   // Render header action buttons based on app state
@@ -276,7 +120,7 @@ const App = () => {
         return (
           <div className="flex items-center gap-2">
             <button
-              onClick={() => setHasAnalysed(false)}
+              onClick={goBackToEdit}
               disabled={isGenerating}
               className="flex items-center gap-2 px-4 py-2 text-[14px] font-medium text-[#2c492e] hover:bg-black/5 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
@@ -314,12 +158,7 @@ const App = () => {
   const renderCurrentView = () => {
     switch (appState) {
       case "improved":
-        return (
-          <ImprovedView
-            onImprovedContentChange={handleImprovedContentChange}
-            onCopyImproved={copyImprovedVersion}
-          />
-        );
+        return <ImprovedView />;
       case "analyzed":
         return <AnalyzedView />;
       case "default":
@@ -387,16 +226,10 @@ const App = () => {
         </div>
       </div>
 
-      {/* Methodology Modal */}
-      <MethodologyModal
-        isOpen={isMethodologyModalOpen}
-        onClose={() => setIsMethodologyModalOpen(false)}
-      />
-
       {/* Loading Overlay */}
       <LoadingOverlay isVisible={isGenerating} message="Generating improved version..." />
 
-      {/* Start New Confirmation Modal */}
+      {/* Start New Confirmation Modal - local to App */}
       {isStartNewModalOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center"
@@ -429,7 +262,7 @@ const App = () => {
                 Cancel
               </button>
               <button
-                onClick={resetAll}
+                onClick={handleResetAll}
                 className="px-4 py-2 bg-[#2c492e] text-white rounded text-[14px] font-medium hover:bg-[#1f3321] transition-colors"
                 style={{ fontFamily: "Inter" }}
               >

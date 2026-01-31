@@ -1,16 +1,11 @@
 import { useState } from "react";
+import { toast } from "sonner";
 import { AnalysisTextViewer } from "../components/AnalysisTextViewer";
 import { ImprovedVersionViewer } from "../components/ImprovedVersionViewer";
 import { getEducationLevel } from "../utils/textAnalysis";
 import { useAppStore } from "../stores/appStore";
 
-interface ImprovedViewProps {
-  // These callbacks are passed because they involve side effects (clipboard, metrics recalculation)
-  onImprovedContentChange: (content: string) => void;
-  onCopyImproved: () => void;
-}
-
-export const ImprovedView = ({ onImprovedContentChange, onCopyImproved }: ImprovedViewProps) => {
+export const ImprovedView = () => {
   const {
     originalText,
     improvedVersion,
@@ -21,12 +16,65 @@ export const ImprovedView = ({ onImprovedContentChange, onCopyImproved }: Improv
     changesMade,
     criticalChanges,
     replacements,
-    copiedImproved,
+    updateImprovedContent,
     getDetectedJargon,
   } = useAppStore();
 
   const detectedJargon = getDetectedJargon();
+
+  // Local UI state
   const [showAllChanges, setShowAllChanges] = useState(false);
+  const [copiedImproved, setCopiedImproved] = useState(false);
+
+  // Copy handler - local to this view
+  const handleCopyImproved = async () => {
+    try {
+      const tempDiv = document.createElement("div");
+      tempDiv.innerHTML = improvedVersion;
+      const plainText = tempDiv.textContent || tempDiv.innerText || "";
+
+      if (navigator.clipboard && window.ClipboardItem) {
+        try {
+          const htmlBlob = new Blob([improvedVersion], { type: "text/html" });
+          const textBlob = new Blob([plainText], { type: "text/plain" });
+          const clipboardItem = new ClipboardItem({
+            "text/html": htmlBlob,
+            "text/plain": textBlob,
+          });
+
+          await navigator.clipboard.write([clipboardItem]);
+          setCopiedImproved(true);
+          setTimeout(() => setCopiedImproved(false), 2000);
+          return;
+        } catch {
+          console.log("Clipboard API with HTML failed, trying fallback");
+        }
+      }
+
+      const listener = (e: ClipboardEvent) => {
+        if (e.clipboardData) {
+          e.clipboardData.setData("text/html", improvedVersion);
+          e.clipboardData.setData("text/plain", plainText);
+          e.preventDefault();
+        }
+      };
+
+      document.addEventListener("copy", listener);
+      const successful = document.execCommand("copy");
+      document.removeEventListener("copy", listener);
+
+      if (successful) {
+        setCopiedImproved(true);
+        setTimeout(() => setCopiedImproved(false), 2000);
+      } else {
+        console.error("Fallback copy method failed");
+        toast.error("Failed to copy to clipboard. Please try selecting and copying manually.");
+      }
+    } catch (error) {
+      console.error("Failed to copy:", error);
+      toast.error("Failed to copy to clipboard. Please try selecting and copying manually.");
+    }
+  };
 
   return (
     <>
@@ -53,8 +101,8 @@ export const ImprovedView = ({ onImprovedContentChange, onCopyImproved }: Improv
             content={improvedVersion}
             originalContent={originalText}
             replacements={replacements}
-            onContentChange={onImprovedContentChange}
-            onCopy={onCopyImproved}
+            onContentChange={updateImprovedContent}
+            onCopy={handleCopyImproved}
             copied={copiedImproved}
           />
         </div>

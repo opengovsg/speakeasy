@@ -1,16 +1,32 @@
 import { create } from "zustand";
-import { type ReadabilityMetrics } from "../utils/textAnalysis";
 import sanitizeHtml from "sanitize-html";
+import {
+  type ReadabilityMetrics,
+  extractPlainTextFromHTML,
+  getSentences,
+  getWords,
+  calculateReadability,
+} from "../utils/textAnalysis";
+import { isAcronym } from "../utils/acronyms";
+import { allWhitelistedWords } from "../utils/allWhitelistedWords";
 
 // Types
-export type AppState = "default" | "analyzed" | "improved";
-export type TargetLevel = "professionals" | "general" | "widest";
+type AppState = "default" | "analyzed" | "improved";
+type TargetLevel = "professionals" | "general" | "widest";
 
-export interface Replacement {
+interface Replacement {
   type: "jargon" | "acronym";
   original: string;
   replacement: string;
   reason: string;
+}
+
+// API response type for improved version
+interface ImprovedAPIResponse {
+  improvedText: string;
+  changesMade?: string[];
+  criticalChanges?: string[];
+  replacements?: Replacement[];
 }
 
 // Mapping from target level to grade level (constant, not state)
@@ -33,58 +49,77 @@ interface AppStore {
   criticalChanges: string[];
   replacements: Replacement[];
 
-  // Target settings (only targetLevel is stored, grade is derived)
+  // Target settings
   targetLevel: TargetLevel;
 
-  // UI state
-  isMethodologyModalOpen: boolean;
-  copiedImproved: boolean;
-  isStartNewModalOpen: boolean;
-
-  // View state (user can be in "edit" mode even with metrics)
-  hasAnalysed: boolean;
+  // View state
+  isShowingAnalysis: boolean; // renamed from hasAnalysed for clarity
 
   // Analysis results (only those not derivable from metrics)
   detectedAcronyms: string[];
   detectedLongSentences: string[];
 
-  // Actions - Text
+  // Basic setters
   setText: (text: string) => void;
-  setOriginalText: (text: string) => void;
-  setMetrics: (metrics: ReadabilityMetrics | null) => void;
-
-  // Actions - Improved version
-  setImprovedVersion: (version: string) => void;
-  setImprovedMetrics: (metrics: ReadabilityMetrics | null) => void;
-  setChangesMade: (changes: string[]) => void;
-  setCriticalChanges: (changes: string[]) => void;
-  setReplacements: (replacements: Replacement[]) => void;
-
-  // Actions - Target settings
   setTargetLevel: (level: TargetLevel) => void;
 
-  // Actions - UI state
-  setIsMethodologyModalOpen: (isOpen: boolean) => void;
-  setCopiedImproved: (copied: boolean) => void;
-  setIsStartNewModalOpen: (isOpen: boolean) => void;
-
-  // Actions - View state
-  setHasAnalysed: (hasAnalysed: boolean) => void;
-
-  // Actions - Analysis results
-  setDetectedAcronyms: (acronyms: string[]) => void;
-  setDetectedLongSentences: (sentences: string[]) => void;
+  // Business logic actions
+  analyseText: () => void;
+  setImprovedFromAPIResponse: (data: ImprovedAPIResponse) => void;
+  updateImprovedContent: (content: string) => void;
+  goBackToEdit: () => void;
 
   // Compound actions
   resetAnalysis: () => void;
   resetAll: () => void;
 
-  // Derived getters (computed from other state)
+  // Derived getters
   getAppState: () => AppState;
   getHasTextContent: () => boolean;
   getTargetGradeLevel: () => number;
   getDetectedJargon: () => string[];
 }
+
+// Helper to convert plain text to HTML
+const convertTextToHTML = (textContent: string): string => {
+  const paragraphs = textContent.split(/\n\n+/);
+
+  return paragraphs
+    .map((para) => {
+      const trimmed = para.trim();
+      if (!trimmed) return "";
+
+      if (trimmed.match(/^[*\-+]\s/)) {
+        const items = trimmed.split(/\n/).filter((line) => line.trim());
+        const listItems = items
+          .map((item) => {
+            const content = item.replace(/^[*\-+]\s+/, "");
+            return `<li>${content}</li>`;
+          })
+          .join("");
+        return `<ul>${listItems}</ul>`;
+      } else if (trimmed.match(/^\d+\.\s/)) {
+        const items = trimmed.split(/\n/).filter((line) => line.trim());
+        const listItems = items
+          .map((item) => {
+            const content = item.replace(/^\d+\.\s+/, "");
+            return `<li>${content}</li>`;
+          })
+          .join("");
+        return `<ol>${listItems}</ol>`;
+      } else if (trimmed.startsWith("#")) {
+        const match = trimmed.match(/^(#{1,3})\s+(.+)$/);
+        if (match) {
+          const level = match[1].length;
+          const content = match[2];
+          return `<h${level}>${content}</h${level}>`;
+        }
+      }
+
+      return `<p>${trimmed.replace(/\n/g, "<br>")}</p>`;
+    })
+    .join("");
+};
 
 export const useAppStore = create<AppStore>((set, get) => ({
   // Initial state - Core text
@@ -102,44 +137,86 @@ export const useAppStore = create<AppStore>((set, get) => ({
   // Initial state - Target settings
   targetLevel: "general",
 
-  // Initial state - UI
-  isMethodologyModalOpen: false,
-  copiedImproved: false,
-  isStartNewModalOpen: false,
-
   // Initial state - View state
-  hasAnalysed: false,
+  isShowingAnalysis: false,
 
   // Initial state - Analysis results
   detectedAcronyms: [],
   detectedLongSentences: [],
 
-  // Actions - Text
+  // Basic setters
   setText: (text) => set({ text }),
-  setOriginalText: (originalText) => set({ originalText }),
-  setMetrics: (metrics) => set({ metrics }),
-
-  // Actions - Improved version
-  setImprovedVersion: (improvedVersion) => set({ improvedVersion }),
-  setImprovedMetrics: (improvedMetrics) => set({ improvedMetrics }),
-  setChangesMade: (changesMade) => set({ changesMade }),
-  setCriticalChanges: (criticalChanges) => set({ criticalChanges }),
-  setReplacements: (replacements) => set({ replacements }),
-
-  // Actions - Target settings
   setTargetLevel: (targetLevel) => set({ targetLevel }),
 
-  // Actions - UI state
-  setIsMethodologyModalOpen: (isMethodologyModalOpen) => set({ isMethodologyModalOpen }),
-  setCopiedImproved: (copiedImproved) => set({ copiedImproved }),
-  setIsStartNewModalOpen: (isStartNewModalOpen) => set({ isStartNewModalOpen }),
+  // Business logic actions
+  analyseText: () => {
+    const { text } = get();
 
-  // Actions - View state
-  setHasAnalysed: (hasAnalysed) => set({ hasAnalysed }),
+    // Check if there's actual text content
+    const strippedText = sanitizeHtml(text, {
+      allowedTags: [],
+      allowedAttributes: {},
+    });
+    if (strippedText.trim().length === 0) return;
 
-  // Actions - Analysis results
-  setDetectedAcronyms: (detectedAcronyms) => set({ detectedAcronyms }),
-  setDetectedLongSentences: (detectedLongSentences) => set({ detectedLongSentences }),
+    const plainText = extractPlainTextFromHTML(text, document);
+    const results = calculateReadability(text, document);
+
+    // Get sentences and words for analysis
+    const sentences = getSentences(plainText);
+    const words = getWords(plainText);
+
+    // Detect acronyms
+    const acronyms = new Set<string>();
+    words.forEach((word) => {
+      const cleanWord = word.replace(/[^a-zA-Z&]/g, "");
+      if (isAcronym(cleanWord, allWhitelistedWords)) {
+        acronyms.add(cleanWord);
+      }
+    });
+
+    // Get long sentences (20+ words)
+    const longSents = sentences.filter((s) => getWords(s).length >= 20);
+
+    set({
+      metrics: results,
+      detectedAcronyms: Array.from(acronyms).sort(),
+      detectedLongSentences: longSents,
+      isShowingAnalysis: true,
+    });
+  },
+
+  setImprovedFromAPIResponse: (data) => {
+    const { text } = get();
+
+    if (!data.improvedText) return;
+
+    let improvedHTML = data.improvedText;
+    if (!improvedHTML.includes("<p>") && !improvedHTML.includes("<h")) {
+      improvedHTML = convertTextToHTML(data.improvedText);
+    }
+
+    const newMetrics = calculateReadability(improvedHTML, document);
+
+    set({
+      originalText: text,
+      improvedVersion: improvedHTML,
+      improvedMetrics: newMetrics,
+      changesMade: data.changesMade ?? [],
+      criticalChanges: data.criticalChanges ?? [],
+      replacements: data.replacements ?? [],
+    });
+  },
+
+  updateImprovedContent: (content) => {
+    const newMetrics = calculateReadability(content, document);
+    set({
+      improvedVersion: content,
+      improvedMetrics: newMetrics,
+    });
+  },
+
+  goBackToEdit: () => set({ isShowingAnalysis: false }),
 
   // Compound actions
   resetAnalysis: () =>
@@ -147,7 +224,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
       metrics: null,
       detectedAcronyms: [],
       detectedLongSentences: [],
-      hasAnalysed: false,
+      isShowingAnalysis: false,
     }),
 
   resetAll: () =>
@@ -162,15 +239,14 @@ export const useAppStore = create<AppStore>((set, get) => ({
       replacements: [],
       detectedAcronyms: [],
       detectedLongSentences: [],
-      hasAnalysed: false,
-      isStartNewModalOpen: false,
+      isShowingAnalysis: false,
     }),
 
-  // Derived getters - these compute values from other state
+  // Derived getters
   getAppState: () => {
-    const { improvedVersion, hasAnalysed } = get();
+    const { improvedVersion, isShowingAnalysis } = get();
     if (improvedVersion !== "") return "improved";
-    if (hasAnalysed) return "analyzed";
+    if (isShowingAnalysis) return "analyzed";
     return "default";
   },
 
