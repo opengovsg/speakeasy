@@ -263,7 +263,7 @@ export const ImprovedVersionViewer = ({
         <button
           type="button"
           onClick={() => editor?.chain().focus().toggleBold().run()}
-          className={`p-2 hover:bg-[#f1f1f1] rounded transition-colors ${
+          className={`p-2 hover:bg-[#f1f1f1] rounded transition-colors cursor-pointer ${
             editor?.isActive("bold") ? "bg-[#e5e5e5]" : ""
           }`}
           title="Bold"
@@ -273,7 +273,7 @@ export const ImprovedVersionViewer = ({
         <button
           type="button"
           onClick={() => editor?.chain().focus().toggleItalic().run()}
-          className={`p-2 hover:bg-[#f1f1f1] rounded transition-colors ${
+          className={`p-2 hover:bg-[#f1f1f1] rounded transition-colors cursor-pointer ${
             editor?.isActive("italic") ? "bg-[#e5e5e5]" : ""
           }`}
           title="Italic"
@@ -284,7 +284,7 @@ export const ImprovedVersionViewer = ({
         <button
           type="button"
           onClick={() => editor?.chain().focus().toggleBulletList().run()}
-          className={`p-2 hover:bg-[#f1f1f1] rounded transition-colors ${
+          className={`p-2 hover:bg-[#f1f1f1] rounded transition-colors cursor-pointer ${
             editor?.isActive("bulletList") ? "bg-[#e5e5e5]" : ""
           }`}
           title="Bullet List"
@@ -294,7 +294,7 @@ export const ImprovedVersionViewer = ({
         <button
           type="button"
           onClick={() => editor?.chain().focus().toggleOrderedList().run()}
-          className={`p-2 hover:bg-[#f1f1f1] rounded transition-colors ${
+          className={`p-2 hover:bg-[#f1f1f1] rounded transition-colors cursor-pointer ${
             editor?.isActive("orderedList") ? "bg-[#e5e5e5]" : ""
           }`}
           title="Numbered List"
@@ -306,7 +306,7 @@ export const ImprovedVersionViewer = ({
         <div className="flex-1" />
         <button
           onClick={onCopy}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-[#2c492e] bg-white border border-[#2c492e] rounded hover:bg-[#ebf1eb] transition-colors"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-[#2c492e] bg-white border border-[#2c492e] rounded hover:bg-[#ebf1eb] transition-colors cursor-pointer"
         >
           {copied ? (
             <>

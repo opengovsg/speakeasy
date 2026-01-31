@@ -82,7 +82,7 @@ export const RichTextEditor = ({
           <button
             type="button"
             onClick={() => editor?.chain().focus().toggleBold().run()}
-            className={`p-1 hover:bg-[#3a3e3a] rounded transition-colors ${
+            className={`p-1 hover:bg-[#3a3e3a] rounded transition-colors cursor-pointer ${
               editor?.isActive("bold") ? "bg-[#3a3e3a]" : ""
             }`}
             title="Bold"
@@ -92,7 +92,7 @@ export const RichTextEditor = ({
           <button
             type="button"
             onClick={() => editor?.chain().focus().toggleItalic().run()}
-            className={`p-1 hover:bg-[#3a3e3a] rounded transition-colors ${
+            className={`p-1 hover:bg-[#3a3e3a] rounded transition-colors cursor-pointer ${
               editor?.isActive("italic") ? "bg-[#3a3e3a]" : ""
             }`}
             title="Italic"
@@ -105,7 +105,7 @@ export const RichTextEditor = ({
           <button
             type="button"
             onClick={() => editor?.chain().focus().toggleBulletList().run()}
-            className={`p-1 hover:bg-[#3a3e3a] rounded transition-colors ${
+            className={`p-1 hover:bg-[#3a3e3a] rounded transition-colors cursor-pointer ${
               editor?.isActive("bulletList") ? "bg-[#3a3e3a]" : ""
             }`}
             title="Bullet List"
@@ -115,7 +115,7 @@ export const RichTextEditor = ({
           <button
             type="button"
             onClick={() => editor?.chain().focus().toggleOrderedList().run()}
-            className={`p-1 hover:bg-[#3a3e3a] rounded transition-colors ${
+            className={`p-1 hover:bg-[#3a3e3a] rounded transition-colors cursor-pointer ${
               editor?.isActive("orderedList") ? "bg-[#3a3e3a]" : ""
             }`}
             title="Numbered List"

@@ -124,7 +124,7 @@ export const DefaultView = ({ demoText }: DefaultViewProps) => {
         {/* Run Demo Button */}
         <button
           onClick={() => setText(demoText)}
-          className="text-[13px] text-[#2c492e] underline hover:text-[#1f3321] transition-colors self-start"
+          className="text-[13px] text-[#2c492e] underline hover:text-[#1f3321] transition-colors self-start cursor-pointer"
         >
           Run demo
         </button>

@@ -43,7 +43,7 @@ export const AnalyzedView = () => {
               <h3 className="text-[20px] font-semibold text-[#333]">Reading level</h3>
               <button
                 onClick={() => setIsMethodologyModalOpen(true)}
-                className="text-[#2c492e] hover:text-[#1f3321]"
+                className="text-[#2c492e] hover:text-[#1f3321] cursor-pointer"
               >
                 <HelpCircle className="w-5 h-5" />
               </button>

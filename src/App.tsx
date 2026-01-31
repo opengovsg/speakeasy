@@ -110,7 +110,7 @@ const App = () => {
         return (
           <button
             onClick={() => setIsStartNewModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 text-[14px] font-medium text-white bg-[#2c492e] hover:bg-[#1f3321] rounded-md transition-colors"
+            className="flex items-center gap-2 px-4 py-2 text-[14px] font-medium text-white bg-[#2c492e] hover:bg-[#1f3321] rounded-md transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Start new</span>
@@ -122,7 +122,7 @@ const App = () => {
             <button
               onClick={goBackToEdit}
               disabled={isGenerating}
-              className="flex items-center gap-2 px-4 py-2 text-[14px] font-medium text-[#2c492e] hover:bg-black/5 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center gap-2 px-4 py-2 text-[14px] font-medium text-[#2c492e] hover:bg-black/5 rounded-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <ArrowLeft className="w-4 h-4" />
               Edit text
@@ -130,7 +130,7 @@ const App = () => {
             <button
               onClick={generateImprovedVersion}
               disabled={isGenerating}
-              className="px-4 py-2 text-[14px] font-medium text-white bg-[#2c492e] hover:bg-[#1f3321] rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#2c492e]"
+              className="px-4 py-2 text-[14px] font-medium text-white bg-[#2c492e] hover:bg-[#1f3321] rounded-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#2c492e]"
             >
               {isGenerating ? "Generating..." : "Generate improved version"}
             </button>
