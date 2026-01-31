@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { Info, Plus, ArrowLeft } from "lucide-react";
+import { Plus, ArrowLeft } from "lucide-react";
 
 import { cn } from "./lib/cn";
 import { getEducationLevel } from "./utils/textAnalysis";
 
 import { Footer } from "./components/Footer";
+import { StickyBanner } from "./components/StickyBanner";
 import { LoadingOverlay } from "./components/LoadingOverlay";
 import { useGenerateImproved } from "./hooks/useGenerateImproved";
 
@@ -167,24 +168,7 @@ const App = () => {
 
   return (
     <div className="min-h-screen bg-[#f4f5f4] flex flex-col font-dm-sans">
-      {/* Sticky Banner */}
-      <div className="sticky top-0 z-50 bg-[#2c492e] text-white py-3 px-6">
-        <div className="max-w-[1400px] mx-auto flex items-center justify-center gap-2">
-          <Info className="w-4 h-4 shrink-0" />
-          <p className="text-[14px]">
-            This is an experimental prototype for OGP's 2026{" "}
-            <a
-              href="https://www.hack.gov.sg"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline hover:no-underline font-medium"
-            >
-              Hack for Public Good
-            </a>
-            .
-          </p>
-        </div>
-      </div>
+      <StickyBanner />
 
       {/* Grid container */}
       <div
