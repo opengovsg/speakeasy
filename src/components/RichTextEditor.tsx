@@ -132,13 +132,7 @@ export const RichTextEditor = ({
 
         {/* Custom placeholder overlay */}
         {isEmpty && (
-          <div
-            className="absolute top-0 left-0 p-6 pointer-events-none text-[#94a3b8]"
-            style={{
-              fontFamily: "Inter, sans-serif",
-              maxWidth: "calc(100% - 48px)",
-            }}
-          >
+          <div className="absolute top-0 left-0 p-6 pointer-events-none text-[#94a3b8] font-inter max-w-[calc(100%-48px)]">
             <div className="text-[1.875rem] font-bold leading-[1.2] mb-4">
               Paste in your content and we'll tell you how easy it is to read.
             </div>

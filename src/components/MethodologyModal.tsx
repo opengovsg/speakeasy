@@ -1,5 +1,7 @@
 import { X } from "lucide-react";
 
+import { cn } from "../lib/cn";
+
 interface MethodologyModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -11,11 +13,9 @@ export const MethodologyModal = ({ isOpen, onClose }: MethodologyModalProps) => 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
       <div
-        className="bg-white rounded-lg max-w-2xl w-full max-h-[80vh] overflow-y-auto"
-        style={{
-          fontFamily: "DM Sans, sans-serif",
-          boxShadow: "0px 0px 8px 2px rgba(0, 0, 0, 0.15)",
-        }}
+        className={cn(
+          "bg-white rounded-lg max-w-2xl w-full max-h-[80vh] overflow-y-auto font-dm-sans shadow-[0px_0px_8px_2px_rgba(0,0,0,0.15)]",
+        )}
       >
         <div className="sticky top-0 bg-white border-b border-[#e5e5e5] p-6 flex items-center justify-between">
           <h2 className="text-[#333333] text-[20px] font-semibold">

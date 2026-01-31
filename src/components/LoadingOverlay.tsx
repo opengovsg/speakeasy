@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import imgRectangle from "@/assets/e18e45fef349f1b2b1dab47f4889f753259eaee6.png";
 
+import { cn } from "../lib/cn";
+
 interface LoadingOverlayProps {
   isVisible: boolean;
   message?: string;
@@ -85,26 +87,22 @@ export const LoadingOverlay = ({ isVisible, message: _message }: LoadingOverlayP
         </div>
 
         {/* Messages - 50% wider container with flying animation */}
-        <div className="relative w-[675px] h-[80px] overflow-hidden font-['DM_Sans',sans-serif] font-medium text-[16px] text-center">
+        <div className="relative w-[675px] h-[80px] overflow-hidden font-dm-sans font-medium text-[16px] text-center">
           <p
             key={messageIndex}
-            className="absolute inset-0 flex items-center justify-center px-4 text-[#333] transition-all duration-600 ease-out"
-            style={{
-              fontVariationSettings: "'opsz' 14",
-              transform: isAnimating ? "translateX(-100%)" : "translateX(0)",
-              opacity: isAnimating ? 0 : 1,
-            }}
+            className={cn(
+              "absolute inset-0 flex items-center justify-center px-4 text-[#333] transition-all duration-600 ease-out [font-variation-settings:'opsz'_14]",
+              isAnimating ? "-translate-x-full opacity-0" : "translate-x-0 opacity-100",
+            )}
           >
             {loadingMessages[messageIndex]}
           </p>
           <p
             key={`next-${messageIndex}`}
-            className="absolute inset-0 flex items-center justify-center px-4 text-[#333] transition-all duration-600 ease-out"
-            style={{
-              fontVariationSettings: "'opsz' 14",
-              transform: isAnimating ? "translateX(0)" : "translateX(100%)",
-              opacity: isAnimating ? 1 : 0,
-            }}
+            className={cn(
+              "absolute inset-0 flex items-center justify-center px-4 text-[#333] transition-all duration-600 ease-out [font-variation-settings:'opsz'_14]",
+              isAnimating ? "translate-x-0 opacity-100" : "translate-x-full opacity-0",
+            )}
           >
             {loadingMessages[(messageIndex + 1) % loadingMessages.length]}
           </p>

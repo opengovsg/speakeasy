@@ -32,8 +32,7 @@ export const useBaseEditor = ({
     onUpdate: onUpdate ? ({ editor }) => onUpdate(editor as Editor) : undefined,
     editorProps: {
       attributes: {
-        class: "p-6 focus:outline-none prose prose-slate max-w-none min-h-full",
-        style: "font-family: Inter, sans-serif",
+        class: "p-6 focus:outline-none prose prose-slate max-w-none min-h-full font-inter",
       },
     },
   });

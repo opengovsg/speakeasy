@@ -6,6 +6,7 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Bold, Italic, List, ListOrdered, Copy, Check } from "lucide-react";
 import { diffWords } from "diff";
+import { cn } from "../lib/cn";
 import { useBaseEditor } from "../hooks/useBaseEditor";
 
 interface Replacement {
@@ -330,18 +331,19 @@ export const ImprovedVersionViewer = ({
       {/* Tooltip */}
       {tooltipContent && (
         <div
-          className="fixed z-50 bg-[#2c492e] text-white text-xs px-3 py-1.5 rounded shadow-lg pointer-events-none"
+          className={cn(
+            "fixed z-50 bg-[#2c492e] text-white text-xs px-3 py-1.5 rounded shadow-lg pointer-events-none -translate-x-1/2 -translate-y-full whitespace-nowrap",
+          )}
           style={{
-            left: `${tooltipPosition.x}px`,
-            top: `${tooltipPosition.y}px`,
-            transform: "translate(-50%, -100%)",
-            whiteSpace: "nowrap",
+            left: tooltipPosition.x,
+            top: tooltipPosition.y,
           }}
         >
           {tooltipContent}
           <div
-            className="absolute left-1/2 bottom-0 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-[#2c492e]"
-            style={{ transform: "translate(-50%, 100%)" }}
+            className={cn(
+              "absolute left-1/2 bottom-0 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-[#2c492e] -translate-x-1/2 translate-y-full",
+            )}
           />
         </div>
       )}
