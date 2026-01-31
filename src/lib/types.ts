@@ -34,7 +34,7 @@ export interface Replacement {
 }
 
 // OpenAI structured output schema
-interface AITextImprovementOutput {
+export interface AITextImprovementOutput {
   improvedText: string;
   changesMade: string[];
   criticalChanges: string[];
