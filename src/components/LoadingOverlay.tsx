@@ -61,11 +61,11 @@ export const LoadingOverlay = ({ isVisible, message: _message }: LoadingOverlayP
   if (!isVisible) return null;
 
   return (
-    <div className="fixed inset-0 z-50 backdrop-blur-[4px] bg-[rgba(242,244,241,0.6)] flex items-center justify-center">
-      <div className="flex flex-col gap-[27px] items-center w-[450px]">
+    <div className="fixed inset-0 z-50 backdrop-blur-[4px] bg-[rgba(242,244,241,0.6)] flex items-center justify-center pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]">
+      <div className="flex flex-col gap-4 sm:gap-[27px] items-center w-full max-w-[450px] min-w-0">
         {/* Rotating Image */}
         <div
-          className="h-[81px] w-[85px] relative shrink-0 transition-transform duration-500 ease-in-out"
+          className="h-14 w-[58px] sm:h-[81px] sm:w-[85px] relative shrink-0 transition-transform duration-500 ease-in-out"
           style={{ transform: `rotate(${rotation}deg)` }}
         >
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -78,20 +78,20 @@ export const LoadingOverlay = ({ isVisible, message: _message }: LoadingOverlayP
         </div>
 
         {/* Progress Bar */}
-        <div className="h-[11px] relative shrink-0 w-full">
-          <div className="absolute bg-[#dfdfdf] h-[11px] left-0 rounded-[12px] top-0 w-full" />
+        <div className="h-2 sm:h-[11px] relative shrink-0 w-full min-w-0">
+          <div className="absolute bg-[#dfdfdf] h-full left-0 rounded-[12px] top-0 w-full" />
           <div
-            className="absolute bg-[#2c492e] h-[11px] left-0 rounded-[12px] top-0 transition-all duration-300 ease-out"
+            className="absolute bg-[#2c492e] h-full left-0 rounded-[12px] top-0 transition-all duration-300 ease-out"
             style={{ width: `${progress}%` }}
           />
         </div>
 
-        {/* Messages - 50% wider container with flying animation */}
-        <div className="relative w-[675px] h-[80px] overflow-hidden font-dm-sans font-medium text-[16px] text-center">
+        {/* Messages - responsive width, min height for animation */}
+        <div className="relative w-full min-w-0 h-16 sm:h-20 md:h-[80px] overflow-hidden font-dm-sans font-medium text-[13px] sm:text-[14px] md:text-[16px] text-center">
           <p
             key={messageIndex}
             className={cn(
-              "absolute inset-0 flex items-center justify-center px-4 text-[#333] transition-all duration-600 ease-out [font-variation-settings:'opsz'_14]",
+              "absolute inset-0 flex items-center justify-center px-2 sm:px-4 text-[#333] transition-all duration-600 ease-out [font-variation-settings:'opsz'_14] leading-snug",
               isAnimating ? "-translate-x-full opacity-0" : "translate-x-0 opacity-100",
             )}
           >
@@ -100,7 +100,7 @@ export const LoadingOverlay = ({ isVisible, message: _message }: LoadingOverlayP
           <p
             key={`next-${messageIndex}`}
             className={cn(
-              "absolute inset-0 flex items-center justify-center px-4 text-[#333] transition-all duration-600 ease-out [font-variation-settings:'opsz'_14]",
+              "absolute inset-0 flex items-center justify-center px-2 sm:px-4 text-[#333] transition-all duration-600 ease-out [font-variation-settings:'opsz'_14] leading-snug",
               isAnimating ? "translate-x-0 opacity-100" : "translate-x-full opacity-0",
             )}
           >
