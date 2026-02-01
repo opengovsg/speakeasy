@@ -4,9 +4,10 @@ import { EditorContent } from "@tiptap/react";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
-import { Bold, Italic, List, ListOrdered, Copy, Check } from "lucide-react";
+import { Bold, Italic, List, ListOrdered, Copy, Check, ChevronDown, ChevronUp } from "lucide-react";
 import { diffWords } from "diff";
 import { useBaseEditor } from "../hooks/useBaseEditor";
+import { cn } from "../lib/cn";
 
 interface Replacement {
   type: "jargon" | "acronym";
@@ -191,6 +192,7 @@ export const ImprovedVersionViewer = ({
 }: ImprovedVersionViewerProps) => {
   const [tooltipContent, setTooltipContent] = useState<string | null>(null);
   const [tooltipPosition, setTooltipPosition] = useState({ x: 0, y: 0 });
+  const [toolbarCollapsed, setToolbarCollapsed] = useState(true);
   const editorContainerRef = useRef<HTMLDivElement>(null);
 
   const editor = useBaseEditor({
@@ -249,77 +251,106 @@ export const ImprovedVersionViewer = ({
 
   return (
     <div className="border border-[#ddd] rounded-lg bg-white overflow-hidden flex flex-col h-full">
-      {/* Legend */}
-      <div className="bg-[#f8f9fa] border-b border-[#ddd] p-3 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-4 text-xs">
+      {/* Legend — responsive padding (AnalysisTextViewer-style) */}
+      <div className="bg-[#f8f9fa] border-b border-[#ddd] p-2 sm:p-3 flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-2 sm:gap-4 text-[11px] sm:text-xs">
           <div className="flex items-center gap-1">
             <mark className="replacement-highlight">Improvements</mark>
           </div>
         </div>
       </div>
 
-      {/* Toolbar */}
-      <div className="bg-white border-b border-[#ddd] p-2 flex items-center gap-1 shrink-0">
+      {/* Toolbar — collapsible on mobile (RichTextEditor-style), compact bar and options */}
+      <div className="sticky top-0 z-10 flex flex-col bg-white border-b border-[#ddd] shrink-0">
+        {/* Mobile only: collapsible toggle — same proportions as RichTextEditor */}
         <button
           type="button"
-          onClick={() => editor?.chain().focus().toggleBold().run()}
-          className={`p-2 hover:bg-[#f1f1f1] rounded transition-colors cursor-pointer ${
-            editor?.isActive("bold") ? "bg-[#e5e5e5]" : ""
-          }`}
-          title="Bold"
+          onClick={() => setToolbarCollapsed((c) => !c)}
+          className="flex md:hidden items-center justify-between gap-2 w-full min-h-9 px-2 py-2 text-left hover:bg-[#f8f9fa] active:bg-[#f1f1f1] transition-colors cursor-pointer text-[#333] text-sm leading-5 touch-manipulation"
+          aria-expanded={!toolbarCollapsed}
+          aria-label={
+            toolbarCollapsed ? "Expand formatting toolbar" : "Collapse formatting toolbar"
+          }
         >
-          <Bold className="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => editor?.chain().focus().toggleItalic().run()}
-          className={`p-2 hover:bg-[#f1f1f1] rounded transition-colors cursor-pointer ${
-            editor?.isActive("italic") ? "bg-[#e5e5e5]" : ""
-          }`}
-          title="Italic"
-        >
-          <Italic className="w-4 h-4" />
-        </button>
-        <div className="w-px h-6 bg-[#ddd] mx-1" />
-        <button
-          type="button"
-          onClick={() => editor?.chain().focus().toggleBulletList().run()}
-          className={`p-2 hover:bg-[#f1f1f1] rounded transition-colors cursor-pointer ${
-            editor?.isActive("bulletList") ? "bg-[#e5e5e5]" : ""
-          }`}
-          title="Bullet List"
-        >
-          <List className="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => editor?.chain().focus().toggleOrderedList().run()}
-          className={`p-2 hover:bg-[#f1f1f1] rounded transition-colors cursor-pointer ${
-            editor?.isActive("orderedList") ? "bg-[#e5e5e5]" : ""
-          }`}
-          title="Numbered List"
-        >
-          <ListOrdered className="w-4 h-4" />
-        </button>
-
-        {/* Copy button in toolbar */}
-        <div className="flex-1" />
-        <button
-          onClick={onCopy}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-[#2c492e] bg-white border border-[#2c492e] rounded hover:bg-[#ebf1eb] transition-colors cursor-pointer"
-        >
-          {copied ? (
-            <>
-              <Check className="w-4 h-4" />
-              Copied!
-            </>
+          <span className="leading-5 pl-1">Format</span>
+          {toolbarCollapsed ? (
+            <ChevronDown className="w-5 h-5 shrink-0 text-[#606060]" />
           ) : (
-            <>
-              <Copy className="w-4 h-4" />
-              Copy
-            </>
+            <ChevronUp className="w-5 h-5 shrink-0 text-[#606060]" />
           )}
         </button>
+        {/* Toolbar controls — same layout as RichTextEditor: gap-2 p-2, pt-0 when collapsed row visible on mobile */}
+        <div
+          className={cn(
+            "flex items-center gap-2 p-2 pt-0 flex-wrap md:pt-2",
+            toolbarCollapsed && "hidden md:flex",
+          )}
+        >
+          <button
+            type="button"
+            onClick={() => editor?.chain().focus().toggleBold().run()}
+            className={cn(
+              "p-1 hover:bg-[#f1f1f1] rounded transition-colors cursor-pointer touch-manipulation",
+              editor?.isActive("bold") ? "bg-[#e5e5e5]" : "",
+            )}
+            title="Bold"
+          >
+            <Bold className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => editor?.chain().focus().toggleItalic().run()}
+            className={cn(
+              "p-1 hover:bg-[#f1f1f1] rounded transition-colors cursor-pointer touch-manipulation",
+              editor?.isActive("italic") ? "bg-[#e5e5e5]" : "",
+            )}
+            title="Italic"
+          >
+            <Italic className="w-4 h-4" />
+          </button>
+          <div className="w-px h-6 bg-[#ddd] mx-0.5" />
+          <button
+            type="button"
+            onClick={() => editor?.chain().focus().toggleBulletList().run()}
+            className={cn(
+              "p-1 hover:bg-[#f1f1f1] rounded transition-colors cursor-pointer touch-manipulation",
+              editor?.isActive("bulletList") ? "bg-[#e5e5e5]" : "",
+            )}
+            title="Bullet List"
+          >
+            <List className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => editor?.chain().focus().toggleOrderedList().run()}
+            className={cn(
+              "p-1 hover:bg-[#f1f1f1] rounded transition-colors cursor-pointer touch-manipulation",
+              editor?.isActive("orderedList") ? "bg-[#e5e5e5]" : "",
+            )}
+            title="Numbered List"
+          >
+            <ListOrdered className="w-4 h-4" />
+          </button>
+
+          {/* Copy button in toolbar — desktop only; on mobile Copy is shown in ImprovedView next to pills */}
+          <div className="flex-1 hidden md:block" />
+          <button
+            onClick={onCopy}
+            className="hidden md:flex items-center justify-center gap-1.5 px-3 py-1.5 text-sm font-medium text-[#2c492e] bg-white border border-[#2c492e] rounded hover:bg-[#ebf1eb] transition-colors cursor-pointer"
+          >
+            {copied ? (
+              <>
+                <Check className="w-4 h-4 shrink-0" />
+                Copied!
+              </>
+            ) : (
+              <>
+                <Copy className="w-4 h-4 shrink-0" />
+                Copy
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Editor */}
@@ -327,10 +358,10 @@ export const ImprovedVersionViewer = ({
         <EditorContent editor={editor} className="min-h-full" />
       </div>
 
-      {/* Tooltip */}
+      {/* Tooltip — responsive: wrap on small screens, larger tap target for touch */}
       {tooltipContent && (
         <div
-          className="fixed z-50 bg-[#2c492e] text-white text-xs px-3 py-1.5 rounded shadow-lg pointer-events-none -translate-x-1/2 -translate-y-full whitespace-nowrap"
+          className="fixed z-50 bg-[#2c492e] text-white text-[11px] sm:text-xs px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded shadow-lg pointer-events-none -translate-x-1/2 -translate-y-full max-w-[min(90vw,280px)] sm:max-w-none sm:whitespace-nowrap"
           style={{
             left: tooltipPosition.x,
             top: tooltipPosition.y,
