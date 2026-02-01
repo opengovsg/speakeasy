@@ -1,6 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
 import type { GenerateImprovedRequest, GenerateImprovedResponse } from "../lib/types";
 import { handleApiError, type ApiError } from "../lib/apiErrors";
+import { calculateGradeLevel } from "../lib/gradeLevel";
+import { extractPlainText } from "../lib/htmlUtils";
+import { streamedImproveResponseSchema } from "../lib/schemas";
 
 const generateImprovedText = async (
   request: GenerateImprovedRequest,
@@ -30,7 +33,17 @@ const generateImprovedText = async (
     throw error;
   }
 
-  return response.json();
+  const result = await response.json();
+  const output = streamedImproveResponseSchema.parse(result);
+  const achievedGradeLevel = calculateGradeLevel(extractPlainText(output.improvedText));
+  return {
+    improvedText: output.improvedText,
+    changesMade: output.changesMade,
+    criticalChanges: output.criticalChanges,
+    replacements: output.replacements,
+    achievedGradeLevel,
+    simplificationNote: output.simplificationNote,
+  };
 };
 
 export const useGenerateImproved = () => {
