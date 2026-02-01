@@ -1,5 +1,5 @@
 import { describe, test, expect } from "bun:test";
-import { extractPlainText } from "./htmlUtils";
+import { extractPlainText, convertTextToHTML } from "./htmlUtils";
 
 describe("extractPlainText", () => {
   test("returns empty string for empty input", () => {
@@ -63,5 +63,76 @@ describe("extractPlainText", () => {
     expect(extractPlainText("<li>item1</li><li>item2</li><li>item3</li>")).toBe(
       "item1 item2 item3",
     );
+  });
+});
+
+describe("convertTextToHTML", () => {
+  test("returns empty string for empty input", () => {
+    expect(convertTextToHTML("")).toBe("");
+  });
+
+  test("wraps plain paragraph in <p>", () => {
+    expect(convertTextToHTML("Hello world")).toBe("<p>Hello world</p>");
+  });
+
+  test("splits double newlines into separate paragraphs", () => {
+    const input = "First para.\n\nSecond para.";
+    expect(convertTextToHTML(input)).toBe("<p>First para.</p><p>Second para.</p>");
+  });
+
+  test("converts single newlines within paragraph to <br>", () => {
+    expect(convertTextToHTML("Line one\nLine two")).toBe("<p>Line one<br>Line two</p>");
+  });
+
+  test("converts bullet list with * prefix to <ul><li>", () => {
+    const input = "* Item one\n* Item two";
+    expect(convertTextToHTML(input)).toBe("<ul><li>Item one</li><li>Item two</li></ul>");
+  });
+
+  test("converts bullet list with - prefix to <ul><li>", () => {
+    const input = "- First\n- Second";
+    expect(convertTextToHTML(input)).toBe("<ul><li>First</li><li>Second</li></ul>");
+  });
+
+  test("converts bullet list with + prefix to <ul><li>", () => {
+    const input = "+ Alpha\n+ Beta";
+    expect(convertTextToHTML(input)).toBe("<ul><li>Alpha</li><li>Beta</li></ul>");
+  });
+
+  test("converts numbered list to <ol><li>", () => {
+    const input = "1. First step\n2. Second step";
+    expect(convertTextToHTML(input)).toBe("<ol><li>First step</li><li>Second step</li></ol>");
+  });
+
+  test("converts # heading to <h1>", () => {
+    expect(convertTextToHTML("# Title")).toBe("<h1>Title</h1>");
+  });
+
+  test("converts ## heading to <h2>", () => {
+    expect(convertTextToHTML("## Subtitle")).toBe("<h2>Subtitle</h2>");
+  });
+
+  test("converts ### heading to <h3>", () => {
+    expect(convertTextToHTML("### Section")).toBe("<h3>Section</h3>");
+  });
+
+  test("handles mixed content: heading, paragraph, list", () => {
+    const input = "# Intro\n\nSome text.\n\n* Point A\n* Point B";
+    const out = convertTextToHTML(input);
+    expect(out).toContain("<h1>Intro</h1>");
+    expect(out).toContain("<p>Some text.</p>");
+    expect(out).toContain("<ul>");
+    expect(out).toContain("<li>Point A</li>");
+    expect(out).toContain("<li>Point B</li>");
+  });
+
+  test("trims whitespace in paragraphs", () => {
+    expect(convertTextToHTML("  Hello  ")).toBe("<p>Hello</p>");
+  });
+
+  test("skips empty paragraphs", () => {
+    const input = "A\n\n\n\nB";
+    const out = convertTextToHTML(input);
+    expect(out).toBe("<p>A</p><p>B</p>");
   });
 });

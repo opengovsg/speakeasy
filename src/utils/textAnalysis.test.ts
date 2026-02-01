@@ -7,6 +7,8 @@ import {
   calculateReadability,
   getEducationLevel,
   getTargetLevelName,
+  LONG_SENTENCE_WORD_THRESHOLD,
+  runAnalysis,
 } from "./textAnalysis";
 
 describe("escapeRegExp", () => {
@@ -288,5 +290,60 @@ describe("getTargetLevelName", () => {
   test("returns University for grades 13+", () => {
     expect(getTargetLevelName(13)).toBe("University");
     expect(getTargetLevelName(15)).toBe("University");
+  });
+});
+
+describe("LONG_SENTENCE_WORD_THRESHOLD", () => {
+  test("is 20", () => {
+    expect(LONG_SENTENCE_WORD_THRESHOLD).toBe(20);
+  });
+});
+
+describe("runAnalysis", () => {
+  test("returns metrics, detectedAcronyms, and detectedLongSentences", () => {
+    const html = "<p>Hello world. This is a short sentence.</p>";
+    const result = runAnalysis(html);
+    expect(result).toHaveProperty("metrics");
+    expect(result).toHaveProperty("detectedAcronyms");
+    expect(result).toHaveProperty("detectedLongSentences");
+    expect(Array.isArray(result.detectedAcronyms)).toBe(true);
+    expect(Array.isArray(result.detectedLongSentences)).toBe(true);
+    expect(result.metrics).toHaveProperty("gradeLevel");
+    expect(result.metrics).toHaveProperty("readingEase");
+    expect(result.metrics).toHaveProperty("wordCount");
+    expect(result.metrics).toHaveProperty("sentenceCount");
+  });
+
+  test("metrics match calculateReadability for same input", () => {
+    const html = "<p>Simple text. Another sentence here.</p>";
+    const result = runAnalysis(html);
+    const expectedMetrics = calculateReadability(html);
+    expect(result.metrics).toEqual(expectedMetrics);
+  });
+
+  test("detects long sentences (20+ words)", () => {
+    // Same 21-word sentence as calculateReadability "identifies long sentences" test
+    const longSentence =
+      "This is a very long sentence that contains more than twenty words and should be flagged as a long sentence by the readability analysis system.";
+    const html = `<p>${longSentence}</p>`;
+    const result = runAnalysis(html);
+    expect(result.metrics.longSentences).toBe(1);
+    expect(result.detectedLongSentences).toHaveLength(1);
+    expect(getWords(result.detectedLongSentences[0]!).length).toBeGreaterThanOrEqual(
+      LONG_SENTENCE_WORD_THRESHOLD,
+    );
+  });
+
+  test("does not flag short sentences as long", () => {
+    const html = "<p>Short. Also short. Still short.</p>";
+    const result = runAnalysis(html);
+    expect(result.detectedLongSentences).toHaveLength(0);
+  });
+
+  test("works without domParser (regex fallback)", () => {
+    const html = "<p>One sentence here.</p><p>Another there.</p>";
+    const result = runAnalysis(html);
+    expect(result.metrics.sentenceCount).toBeGreaterThanOrEqual(1);
+    expect(result.metrics.wordCount).toBeGreaterThanOrEqual(1);
   });
 });

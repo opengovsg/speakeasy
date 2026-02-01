@@ -1,6 +1,11 @@
 import { decodeHTML } from "entities";
 import sanitizeHtml from "sanitize-html";
+import { isAcronym } from "./acronyms";
+import { allWhitelistedWords } from "./allWhitelistedWords";
 import { countSyllables, detectJargon } from "./jargon";
+
+/** Sentences with this many words or more are considered "long" for analysis. */
+export const LONG_SENTENCE_WORD_THRESHOLD = 20;
 
 /**
  * Readability metrics calculated using Flesch-Kincaid formulas
@@ -34,6 +39,9 @@ export const escapeRegExp = (input: string): string => {
 
 /**
  * Extracts plain text from HTML, preserving line breaks between block elements.
+ * Use this for: readability analysis (sentences, words, grade level) in the client.
+ * For API/Edge or simple strip (validation, grade-level calc), use htmlUtils.extractPlainText.
+ *
  * This version works in both browser and Node.js/Bun environments.
  *
  * Acceptance test:
@@ -338,8 +346,10 @@ export const calculateReadability = (
   // Count complex words (3+ syllables)
   const complexWords = words.filter((w) => countSyllables(w) >= 3).length;
 
-  // Count long sentences (20+ words)
-  const longSentences = sentences.filter((s) => getWords(s).length >= 20).length;
+  // Count long sentences
+  const longSentences = sentences.filter(
+    (s) => getWords(s).length >= LONG_SENTENCE_WORD_THRESHOLD,
+  ).length;
 
   // Detect jargon using the whitelist-based detection
   const jargonDetectionResult = detectJargon(plainText);
@@ -355,6 +365,42 @@ export const calculateReadability = (
     complexWords,
     longSentences,
     jargonWords,
+  };
+};
+
+/** DOM parser type used for browser environments. */
+type DomParser = {
+  createElement: (tag: string) => { innerHTML: string; childNodes: NodeListOf<ChildNode> };
+};
+
+export interface RunAnalysisResult {
+  metrics: ReadabilityMetrics;
+  detectedAcronyms: string[];
+  detectedLongSentences: string[];
+}
+
+/**
+ * Run full text analysis: metrics, acronyms, long sentences.
+ * Used by the store so analysis logic lives in one place.
+ */
+export const runAnalysis = (html: string, domParser?: DomParser): RunAnalysisResult => {
+  const plainText = extractPlainTextFromHTML(html, domParser);
+  const metrics = calculateReadability(html, domParser);
+  const sentences = getSentences(plainText);
+  const words = getWords(plainText);
+
+  const acronyms = new Set<string>();
+  words.forEach((word) => {
+    const cleanWord = word.replace(/[^a-zA-Z&]/g, "");
+    if (isAcronym(cleanWord, allWhitelistedWords)) acronyms.add(cleanWord);
+  });
+
+  const longSentences = sentences.filter((s) => getWords(s).length >= LONG_SENTENCE_WORD_THRESHOLD);
+
+  return {
+    metrics,
+    detectedAcronyms: Array.from(acronyms).sort(),
+    detectedLongSentences: longSentences,
   };
 };
 

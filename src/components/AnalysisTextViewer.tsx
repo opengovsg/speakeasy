@@ -5,6 +5,7 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { useBaseEditor } from "../hooks/useBaseEditor";
+import { escapeRegExp } from "../utils/textAnalysis";
 
 // TipTap schema (StarterKit + heading levels 1–3) aligns with ALLOWED_HTML_TAGS in lib/allowedHtmlTags.ts
 
@@ -15,11 +16,6 @@ interface HighlightData {
 }
 
 const highlightPluginKey = new PluginKey<DecorationSet>("analysisHighlights");
-
-// Helper to escape regex special characters
-const escapeRegExp = (s: string): string => {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-};
 
 // Create decorations by walking through the document
 const createDecorations = (

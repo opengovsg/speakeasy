@@ -243,11 +243,8 @@ app.post("/generate-improved", async (c) => {
     // Generate improved text using OpenAI
     const { output } = await generateImprovedText(body);
 
-    // Calculate achieved grade level from improved text
-    const plainImprovedText = output.improvedText
-      .replace(/<[^>]*>/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
+    // Calculate achieved grade level from improved text (use shared plain-text extraction)
+    const plainImprovedText = extractPlainText(output.improvedText);
     const achievedGradeLevel = calculateGradeLevel(plainImprovedText);
 
     const response: GenerateImprovedResponse = {

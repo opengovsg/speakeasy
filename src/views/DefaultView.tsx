@@ -5,6 +5,8 @@ import { RichTextEditor } from "../components/RichTextEditor";
 import { TargetAudienceOption } from "../components/TargetAudienceOption";
 import { useAppStore } from "../stores/appStore";
 import { cn } from "../lib/cn";
+import { DEMO_TEXT } from "../constants/demoContent";
+import { TARGET_OPTIONS } from "../constants/targetAudience";
 
 const TRY_SAMPLE_BUTTON_CLASS =
   "text-[13px] font-medium text-[#2c492e] bg-[#2c492e]/12 hover:bg-[#2c492e]/20 px-3 py-1.5 rounded-md border border-[#2c492e]/30 transition-colors cursor-pointer";
@@ -15,41 +17,6 @@ const START_ANALYSIS_BUTTON_DESKTOP = "px-4 py-2";
 const START_ANALYSIS_BUTTON_MOBILE = "w-full min-h-[44px] px-4 py-2.5";
 const START_ANALYSIS_BUTTON_DISABLED = "opacity-50 cursor-not-allowed";
 const START_ANALYSIS_BUTTON_ENABLED = "cursor-pointer";
-
-const DEMO_TEXT = `<h1>Loss of Singapore passport</h1>
-<p>Information on what to do if you have lost your passport while travelling in Japan, and applying for a Document of Identity for urgent return to Singapore.</p>
-
-<p>Singaporean travellers who have lost their passport should visit <a href="https://www.ica.gov.sg" target="_blank" rel="noopener noreferrer">ICA's website</a> to (i) report the loss of their Singapore passport; and (ii) apply for a temporary travel document known as a Document of Identity (DOI) to facilitate their return home.</p>
-
-<p>When reporting the loss of the passport, <strong>please indicate "Japan" as the location of loss</strong> and proceed to make online payment of SGD15 (or JPY1,900) for the DOI. Once the application for the DOI is approved, ICA will send the DOI via PDF format to the Singaporean's designated email.</p>
-
-<p>The DOI must be <strong>printed in colour and presented as a physical copy</strong> to the Japanese immigration authorities for exit from the country.</p>
-
-<p>Please note that the DOI is for one-way travel to Singapore only, and needs to be surrendered to the Immigration Officer upon return. A new passport needs to be applied at ICA for replacement. <strong>The passport which was reported lost would be cancelled with immediate effect</strong> and cannot be used for travel even if it is recovered subsequently. Should you recover your lost passport, you must surrender it to ICA or the Embassy personally within 14 days.</p>
-
-<p>If you are not able to access the MyICA e-Services portal with your SingPass or if you face issues with the application process, please contact the Embassy.</p>`;
-
-const TARGET_OPTIONS = [
-  {
-    value: "professionals" as const,
-    title: "Professionals or Academia",
-    main: "Reserved for technical writing that has a clear audience.",
-    additional: "You're writing for a population that can read at university graduate level.",
-  },
-  {
-    value: "general" as const,
-    title: "General public",
-    main: "Recommended for most public communications.",
-    additional: "This assumes a minimum reading level of a Secondary 1-2 student.",
-  },
-  {
-    value: "widest" as const,
-    title: "Widest reach",
-    main: "Recommended for critical and essential service communications.",
-    additional:
-      "You're aiming for near-universally accessible content. The content will be assessed against Primary 6 reading levels.",
-  },
-] as const;
 
 export const DefaultView = () => {
   const {

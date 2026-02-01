@@ -33,6 +33,12 @@ export interface Replacement {
   reason: string;
 }
 
+/** Payload the store accepts when setting improved version (subset of API response). */
+export type ImprovedVersionPayload = Pick<
+  GenerateImprovedResponse,
+  "improvedText" | "changesMade" | "criticalChanges" | "replacements"
+>;
+
 // OpenAI structured output schema
 export interface AITextImprovementOutput {
   improvedText: string;

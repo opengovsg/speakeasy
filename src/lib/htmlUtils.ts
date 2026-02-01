@@ -1,9 +1,56 @@
 /**
  * Extracts plain text from HTML by stripping all tags and normalizing whitespace.
+ * Use this for: API/Edge (no DOM), validation, and grade-level calculation.
+ * For readability analysis with block-structure preservation, use
+ * textAnalysis.extractPlainTextFromHTML instead.
  */
 export const extractPlainText = (html: string): string => {
   return html
     .replace(/<[^>]*>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+};
+
+/**
+ * Converts plain text (with markdown-like conventions) to HTML.
+ * Supports: paragraphs, bullet lists (* - +), numbered lists, headings (# ## ###).
+ */
+export const convertTextToHTML = (textContent: string): string => {
+  const paragraphs = textContent.split(/\n\n+/);
+
+  return paragraphs
+    .map((para) => {
+      const trimmed = para.trim();
+      if (!trimmed) return "";
+
+      if (trimmed.match(/^[*\-+]\s/)) {
+        const items = trimmed.split(/\n/).filter((line) => line.trim());
+        const listItems = items
+          .map((item) => {
+            const content = item.replace(/^[*\-+]\s+/, "");
+            return `<li>${content}</li>`;
+          })
+          .join("");
+        return `<ul>${listItems}</ul>`;
+      } else if (trimmed.match(/^\d+\.\s/)) {
+        const items = trimmed.split(/\n/).filter((line) => line.trim());
+        const listItems = items
+          .map((item) => {
+            const content = item.replace(/^\d+\.\s+/, "");
+            return `<li>${content}</li>`;
+          })
+          .join("");
+        return `<ol>${listItems}</ol>`;
+      } else if (trimmed.startsWith("#")) {
+        const match = trimmed.match(/^(#{1,3})\s+(.+)$/);
+        if (match) {
+          const level = match[1].length;
+          const content = match[2];
+          return `<h${level}>${content}</h${level}>`;
+        }
+      }
+
+      return `<p>${trimmed.replace(/\n/g, "<br>")}</p>`;
+    })
+    .join("");
 };
