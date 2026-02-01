@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useBoolean } from "usehooks-ts";
-import { AnimatePresence, motion } from "framer-motion";
 import { difference } from "lodash-es";
-import { Plus, Copy, Check, ChevronRight, X } from "lucide-react";
+import { Plus, Copy, Check, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
+import { AnimatedModal } from "../components/AnimatedModal";
 import { AnalysisTextViewer } from "../components/AnalysisTextViewer";
 import { ImprovedVersionViewer } from "../components/ImprovedVersionViewer";
 import { getEducationLevel } from "../utils/textAnalysis";
@@ -43,12 +43,6 @@ export const ImprovedView = () => {
     setFalse: setIsResultsModalOpenFalse,
   } = useBoolean(false);
   const [textTab, setTextTab] = useState<"original" | "improved">("improved");
-
-  const DETAIL_MODAL_TRANSITION = {
-    type: "tween" as const,
-    duration: 0.18,
-    ease: [0.25, 0.1, 0.25, 1] as const,
-  };
 
   const handleConfirmStartNew = () => {
     setIsStartNewModalOpenFalse();
@@ -400,139 +394,103 @@ export const ImprovedView = () => {
       </div>
 
       {/* Reading level & changes modal (mobile): bottom sheet with same content */}
-      <AnimatePresence>
-        {isResultsModalOpen && (
-          <motion.div
-            key="results-modal"
-            className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4 z-50"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={DETAIL_MODAL_TRANSITION}
-            onClick={setIsResultsModalOpenFalse}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="results-modal-title"
+      <AnimatedModal
+        isOpen={isResultsModalOpen}
+        onClose={setIsResultsModalOpenFalse}
+        title="Reading level & changes"
+        titleId="results-modal-title"
+        modalKey="results-modal"
+      >
+        {/* Reading Level */}
+        <section className="mb-6 sm:mb-8" aria-labelledby="results-reading-level">
+          <h3
+            id="results-reading-level"
+            className="text-[#333] text-[15px] sm:text-[16px] font-semibold mb-2 sm:mb-3"
           >
-            <motion.div
-              className="bg-white rounded-t-xl sm:rounded-lg max-w-lg w-full min-h-[60vh] max-h-[90vh] sm:min-h-[50vh] sm:max-h-[85vh] overflow-hidden flex flex-col shadow-[0px_0px_8px_2px_rgba(0,0,0,0.15)]"
-              initial={{ y: "100%" }}
-              animate={{ y: 0 }}
-              exit={{ y: "100%" }}
-              transition={DETAIL_MODAL_TRANSITION}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="sticky top-0 bg-white border-b border-[#e5e5e5] px-3 py-3 sm:px-6 sm:py-4 flex items-center justify-between shrink-0 gap-2">
-                <h2
-                  id="results-modal-title"
-                  className="text-[#333333] text-[16px] sm:text-[20px] font-semibold min-w-0 flex-1"
-                >
-                  Reading level & changes
-                </h2>
-                <button
-                  onClick={setIsResultsModalOpenFalse}
-                  className="text-[#999999] hover:text-[#333333] transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center -m-2 sm:m-0 touch-manipulation"
-                  aria-label="Close"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-              <div className="p-3 sm:p-6 overflow-y-auto flex-1 min-h-0 overscroll-contain pb-[calc(2rem+env(safe-area-inset-bottom))]">
-                {/* Reading Level */}
-                <section className="mb-6 sm:mb-8" aria-labelledby="results-reading-level">
-                  <h3
-                    id="results-reading-level"
-                    className="text-[#333] text-[15px] sm:text-[16px] font-semibold mb-2 sm:mb-3"
+            Reading level
+          </h3>
+          <div className="flex gap-3 sm:gap-4">
+            <div className="flex-1 flex flex-col gap-0.5 min-w-0 p-2.5 sm:p-3 rounded-lg bg-[#f8f8f8]">
+              <span className="text-[12px] sm:text-[14px] text-[#606060] uppercase tracking-wide">
+                Before
+              </span>
+              <span className="text-[14px] font-medium text-[#606060] wrap-break-word flex flex-col gap-0.5">
+                {metrics ? (
+                  <>
+                    <span>{getEducationLevel(metrics.gradeLevel).level}</span>
+                    <span className="text-[12px] sm:text-[13px] text-[#606060]">
+                      Score: {metrics.gradeLevel}
+                    </span>
+                  </>
+                ) : (
+                  "N/A"
+                )}
+              </span>
+            </div>
+            <div className="flex-1 flex flex-col gap-0.5 min-w-0 p-2.5 sm:p-3 rounded-lg bg-[#ebf1eb]">
+              <span className="text-[12px] sm:text-[14px] text-[#606060] uppercase tracking-wide">
+                After
+              </span>
+              <span className="text-[14px] font-semibold text-[#2c492e] wrap-break-word flex flex-col gap-0.5">
+                {improvedMetrics ? (
+                  <>
+                    <span>{getEducationLevel(improvedMetrics.gradeLevel).level}</span>
+                    <span className="text-[12px] sm:text-[13px] text-[#2c492e]">
+                      Score: {improvedMetrics.gradeLevel}
+                    </span>
+                  </>
+                ) : (
+                  "N/A"
+                )}
+              </span>
+            </div>
+          </div>
+        </section>
+        {/* Changes Made */}
+        <section aria-labelledby="results-changes-made" className="pb-12 sm:pb-16">
+          <h3
+            id="results-changes-made"
+            className="text-[#333] text-[15px] sm:text-[16px] font-semibold mb-2 sm:mb-3"
+          >
+            Changes made
+          </h3>
+          {criticalChanges.length === 0 && changesMade.length === 0 ? (
+            <p className="text-[14px] text-[#94a3b8]">No changes detected</p>
+          ) : (
+            <>
+              {metrics && (
+                <p className="text-[14px] text-[#606060] mb-4 wrap-break-word">
+                  Your original text was at a {getEducationLevel(metrics.gradeLevel).level} level.
+                </p>
+              )}
+              <ul className="space-y-3">
+                {criticalChanges.map((change, index) => (
+                  <li
+                    key={`modal-critical-${index}`}
+                    className="flex items-start gap-2 min-w-0"
                   >
-                    Reading level
-                  </h3>
-                  <div className="flex gap-3 sm:gap-4">
-                    <div className="flex-1 flex flex-col gap-0.5 min-w-0 p-2.5 sm:p-3 rounded-lg bg-[#f8f8f8]">
-                      <span className="text-[12px] sm:text-[14px] text-[#606060] uppercase tracking-wide">
-                        Before
-                      </span>
-                      <span className="text-[14px] font-medium text-[#606060] wrap-break-word flex flex-col gap-0.5">
-                        {metrics ? (
-                          <>
-                            <span>{getEducationLevel(metrics.gradeLevel).level}</span>
-                            <span className="text-[12px] sm:text-[13px] text-[#606060]">
-                              Score: {metrics.gradeLevel}
-                            </span>
-                          </>
-                        ) : (
-                          "N/A"
-                        )}
-                      </span>
-                    </div>
-                    <div className="flex-1 flex flex-col gap-0.5 min-w-0 p-2.5 sm:p-3 rounded-lg bg-[#ebf1eb]">
-                      <span className="text-[12px] sm:text-[14px] text-[#606060] uppercase tracking-wide">
-                        After
-                      </span>
-                      <span className="text-[14px] font-semibold text-[#2c492e] wrap-break-word flex flex-col gap-0.5">
-                        {improvedMetrics ? (
-                          <>
-                            <span>{getEducationLevel(improvedMetrics.gradeLevel).level}</span>
-                            <span className="text-[12px] sm:text-[13px] text-[#2c492e]">
-                              Score: {improvedMetrics.gradeLevel}
-                            </span>
-                          </>
-                        ) : (
-                          "N/A"
-                        )}
-                      </span>
-                    </div>
-                  </div>
-                </section>
-                {/* Changes Made */}
-                <section aria-labelledby="results-changes-made" className="pb-12 sm:pb-16">
-                  <h3
-                    id="results-changes-made"
-                    className="text-[#333] text-[15px] sm:text-[16px] font-semibold mb-2 sm:mb-3"
+                    <span className="shrink-0 text-[#2c492e] font-bold mt-0.5">•</span>
+                    <span className="text-[14px] text-[#2c492e] font-medium wrap-break-word min-w-0">
+                      {change}
+                    </span>
+                  </li>
+                ))}
+                {regularChanges.map((change, index) => (
+                  <li
+                    key={`modal-change-${index}`}
+                    className="flex items-start gap-2 min-w-0"
                   >
-                    Changes made
-                  </h3>
-                  {criticalChanges.length === 0 && changesMade.length === 0 ? (
-                    <p className="text-[14px] text-[#94a3b8]">No changes detected</p>
-                  ) : (
-                    <>
-                      {metrics && (
-                        <p className="text-[14px] text-[#606060] mb-4 wrap-break-word">
-                          Your original text was at a {getEducationLevel(metrics.gradeLevel).level}{" "}
-                          level.
-                        </p>
-                      )}
-                      <ul className="space-y-3">
-                        {criticalChanges.map((change, index) => (
-                          <li
-                            key={`modal-critical-${index}`}
-                            className="flex items-start gap-2 min-w-0"
-                          >
-                            <span className="shrink-0 text-[#2c492e] font-bold mt-0.5">•</span>
-                            <span className="text-[14px] text-[#2c492e] font-medium wrap-break-word min-w-0">
-                              {change}
-                            </span>
-                          </li>
-                        ))}
-                        {regularChanges.map((change, index) => (
-                          <li
-                            key={`modal-change-${index}`}
-                            className="flex items-start gap-2 min-w-0"
-                          >
-                            <span className="shrink-0 text-[#606060] mt-0.5">•</span>
-                            <span className="text-[14px] text-[#606060] wrap-break-word min-w-0">
-                              {change}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </>
-                  )}
-                </section>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+                    <span className="shrink-0 text-[#606060] mt-0.5">•</span>
+                    <span className="text-[14px] text-[#606060] wrap-break-word min-w-0">
+                      {change}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      </AnimatedModal>
 
       {/* Start new confirmation modal */}
       {isStartNewModalOpen && (

@@ -1,7 +1,7 @@
 import { useBoolean } from "usehooks-ts";
-import { AnimatePresence, motion } from "framer-motion";
 import { isEmpty, map } from "lodash-es";
-import { ArrowLeft, ChevronRight, HelpCircle, X } from "lucide-react";
+import { ArrowLeft, ChevronRight, HelpCircle } from "lucide-react";
+import { AnimatedModal } from "../components/AnimatedModal";
 import { AnalysisTextViewer } from "../components/AnalysisTextViewer";
 import { LoadingOverlay } from "../components/LoadingOverlay";
 import { MobileBottomStrip } from "../components/MobileBottomStrip";
@@ -11,12 +11,6 @@ import { getEducationLevel, getTargetLevelName } from "../utils/textAnalysis";
 import { plural } from "../utils/plural";
 import { useAppStore } from "../stores/appStore";
 import { cn } from "../lib/cn";
-
-const DETAIL_MODAL_TRANSITION = {
-  type: "tween" as const,
-  duration: 0.18,
-  ease: [0.25, 0.1, 0.25, 1] as const,
-};
 
 export const AnalyzedView = () => {
   const {
@@ -365,134 +359,100 @@ export const AnalyzedView = () => {
       <MethodologyModal isOpen={isMethodologyModalOpen} onClose={setIsMethodologyModalOpenFalse} />
 
       {/* Analysis details modal: one sheet with Long sentences, Complex words, Acronyms — tall and scrollable for phones/curved screens */}
-      <AnimatePresence>
-        {isAnalysisDetailsModalOpen && (
-          <motion.div
-            key="analysis-details-modal"
-            className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4 z-50"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={DETAIL_MODAL_TRANSITION}
-            onClick={setIsAnalysisDetailsModalOpenFalse}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="analysis-details-modal-title"
+      <AnimatedModal
+        isOpen={isAnalysisDetailsModalOpen}
+        onClose={setIsAnalysisDetailsModalOpenFalse}
+        title="Analysis details"
+        titleId="analysis-details-modal-title"
+        modalKey="analysis-details-modal"
+        panelClassName="font-dm-sans"
+        contentClassName="rounded-b-none"
+      >
+        {/* Long sentences */}
+        <section className="mb-6 sm:mb-8" aria-labelledby="section-long-sentences">
+          <h3
+            id="section-long-sentences"
+            className="text-[#333333] text-[15px] sm:text-[16px] font-semibold mb-2"
           >
-            <motion.div
-              className="bg-white rounded-t-xl sm:rounded-lg max-w-lg w-full min-h-[60vh] max-h-[90vh] sm:min-h-[50vh] sm:max-h-[85vh] overflow-hidden font-dm-sans shadow-[0px_0px_8px_2px_rgba(0,0,0,0.15)] flex flex-col"
-              initial={{ y: "100%" }}
-              animate={{ y: 0 }}
-              exit={{ y: "100%" }}
-              transition={DETAIL_MODAL_TRANSITION}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="sticky top-0 bg-white border-b border-[#e5e5e5] px-3 py-3 sm:px-6 sm:py-4 flex items-center justify-between shrink-0 gap-2">
-                <h2
-                  id="analysis-details-modal-title"
-                  className="text-[#333333] text-[16px] sm:text-[20px] font-semibold min-w-0 flex-1"
-                >
-                  Analysis details
-                </h2>
-                <button
-                  onClick={setIsAnalysisDetailsModalOpenFalse}
-                  className="text-[#999999] hover:text-[#333333] transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center -m-2 sm:m-0 touch-manipulation"
-                  aria-label="Close"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-              <div className="p-3 sm:p-6 overflow-y-auto flex-1 min-h-0 overscroll-contain rounded-b-none pb-[calc(2rem+env(safe-area-inset-bottom))]">
-                {/* Long sentences */}
-                <section className="mb-6 sm:mb-8" aria-labelledby="section-long-sentences">
-                  <h3
-                    id="section-long-sentences"
-                    className="text-[#333333] text-[15px] sm:text-[16px] font-semibold mb-2"
-                  >
-                    Long sentences
-                  </h3>
-                  <p className="text-[13px] sm:text-[14px] text-[#606060] mb-3 sm:mb-4">
-                    Sentences with 20+ words are harder to read. Try breaking them into shorter
-                    ones.
-                  </p>
-                  {metrics ? (
-                    <div className="flex items-baseline gap-2 flex-wrap">
-                      <span className="text-[20px] sm:text-[24px] font-bold text-[#4f4d4d]">
-                        {metrics.longSentences}
-                      </span>
-                      <span className="text-[13px] sm:text-[14px] text-[#606060]">
-                        out of {metrics.sentenceCount} sentence{plural(metrics.sentenceCount)}
-                      </span>
-                    </div>
-                  ) : (
-                    <p className="text-[13px] sm:text-[14px] text-[#94a3b8]">No data</p>
-                  )}
-                </section>
+            Long sentences
+          </h3>
+          <p className="text-[13px] sm:text-[14px] text-[#606060] mb-3 sm:mb-4">
+            Sentences with 20+ words are harder to read. Try breaking them into shorter ones.
+          </p>
+          {metrics ? (
+            <div className="flex items-baseline gap-2 flex-wrap">
+              <span className="text-[20px] sm:text-[24px] font-bold text-[#4f4d4d]">
+                {metrics.longSentences}
+              </span>
+              <span className="text-[13px] sm:text-[14px] text-[#606060]">
+                out of {metrics.sentenceCount} sentence{plural(metrics.sentenceCount)}
+              </span>
+            </div>
+          ) : (
+            <p className="text-[13px] sm:text-[14px] text-[#94a3b8]">No data</p>
+          )}
+        </section>
 
-                {/* Complex words */}
-                <section className="mb-6 sm:mb-8" aria-labelledby="section-complex-words">
-                  <h3
-                    id="section-complex-words"
-                    className="text-[#333333] text-[15px] sm:text-[16px] font-semibold mb-2"
-                  >
-                    Complex words
-                  </h3>
-                  <p className="text-[13px] sm:text-[14px] text-[#606060] mb-3 sm:mb-4">
-                    Technical, complex words are difficult to understand. Consider replacing them or
-                    explaining what they mean.
-                  </p>
-                  {!isEmpty(detectedJargon) ? (
-                    <div className="flex flex-wrap gap-1.5 sm:gap-2">
-                      {detectedJargon.map((word, index) => (
-                        <span
-                          key={index}
-                          className="bg-[#ddebde] px-2 py-1.5 rounded text-[13px] sm:text-[14px] text-[#2c492e]"
-                        >
-                          {word}
-                        </span>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-[13px] sm:text-[14px] text-[#94a3b8]">
-                      No complex words detected
-                    </p>
-                  )}
-                </section>
+        {/* Complex words */}
+        <section className="mb-6 sm:mb-8" aria-labelledby="section-complex-words">
+          <h3
+            id="section-complex-words"
+            className="text-[#333333] text-[15px] sm:text-[16px] font-semibold mb-2"
+          >
+            Complex words
+          </h3>
+          <p className="text-[13px] sm:text-[14px] text-[#606060] mb-3 sm:mb-4">
+            Technical, complex words are difficult to understand. Consider replacing them or
+            explaining what they mean.
+          </p>
+          {!isEmpty(detectedJargon) ? (
+            <div className="flex flex-wrap gap-1.5 sm:gap-2">
+              {detectedJargon.map((word, index) => (
+                <span
+                  key={index}
+                  className="bg-[#ddebde] px-2 py-1.5 rounded text-[13px] sm:text-[14px] text-[#2c492e]"
+                >
+                  {word}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="text-[13px] sm:text-[14px] text-[#94a3b8]">
+              No complex words detected
+            </p>
+          )}
+        </section>
 
-                {/* Acronyms — extra bottom padding so last section isn't cut off on curved screens */}
-                <section aria-labelledby="section-acronyms" className="pb-12 sm:pb-16">
-                  <h3
-                    id="section-acronyms"
-                    className="text-[#333333] text-[15px] sm:text-[16px] font-semibold mb-2"
-                  >
-                    Acronyms
-                  </h3>
-                  <p className="text-[13px] sm:text-[14px] text-[#606060] mb-3 sm:mb-4">
-                    Acronyms should be explained the first time they appear to ensure clarity for
-                    all readers.
-                  </p>
-                  {!isEmpty(detectedAcronyms) ? (
-                    <div className="flex flex-wrap gap-1.5 sm:gap-2">
-                      {detectedAcronyms.map((acronym, index) => (
-                        <span
-                          key={index}
-                          className="bg-[#ddebde] px-2 py-1.5 rounded text-[13px] sm:text-[14px] text-[#2c492e]"
-                        >
-                          {acronym}
-                        </span>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-[13px] sm:text-[14px] text-[#94a3b8]">
-                      No acronyms detected
-                    </p>
-                  )}
-                </section>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+        {/* Acronyms — extra bottom padding so last section isn't cut off on curved screens */}
+        <section aria-labelledby="section-acronyms" className="pb-12 sm:pb-16">
+          <h3
+            id="section-acronyms"
+            className="text-[#333333] text-[15px] sm:text-[16px] font-semibold mb-2"
+          >
+            Acronyms
+          </h3>
+          <p className="text-[13px] sm:text-[14px] text-[#606060] mb-3 sm:mb-4">
+            Acronyms should be explained the first time they appear to ensure clarity for all
+            readers.
+          </p>
+          {!isEmpty(detectedAcronyms) ? (
+            <div className="flex flex-wrap gap-1.5 sm:gap-2">
+              {detectedAcronyms.map((acronym, index) => (
+                <span
+                  key={index}
+                  className="bg-[#ddebde] px-2 py-1.5 rounded text-[13px] sm:text-[14px] text-[#2c492e]"
+                >
+                  {acronym}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="text-[13px] sm:text-[14px] text-[#94a3b8]">
+              No acronyms detected
+            </p>
+          )}
+        </section>
+      </AnimatedModal>
     </div>
   );
 };

@@ -1,11 +1,4 @@
-import { AnimatePresence, motion } from "framer-motion";
-import { X } from "lucide-react";
-
-const METHODOLOGY_TRANSITION = {
-  type: "tween" as const,
-  duration: 0.18,
-  ease: [0.25, 0.1, 0.25, 1] as const,
-};
+import { AnimatedModal } from "./AnimatedModal";
 
 interface MethodologyModalProps {
   isOpen: boolean;
@@ -14,45 +7,15 @@ interface MethodologyModalProps {
 
 export const MethodologyModal = ({ isOpen, onClose }: MethodologyModalProps) => {
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div
-          key="methodology-modal"
-          className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4 z-50"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={METHODOLOGY_TRANSITION}
-          onClick={onClose}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="methodology-modal-title"
-        >
-          <motion.div
-            className="bg-white rounded-t-xl sm:rounded-lg max-w-2xl w-full max-h-[90vh] sm:max-h-[80vh] overflow-hidden font-dm-sans flex flex-col shadow-[0px_0px_8px_2px_rgba(0,0,0,0.15)]"
-            initial={{ y: "100%" }}
-            animate={{ y: 0 }}
-            exit={{ y: "100%" }}
-            transition={METHODOLOGY_TRANSITION}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="sticky top-0 bg-white border-b border-[#e5e5e5] px-4 py-3 sm:p-6 flex items-center justify-between gap-2 shrink-0">
-              <h2
-                id="methodology-modal-title"
-                className="text-[#333333] text-[18px] sm:text-[20px] font-semibold min-w-0 flex-1"
-              >
-                Understanding Readability Scores
-              </h2>
-              <button
-                onClick={onClose}
-                className="text-[#999999] hover:text-[#333333] transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center -m-2 sm:m-0 touch-manipulation"
-                aria-label="Close"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-4 sm:p-6 space-y-4 sm:space-y-6 overflow-y-auto flex-1 min-h-0 overscroll-contain rounded-b-none">
+    <AnimatedModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Understanding Readability Scores"
+      titleId="methodology-modal-title"
+      modalKey="methodology-modal"
+      panelClassName="max-w-2xl min-h-0 max-h-[90vh] sm:max-h-[80vh] font-dm-sans"
+      contentClassName="p-4 sm:p-6 space-y-4 sm:space-y-6 rounded-b-none"
+    >
               {/* Flesch Reading Ease */}
               <div>
                 <h3 className="text-[#333333] text-[15px] sm:text-[16px] font-semibold mb-2 sm:mb-3">
@@ -236,10 +199,6 @@ export const MethodologyModal = ({ isOpen, onClose }: MethodologyModalProps) => 
                   </ul>
                 </div>
               </div>
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    </AnimatedModal>
   );
 };
