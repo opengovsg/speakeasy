@@ -1,27 +1,9 @@
-import { createGateway, generateObject } from "ai";
+import { createGateway, streamObject } from "ai";
 import { openai } from "@ai-sdk/openai";
-import { z } from "zod";
 import { env } from "./env";
-import type { GenerateImprovedRequest, AITextImprovementOutput } from "./types";
+import { aiOutputSchema } from "./schemas";
+import type { GenerateImprovedRequest } from "./types";
 import { getTargetLevelDescription } from "./gradeLevel";
-
-// Zod schema for AI response validation
-const replacementSchema = z.object({
-  type: z.enum(["jargon", "acronym"] as const),
-  original: z.string(),
-  replacement: z.string(),
-  reason: z.string().describe("Brief explanation for the replacement"),
-});
-
-const aiOutputSchema = z.object({
-  improvedText: z.string().describe("The improved text with HTML preserved if input was HTML"),
-  changesMade: z.array(z.string()).describe("List of specific changes made"),
-  criticalChanges: z
-    .array(z.string())
-    .describe("Important changes that significantly alter meaning"),
-  replacements: z.array(replacementSchema).describe("Jargon and acronym replacements"),
-  simplificationNote: z.string().describe("Brief note about the simplification approach"),
-});
 
 const buildSystemPrompt = (): string => {
   return `You are an expert writing assistant specializing in improving text readability for government and public communications. Your goal is to make text more accessible while maintaining its meaning, accuracy, and professional tone.
@@ -68,32 +50,20 @@ const gateway = env.gateway.isConfigured
   ? createGateway({ apiKey: env.gateway.apiKey ?? "" })
   : null;
 
-export const generateImprovedText = async (
-  request: GenerateImprovedRequest,
-): Promise<{ output: AITextImprovementOutput }> => {
+/**
+ * Stream the improved-text object so the first bytes are sent within Edge's 25s limit.
+ * The client should read the stream, parse the final JSON, and compute achievedGradeLevel.
+ */
+export const streamImprovedText = (request: GenerateImprovedRequest) => {
   const systemPrompt = buildSystemPrompt();
   const userPrompt = buildUserPrompt(request);
-
   const model = gateway ? gateway("openai/gpt-4o-mini") : openai("gpt-4o-mini");
 
-  const { object, usage } = await generateObject({
+  return streamObject({
     model,
     schema: aiOutputSchema,
     system: systemPrompt,
     prompt: userPrompt,
     temperature: 0.7,
   });
-
-  // Log usage for debugging (server-side only, not exposed to clients)
-  console.log("AI Usage:", usage);
-
-  const output: AITextImprovementOutput = {
-    improvedText: object.improvedText,
-    changesMade: object.changesMade || [],
-    criticalChanges: object.criticalChanges || [],
-    replacements: object.replacements || [],
-    simplificationNote: object.simplificationNote || "",
-  };
-
-  return { output };
 };

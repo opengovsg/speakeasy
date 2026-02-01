@@ -5,12 +5,10 @@ import { rateLimiter, type Store } from "hono-rate-limiter";
 import { RedisStore } from "@hono-rate-limiter/redis";
 import { Redis } from "@upstash/redis";
 import { z } from "zod";
-import { generateImprovedText } from "../src/lib/openai";
-import { calculateGradeLevel } from "../src/lib/gradeLevel";
+import { streamImprovedText } from "../src/lib/openai";
 import { isAllowedOrigin } from "../src/lib/cors";
 import { env } from "../src/lib/env";
 import { extractPlainText } from "../src/lib/htmlUtils";
-import type { GenerateImprovedResponse } from "../src/lib/types";
 
 const MIN_CONTENT_LENGTH = 10;
 const MAX_CONTENT_LENGTH = 50_000; // 50KB max text length to prevent abuse
@@ -240,23 +238,16 @@ app.post("/generate-improved", async (c) => {
 
     const body = parseResult.data;
 
-    // Generate improved text using OpenAI
-    const { output } = await generateImprovedText(body);
-
-    // Calculate achieved grade level from improved text (use shared plain-text extraction)
-    const plainImprovedText = extractPlainText(output.improvedText);
-    const achievedGradeLevel = calculateGradeLevel(plainImprovedText);
-
-    const response: GenerateImprovedResponse = {
-      improvedText: output.improvedText,
-      changesMade: output.changesMade,
-      criticalChanges: output.criticalChanges,
-      replacements: output.replacements,
-      achievedGradeLevel,
-      simplificationNote: output.simplificationNote,
-    };
-
-    return c.json(response);
+    // Stream the AI object so the first bytes are sent within Edge's 25s limit.
+    // Client reads the stream, parses the final JSON, and computes achievedGradeLevel.
+    const streamResult = streamImprovedText(body);
+    const streamResponse = streamResult.toTextStreamResponse({
+      headers: { "Content-Type": "application/json" },
+    });
+    return new Response(streamResponse.body, {
+      status: streamResponse.status,
+      headers: streamResponse.headers,
+    });
   } catch (error) {
     // Log detailed error server-side for debugging (never expose to client)
     console.error("Error generating improved version:", error);
@@ -275,6 +266,7 @@ app.get("/health", (c) => {
   return c.json({ status: "ok", timestamp: new Date().toISOString() });
 });
 
+// Edge runtime: streaming sends first bytes within 25s so we avoid the timeout.
 export const config = {
   runtime: "edge",
 };
