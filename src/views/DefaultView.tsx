@@ -1,8 +1,19 @@
 import { motion } from "framer-motion";
+import { pick } from "lodash-es";
 import { RichTextEditor } from "../components/RichTextEditor";
 import { TargetAudienceOption } from "../components/TargetAudienceOption";
 import { useAppStore } from "../stores/appStore";
 import { cn } from "../lib/cn";
+
+const TRY_SAMPLE_BUTTON_CLASS =
+  "text-[13px] font-medium text-[#2c492e] bg-[#2c492e]/12 hover:bg-[#2c492e]/20 px-3 py-1.5 rounded-md border border-[#2c492e]/30 transition-colors cursor-pointer";
+
+const START_ANALYSIS_BUTTON_STYLE =
+  "text-[14px] font-medium text-white rounded-md transition-colors bg-[#2c492e]";
+const START_ANALYSIS_BUTTON_DESKTOP = "px-4 py-2";
+const START_ANALYSIS_BUTTON_MOBILE = "w-full min-h-[44px] px-4 py-2.5";
+const START_ANALYSIS_BUTTON_DISABLED = "opacity-50 cursor-not-allowed";
+const START_ANALYSIS_BUTTON_ENABLED = "cursor-pointer";
 
 const DEMO_TEXT = `<h1>Loss of Singapore passport</h1>
 <p>Information on what to do if you have lost your passport while travelling in Japan, and applying for a Document of Identity for urgent return to Singapore.</p>
@@ -73,8 +84,9 @@ export const DefaultView = () => {
             onClick={handleStartAnalysis}
             disabled={!hasTextContent}
             className={cn(
-              "px-4 py-2 text-[14px] font-medium text-white rounded-md transition-colors bg-[#2c492e]",
-              hasTextContent ? "cursor-pointer" : "opacity-50 cursor-not-allowed",
+              START_ANALYSIS_BUTTON_DESKTOP,
+              START_ANALYSIS_BUTTON_STYLE,
+              hasTextContent ? START_ANALYSIS_BUTTON_ENABLED : START_ANALYSIS_BUTTON_DISABLED,
             )}
           >
             Start analysis
@@ -117,10 +129,7 @@ export const DefaultView = () => {
                 <TargetAudienceOption
                   key={opt.value}
                   name="targetLevel"
-                  value={opt.value}
-                  title={opt.title}
-                  main={opt.main}
-                  additional={opt.additional}
+                  {...pick(opt, ["value", "title", "main", "additional"])}
                   selected={targetLevel === opt.value}
                   onChange={() => setTargetLevel(opt.value)}
                 />
@@ -132,7 +141,7 @@ export const DefaultView = () => {
           <div className="hidden md:flex justify-center">
             <button
               onClick={() => setText(DEMO_TEXT)}
-              className="text-[13px] font-medium text-[#2c492e] bg-[#2c492e]/12 hover:bg-[#2c492e]/20 px-3 py-1.5 rounded-md border border-[#2c492e]/30 transition-colors cursor-pointer"
+              className={TRY_SAMPLE_BUTTON_CLASS}
               aria-label="Load sample text into the editor"
             >
               Try sample text
@@ -145,7 +154,7 @@ export const DefaultView = () => {
       <div className="mt-4 sm:mt-5 flex justify-center md:hidden shrink-0">
         <motion.button
           onClick={() => setText(DEMO_TEXT)}
-          className="text-[13px] font-medium text-[#2c492e] bg-[#2c492e]/12 hover:bg-[#2c492e]/20 px-3 py-1.5 rounded-md border border-[#2c492e]/30 transition-colors cursor-pointer touch-manipulation"
+          className={cn(TRY_SAMPLE_BUTTON_CLASS, "touch-manipulation")}
           aria-label="Load sample text into the editor"
           initial={{ scale: 1 }}
           animate={{ scale: 1.12 }}
@@ -161,8 +170,9 @@ export const DefaultView = () => {
           onClick={handleStartAnalysis}
           disabled={!hasTextContent}
           className={cn(
-            "w-full min-h-[44px] px-4 py-2.5 text-[14px] font-medium text-white rounded-md transition-colors bg-[#2c492e]",
-            hasTextContent ? "cursor-pointer" : "opacity-50 cursor-not-allowed",
+            START_ANALYSIS_BUTTON_MOBILE,
+            START_ANALYSIS_BUTTON_STYLE,
+            hasTextContent ? START_ANALYSIS_BUTTON_ENABLED : START_ANALYSIS_BUTTON_DISABLED,
           )}
         >
           Start analysis

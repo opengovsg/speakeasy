@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { isEmpty, map } from "lodash-es";
 import { ArrowLeft, ChevronRight, HelpCircle, X } from "lucide-react";
 import { AnalysisTextViewer } from "../components/AnalysisTextViewer";
 import { Footer } from "../components/Footer";
@@ -9,6 +10,8 @@ import { useGenerateImproved } from "../hooks/useGenerateImproved";
 import { getEducationLevel, getTargetLevelName } from "../utils/textAnalysis";
 import { useAppStore } from "../stores/appStore";
 import { cn } from "../lib/cn";
+
+const plural = (n: number) => (n !== 1 ? "s" : "");
 
 const DETAIL_MODAL_TRANSITION = {
   type: "tween" as const,
@@ -42,6 +45,7 @@ export const AnalyzedView = () => {
     tempDiv.innerHTML = text;
     const plainText = tempDiv.textContent || tempDiv.innerText || "";
 
+    const edu = getEducationLevel(metrics.gradeLevel);
     generateMutation.mutate(
       {
         text: plainText,
@@ -53,10 +57,10 @@ export const AnalyzedView = () => {
           jargonCount: detectedJargon.length,
           jargonPercentage: (detectedJargon.length / (metrics.wordCount || 1)) * 100,
           jargonWords: detectedJargon,
-          acronyms: detectedAcronyms.map((acronym) => ({ acronym })),
+          acronyms: map(detectedAcronyms, (acronym) => ({ acronym })),
         },
-        readingLevel: getEducationLevel(metrics.gradeLevel).level,
-        educationLevel: `${getEducationLevel(metrics.gradeLevel).level} (ages ${getEducationLevel(metrics.gradeLevel).ageRange})`,
+        readingLevel: edu.level,
+        educationLevel: `${edu.level} (ages ${edu.ageRange})`,
         targetGradeLevel,
       },
       {
@@ -174,11 +178,9 @@ export const AnalyzedView = () => {
                         Analysis details
                       </span>
                       <span className="text-[12px] sm:text-[13px] text-[#606060] mt-0.5 block">
-                        {metrics.longSentences} long sentence
-                        {metrics.longSentences !== 1 ? "s" : ""} · {detectedJargon.length} complex
-                        word{detectedJargon.length !== 1 ? "s" : ""} · {detectedAcronyms.length}{" "}
-                        acronym
-                        {detectedAcronyms.length !== 1 ? "s" : ""}
+                        {metrics.longSentences} long sentence{plural(metrics.longSentences)} ·{" "}
+                        {detectedJargon.length} complex word{plural(detectedJargon.length)} ·{" "}
+                        {detectedAcronyms.length} acronym{plural(detectedAcronyms.length)}
                       </span>
                     </div>
                     <ChevronRight className="w-4 h-4 text-[#999] shrink-0" aria-hidden />
@@ -254,8 +256,7 @@ export const AnalyzedView = () => {
                       </p>
                       <div className="flex items-center gap-1 text-[10px] font-medium text-[#606060]">
                         <span>
-                          out of {metrics.sentenceCount} sentence
-                          {metrics.sentenceCount !== 1 ? "s" : ""}
+                          out of {metrics.sentenceCount} sentence{plural(metrics.sentenceCount)}
                         </span>
                       </div>
                     </div>
@@ -272,7 +273,7 @@ export const AnalyzedView = () => {
                       or explaining what they mean.
                     </p>
                   </div>
-                  {detectedJargon.length > 0 ? (
+                  {!isEmpty(detectedJargon) ? (
                     <div className="flex flex-wrap gap-1.5 sm:gap-2">
                       {detectedJargon.map((word, index) => (
                         <div
@@ -302,7 +303,7 @@ export const AnalyzedView = () => {
                       all readers.
                     </p>
                   </div>
-                  {detectedAcronyms.length > 0 ? (
+                  {!isEmpty(detectedAcronyms) ? (
                     <div className="flex flex-wrap gap-1.5 sm:gap-2">
                       {detectedAcronyms.map((acronym, index) => (
                         <div
@@ -420,8 +421,7 @@ export const AnalyzedView = () => {
                         {metrics.longSentences}
                       </span>
                       <span className="text-[13px] sm:text-[14px] text-[#606060]">
-                        out of {metrics.sentenceCount} sentence
-                        {metrics.sentenceCount !== 1 ? "s" : ""}
+                        out of {metrics.sentenceCount} sentence{plural(metrics.sentenceCount)}
                       </span>
                     </div>
                   ) : (
@@ -441,7 +441,7 @@ export const AnalyzedView = () => {
                     Technical, complex words are difficult to understand. Consider replacing them or
                     explaining what they mean.
                   </p>
-                  {detectedJargon.length > 0 ? (
+                  {!isEmpty(detectedJargon) ? (
                     <div className="flex flex-wrap gap-1.5 sm:gap-2">
                       {detectedJargon.map((word, index) => (
                         <span
@@ -471,7 +471,7 @@ export const AnalyzedView = () => {
                     Acronyms should be explained the first time they appear to ensure clarity for
                     all readers.
                   </p>
-                  {detectedAcronyms.length > 0 ? (
+                  {!isEmpty(detectedAcronyms) ? (
                     <div className="flex flex-wrap gap-1.5 sm:gap-2">
                       {detectedAcronyms.map((acronym, index) => (
                         <span
