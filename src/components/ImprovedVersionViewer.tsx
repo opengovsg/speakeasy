@@ -5,6 +5,7 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Bold, Italic, List, ListOrdered, Copy, Check, ChevronDown, ChevronUp } from "lucide-react";
+import { escapeRegExp, flatMap, times, compact, map } from "lodash-es";
 import { useBaseEditor } from "../hooks/useBaseEditor";
 import { cn } from "../lib/cn";
 import type { Replacement } from "../lib/types";
@@ -16,18 +17,11 @@ interface ReplacementHighlightData {
 
 const replacementHighlightPluginKey = new PluginKey<DecorationSet>("replacementHighlights");
 
-// Helper to escape regex special characters
-const escapeRegExp = (s: string): string => {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-};
-
 // Create decorations by walking through the document
 const createReplacementDecorations = (
   doc: ProseMirrorNode,
   { replacements }: ReplacementHighlightData,
 ): DecorationSet => {
-  const decorations: Decoration[] = [];
-
   // Collect all text with positions
   let fullText = "";
   const positionMap: Array<{ textIndex: number; docPos: number }> = [];
@@ -35,11 +29,9 @@ const createReplacementDecorations = (
   doc.descendants((node, pos) => {
     if (node.isText && node.text) {
       const startTextIndex = fullText.length;
-
-      // Map each character position
-      for (let i = 0; i < node.text.length; i++) {
-        positionMap.push({ textIndex: startTextIndex + i, docPos: pos + i });
-      }
+      positionMap.push(
+        ...times(node.text.length, (i) => ({ textIndex: startTextIndex + i, docPos: pos + i })),
+      );
       fullText += node.text;
     }
     return true;
@@ -59,45 +51,42 @@ const createReplacementDecorations = (
     end: number;
     replacement: Replacement;
   }
-  const rangesToHighlight: HighlightRange[] = [];
-
-  replacements.forEach((replacement) => {
+  // \b after ")" etc. doesn't match (both ")" and following space are non-word). Use lookahead/lookbehind instead.
+  const rangesToHighlight = flatMap(replacements, (replacement) => {
     const replacementWord = replacement.replacement;
-    if (!replacementWord) return;
-    // \b after ")" etc. doesn't match (both ")" and following space are non-word). Use lookahead/lookbehind instead.
+    if (!replacementWord) return [];
     const escaped = escapeRegExp(replacementWord);
     const regex = new RegExp(`(?<=^|[^\\w])${escaped}(?=[^\\w]|$)`, "gi");
+    const ranges: HighlightRange[] = [];
     let match;
     while ((match = regex.exec(improvedPlain)) !== null) {
-      rangesToHighlight.push({
+      ranges.push({
         start: match.index,
         end: match.index + match[0].length,
         replacement,
       });
     }
+    return ranges;
   });
 
-  // Create decorations for each highlight range
-  rangesToHighlight.forEach((range) => {
-    const fromDocPos = textIndexToDocPos(range.start);
-    const toDocPos = textIndexToDocPos(range.end - 1);
-
-    if (fromDocPos >= 0 && toDocPos >= 0) {
+  // Create decorations for each highlight range (compact filters out invalid positions)
+  const decorationsList = compact(
+    map(rangesToHighlight, (range) => {
+      const fromDocPos = textIndexToDocPos(range.start);
+      const toDocPos = textIndexToDocPos(range.end - 1);
+      if (fromDocPos < 0 || toDocPos < 0) return undefined;
       const tooltipText =
         range.replacement.type === "jargon"
           ? `Replaced "${range.replacement.original}"`
           : range.replacement.reason || `Expanded from "${range.replacement.original}"`;
+      return Decoration.inline(fromDocPos, toDocPos + 1, {
+        class: "replacement-highlight",
+        "data-tooltip": tooltipText,
+      });
+    }),
+  );
 
-      decorations.push(
-        Decoration.inline(fromDocPos, toDocPos + 1, {
-          class: "replacement-highlight",
-          "data-tooltip": tooltipText,
-        }),
-      );
-    }
-  });
-
-  return DecorationSet.create(doc, decorations);
+  return DecorationSet.create(doc, decorationsList);
 };
 
 // Custom extension that adds the replacement highlight decoration plugin
