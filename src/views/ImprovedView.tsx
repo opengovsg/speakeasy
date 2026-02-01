@@ -465,10 +465,7 @@ export const ImprovedView = () => {
               )}
               <ul className="space-y-3">
                 {criticalChanges.map((change, index) => (
-                  <li
-                    key={`modal-critical-${index}`}
-                    className="flex items-start gap-2 min-w-0"
-                  >
+                  <li key={`modal-critical-${index}`} className="flex items-start gap-2 min-w-0">
                     <span className="shrink-0 text-[#2c492e] font-bold mt-0.5">•</span>
                     <span className="text-[14px] text-[#2c492e] font-medium wrap-break-word min-w-0">
                       {change}
@@ -476,10 +473,7 @@ export const ImprovedView = () => {
                   </li>
                 ))}
                 {regularChanges.map((change, index) => (
-                  <li
-                    key={`modal-change-${index}`}
-                    className="flex items-start gap-2 min-w-0"
-                  >
+                  <li key={`modal-change-${index}`} className="flex items-start gap-2 min-w-0">
                     <span className="shrink-0 text-[#606060] mt-0.5">•</span>
                     <span className="text-[14px] text-[#606060] wrap-break-word min-w-0">
                       {change}

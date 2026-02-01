@@ -417,9 +417,7 @@ export const AnalyzedView = () => {
               ))}
             </div>
           ) : (
-            <p className="text-[13px] sm:text-[14px] text-[#94a3b8]">
-              No complex words detected
-            </p>
+            <p className="text-[13px] sm:text-[14px] text-[#94a3b8]">No complex words detected</p>
           )}
         </section>
 
@@ -447,9 +445,7 @@ export const AnalyzedView = () => {
               ))}
             </div>
           ) : (
-            <p className="text-[13px] sm:text-[14px] text-[#94a3b8]">
-              No acronyms detected
-            </p>
+            <p className="text-[13px] sm:text-[14px] text-[#94a3b8]">No acronyms detected</p>
           )}
         </section>
       </AnimatedModal>
