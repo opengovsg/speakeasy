@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { AnalysisTextViewer } from "../components/AnalysisTextViewer";
 import { ImprovedVersionViewer } from "../components/ImprovedVersionViewer";
 import { getEducationLevel } from "../utils/textAnalysis";
+import { plural } from "../utils/plural";
 import { useAppStore } from "../stores/appStore";
 import { cn } from "../lib/cn";
 
@@ -179,7 +180,7 @@ export const ImprovedView = () => {
             {/* Changes made: open modal */}
             <div className="flex items-center justify-between gap-2 px-3 py-2.5 border-t border-[#eee]">
               <span className="text-[13px] text-[#606060]">
-                {changesMade.length} change{changesMade.length !== 1 ? "s" : ""} made
+                {changesMade.length} change{plural(changesMade.length)} made
               </span>
               <ChevronRight className="w-4 h-4 text-[#999] shrink-0" aria-hidden />
             </div>

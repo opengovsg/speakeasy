@@ -8,10 +8,9 @@ import { MobileBottomStrip } from "../components/MobileBottomStrip";
 import { MethodologyModal } from "../components/MethodologyModal";
 import { useGenerateImproved } from "../hooks/useGenerateImproved";
 import { getEducationLevel, getTargetLevelName } from "../utils/textAnalysis";
+import { plural } from "../utils/plural";
 import { useAppStore } from "../stores/appStore";
 import { cn } from "../lib/cn";
-
-const plural = (n: number) => (n !== 1 ? "s" : "");
 
 const DETAIL_MODAL_TRANSITION = {
   type: "tween" as const,
