@@ -34,7 +34,11 @@ export const ImprovedView = () => {
   const [isResultsModalOpen, setIsResultsModalOpen] = useState(false);
   const [textTab, setTextTab] = useState<"original" | "improved">("improved");
 
-  const DETAIL_MODAL_TRANSITION = { type: "tween" as const, duration: 0.18, ease: [0.25, 0.1, 0.25, 1] as const };
+  const DETAIL_MODAL_TRANSITION = {
+    type: "tween" as const,
+    duration: 0.18,
+    ease: [0.25, 0.1, 0.25, 1] as const,
+  };
 
   const handleConfirmStartNew = () => {
     setIsStartNewModalOpen(false);
@@ -138,7 +142,9 @@ export const ImprovedView = () => {
                   {metrics ? (
                     <>
                       <span>{getEducationLevel(metrics.gradeLevel).level}</span>
-                      <span className="text-[12px] text-[#606060]">Score: {metrics.gradeLevel}</span>
+                      <span className="text-[12px] text-[#606060]">
+                        Score: {metrics.gradeLevel}
+                      </span>
                     </>
                   ) : (
                     "N/A"
@@ -151,7 +157,9 @@ export const ImprovedView = () => {
                   {improvedMetrics ? (
                     <>
                       <span>{getEducationLevel(improvedMetrics.gradeLevel).level}</span>
-                      <span className="text-[12px] text-[#2c492e]">Score: {improvedMetrics.gradeLevel}</span>
+                      <span className="text-[12px] text-[#2c492e]">
+                        Score: {improvedMetrics.gradeLevel}
+                      </span>
                     </>
                   ) : (
                     "N/A"
@@ -179,12 +187,16 @@ export const ImprovedView = () => {
             <div className="flex gap-3 sm:gap-4">
               {/* Before */}
               <div className="flex-1 flex flex-col gap-0.5 min-w-0 p-2.5 sm:p-3 rounded-lg bg-[#f8f8f8]">
-                <span className="text-[12px] sm:text-[14px] text-[#606060] uppercase tracking-wide">Before</span>
+                <span className="text-[12px] sm:text-[14px] text-[#606060] uppercase tracking-wide">
+                  Before
+                </span>
                 <span className="text-[14px] font-medium text-[#606060] wrap-break-word flex flex-col gap-0.5">
                   {metrics ? (
                     <>
                       <span>{getEducationLevel(metrics.gradeLevel).level}</span>
-                      <span className="text-[12px] sm:text-[13px] text-[#606060]">Score: {metrics.gradeLevel}</span>
+                      <span className="text-[12px] sm:text-[13px] text-[#606060]">
+                        Score: {metrics.gradeLevel}
+                      </span>
                     </>
                   ) : (
                     "N/A"
@@ -193,12 +205,16 @@ export const ImprovedView = () => {
               </div>
               {/* After */}
               <div className="flex-1 flex flex-col gap-0.5 min-w-0 p-2.5 sm:p-3 rounded-lg bg-[#ebf1eb]">
-                <span className="text-[12px] sm:text-[14px] text-[#606060] uppercase tracking-wide">After</span>
+                <span className="text-[12px] sm:text-[14px] text-[#606060] uppercase tracking-wide">
+                  After
+                </span>
                 <span className="text-[14px] font-semibold text-[#2c492e] wrap-break-word flex flex-col gap-0.5">
                   {improvedMetrics ? (
                     <>
                       <span>{getEducationLevel(improvedMetrics.gradeLevel).level}</span>
-                      <span className="text-[12px] sm:text-[13px] text-[#2c492e]">Score: {improvedMetrics.gradeLevel}</span>
+                      <span className="text-[12px] sm:text-[13px] text-[#2c492e]">
+                        Score: {improvedMetrics.gradeLevel}
+                      </span>
                     </>
                   ) : (
                     "N/A"
@@ -413,17 +429,24 @@ export const ImprovedView = () => {
               <div className="p-3 sm:p-6 overflow-y-auto flex-1 min-h-0 overscroll-contain pb-[calc(2rem+env(safe-area-inset-bottom))]">
                 {/* Reading Level */}
                 <section className="mb-6 sm:mb-8" aria-labelledby="results-reading-level">
-                  <h3 id="results-reading-level" className="text-[#333] text-[15px] sm:text-[16px] font-semibold mb-2 sm:mb-3">
+                  <h3
+                    id="results-reading-level"
+                    className="text-[#333] text-[15px] sm:text-[16px] font-semibold mb-2 sm:mb-3"
+                  >
                     Reading level
                   </h3>
                   <div className="flex gap-3 sm:gap-4">
                     <div className="flex-1 flex flex-col gap-0.5 min-w-0 p-2.5 sm:p-3 rounded-lg bg-[#f8f8f8]">
-                      <span className="text-[12px] sm:text-[14px] text-[#606060] uppercase tracking-wide">Before</span>
+                      <span className="text-[12px] sm:text-[14px] text-[#606060] uppercase tracking-wide">
+                        Before
+                      </span>
                       <span className="text-[14px] font-medium text-[#606060] wrap-break-word flex flex-col gap-0.5">
                         {metrics ? (
                           <>
                             <span>{getEducationLevel(metrics.gradeLevel).level}</span>
-                            <span className="text-[12px] sm:text-[13px] text-[#606060]">Score: {metrics.gradeLevel}</span>
+                            <span className="text-[12px] sm:text-[13px] text-[#606060]">
+                              Score: {metrics.gradeLevel}
+                            </span>
                           </>
                         ) : (
                           "N/A"
@@ -431,12 +454,16 @@ export const ImprovedView = () => {
                       </span>
                     </div>
                     <div className="flex-1 flex flex-col gap-0.5 min-w-0 p-2.5 sm:p-3 rounded-lg bg-[#ebf1eb]">
-                      <span className="text-[12px] sm:text-[14px] text-[#606060] uppercase tracking-wide">After</span>
+                      <span className="text-[12px] sm:text-[14px] text-[#606060] uppercase tracking-wide">
+                        After
+                      </span>
                       <span className="text-[14px] font-semibold text-[#2c492e] wrap-break-word flex flex-col gap-0.5">
                         {improvedMetrics ? (
                           <>
                             <span>{getEducationLevel(improvedMetrics.gradeLevel).level}</span>
-                            <span className="text-[12px] sm:text-[13px] text-[#2c492e]">Score: {improvedMetrics.gradeLevel}</span>
+                            <span className="text-[12px] sm:text-[13px] text-[#2c492e]">
+                              Score: {improvedMetrics.gradeLevel}
+                            </span>
                           </>
                         ) : (
                           "N/A"
@@ -447,7 +474,10 @@ export const ImprovedView = () => {
                 </section>
                 {/* Changes Made */}
                 <section aria-labelledby="results-changes-made" className="pb-12 sm:pb-16">
-                  <h3 id="results-changes-made" className="text-[#333] text-[15px] sm:text-[16px] font-semibold mb-2 sm:mb-3">
+                  <h3
+                    id="results-changes-made"
+                    className="text-[#333] text-[15px] sm:text-[16px] font-semibold mb-2 sm:mb-3"
+                  >
                     Changes made
                   </h3>
                   {criticalChanges.length === 0 && changesMade.length === 0 ? (
@@ -456,20 +486,31 @@ export const ImprovedView = () => {
                     <>
                       {metrics && (
                         <p className="text-[14px] text-[#606060] mb-4 wrap-break-word">
-                          Your original text was at a {getEducationLevel(metrics.gradeLevel).level} level.
+                          Your original text was at a {getEducationLevel(metrics.gradeLevel).level}{" "}
+                          level.
                         </p>
                       )}
                       <ul className="space-y-3">
                         {criticalChanges.map((change, index) => (
-                          <li key={`modal-critical-${index}`} className="flex items-start gap-2 min-w-0">
+                          <li
+                            key={`modal-critical-${index}`}
+                            className="flex items-start gap-2 min-w-0"
+                          >
                             <span className="shrink-0 text-[#2c492e] font-bold mt-0.5">•</span>
-                            <span className="text-[14px] text-[#2c492e] font-medium wrap-break-word min-w-0">{change}</span>
+                            <span className="text-[14px] text-[#2c492e] font-medium wrap-break-word min-w-0">
+                              {change}
+                            </span>
                           </li>
                         ))}
                         {regularChanges.map((change, index) => (
-                          <li key={`modal-change-${index}`} className="flex items-start gap-2 min-w-0">
+                          <li
+                            key={`modal-change-${index}`}
+                            className="flex items-start gap-2 min-w-0"
+                          >
                             <span className="shrink-0 text-[#606060] mt-0.5">•</span>
-                            <span className="text-[14px] text-[#606060] wrap-break-word min-w-0">{change}</span>
+                            <span className="text-[14px] text-[#606060] wrap-break-word min-w-0">
+                              {change}
+                            </span>
                           </li>
                         ))}
                       </ul>
