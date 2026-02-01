@@ -21,17 +21,10 @@ const escapeRegExp = (s: string): string => {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 };
 
-// Helper function to extract plain text from HTML
-const getPlainText = (html: string): string => {
-  const temp = document.createElement("div");
-  temp.innerHTML = html;
-  return temp.textContent || temp.innerText || "";
-};
-
 // Create decorations by walking through the document
 const createReplacementDecorations = (
   doc: ProseMirrorNode,
-  { replacements, originalContent }: ReplacementHighlightData,
+  { replacements }: ReplacementHighlightData,
 ): DecorationSet => {
   const decorations: Decoration[] = [];
 
