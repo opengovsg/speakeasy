@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useBoolean } from "usehooks-ts";
 import { difference } from "lodash-es";
-import { Plus, Copy, Check, ChevronRight } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Plus, Copy, Check, ChevronRight, FileEdit } from "lucide-react";
 import { toast } from "sonner";
 import { AnimatedModal } from "../components/AnimatedModal";
 import { AnalysisTextViewer } from "../components/AnalysisTextViewer";
@@ -44,10 +45,23 @@ export const ImprovedView = () => {
   } = useBoolean(false);
   const [textTab, setTextTab] = useState<"original" | "improved">("improved");
 
+  const startNewCancelRef = useRef<HTMLButtonElement>(null);
+
   const handleConfirmStartNew = () => {
     setIsStartNewModalOpenFalse();
     resetAll();
   };
+
+  // Escape closes the Start new modal; focus cancel when opened
+  useEffect(() => {
+    if (!isStartNewModalOpen) return;
+    startNewCancelRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsStartNewModalOpenFalse();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isStartNewModalOpen, setIsStartNewModalOpenFalse]);
 
   // Copy handler - copies HTML as-is so formatting (h1, h2, strong, etc.) is preserved when pasting
   const handleCopyImproved = async () => {
@@ -486,39 +500,93 @@ export const ImprovedView = () => {
         </section>
       </AnimatedModal>
 
-      {/* Start new confirmation modal */}
-      {isStartNewModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-[4px] bg-[rgba(242,244,241,0.4)]"
-          onClick={setIsStartNewModalOpenFalse}
-        >
-          <div
-            className="bg-white rounded-lg p-6 max-w-[420px] w-full mx-4 border border-[#cbd5e1] shadow-[0px_0px_4px_2px_rgba(0,0,0,0.1)]"
-            onClick={(e) => e.stopPropagation()}
+      {/* Start new confirmation modal — responsive: mobile (full-width card, touch targets) + tablet/desktop */}
+      <AnimatePresence>
+        {isStartNewModalOpen && (
+          <motion.div
+            key="start-new-modal"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 backdrop-blur-[6px] bg-black/20"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+            onClick={setIsStartNewModalOpenFalse}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="start-new-modal-title"
+            aria-describedby="start-new-modal-desc"
           >
-            <h2 className="text-[20px] font-semibold text-[#2c492e] mb-3 font-dm-sans">
-              Your work will not be saved.
-            </h2>
-            <p className="text-[14px] text-[#606060] mb-6 font-dm-sans">
-              Make sure you've saved a copy of the text somewhere.
-            </p>
-            <div className="flex gap-3 justify-end">
-              <button
-                onClick={setIsStartNewModalOpenFalse}
-                className="px-4 py-2 text-[14px] font-medium text-[#2c492e] hover:bg-[#f4f5f4] rounded transition-colors cursor-pointer font-inter"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleConfirmStartNew}
-                className="px-4 py-2 bg-[#2c492e] text-white rounded text-[14px] font-medium hover:bg-[#1f3321] transition-colors cursor-pointer font-inter"
-              >
-                Start new
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+            <motion.div
+              className="bg-white rounded-xl sm:rounded-2xl p-5 sm:p-6 max-w-[400px] sm:max-w-[420px] w-full mx-4 sm:mx-6 border border-[#e2e8f0] shadow-xl max-h-[90vh] overflow-y-auto"
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex gap-2.5 sm:gap-3 mb-5 sm:mb-6">
+                <div className="shrink-0 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#e8f5e9] flex items-center justify-center">
+                  <FileEdit
+                    className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-[#2c492e]"
+                    aria-hidden
+                  />
+                </div>
+                <div className="min-w-0">
+                  <h2
+                    id="start-new-modal-title"
+                    className="text-[17px] sm:text-[18px] font-semibold text-[#1a1a1a] font-dm-sans"
+                  >
+                    Start a new analysis?
+                  </h2>
+                  <p
+                    id="start-new-modal-desc"
+                    className="text-[13px] sm:text-[14px] text-[#606060] mt-1 font-dm-sans leading-snug"
+                  >
+                    Your current analysis and improved text will be cleared. Copy your improved text
+                    first if you’d like to keep it.
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-col gap-5 sm:gap-4">
+                <button
+                  type="button"
+                  onClick={handleCopyImproved}
+                  className="flex items-center justify-center gap-2 w-full sm:w-auto sm:self-start min-h-[48px] sm:min-h-0 py-3 sm:py-2.5 px-3 rounded-lg text-[13px] sm:text-[14px] font-medium text-[#2c492e] hover:text-[#1f3321] hover:bg-[#f4f5f4] transition-colors cursor-pointer font-inter touch-manipulation"
+                >
+                  {copiedImproved ? (
+                    <>
+                      <Check className="w-4 h-4 shrink-0" />
+                      Copied!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-4 h-4 shrink-0" />
+                      Copy improved text first
+                    </>
+                  )}
+                </button>
+                <div className="flex flex-col-reverse sm:flex-row sm:justify-between gap-4 sm:gap-3">
+                  <button
+                    type="button"
+                    ref={startNewCancelRef}
+                    onClick={setIsStartNewModalOpenFalse}
+                    className="min-h-[52px] sm:min-h-[44px] px-4 py-3 sm:py-2.5 text-[14px] font-medium text-[#2c492e] bg-[#f4f5f4] hover:bg-[#e8ebe8] rounded-lg transition-colors cursor-pointer font-inter touch-manipulation"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirmStartNew}
+                    className="min-h-[52px] sm:min-h-[44px] px-4 py-3 sm:py-2.5 bg-[#2c492e] text-white rounded-lg text-[14px] font-medium hover:bg-[#1f3321] transition-colors cursor-pointer font-inter touch-manipulation"
+                  >
+                    Start new
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
