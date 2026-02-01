@@ -5,16 +5,9 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Bold, Italic, List, ListOrdered, Copy, Check, ChevronDown, ChevronUp } from "lucide-react";
-import { diffWords } from "diff";
 import { useBaseEditor } from "../hooks/useBaseEditor";
 import { cn } from "../lib/cn";
-
-interface Replacement {
-  type: "jargon" | "acronym";
-  original: string;
-  replacement: string;
-  reason: string;
-}
+import type { Replacement } from "../lib/types";
 
 interface ReplacementHighlightData {
   replacements: Replacement[];
@@ -66,56 +59,30 @@ const createReplacementDecorations = (
   };
 
   const improvedPlain = fullText;
-  const originalPlain = getPlainText(originalContent);
 
-  // Calculate diffs to find where changes actually happened
-  const changes = diffWords(originalPlain, improvedPlain);
-
-  // Identify ranges in the improved text that should be highlighted
+  // Find every occurrence of each replacement's new text in the improved document and highlight it
   interface HighlightRange {
     start: number;
     end: number;
     replacement: Replacement;
   }
   const rangesToHighlight: HighlightRange[] = [];
-  let currentPlainIndex = 0;
 
-  // Iterate through changes to find added words that match our replacements
-  for (let i = 0; i < changes.length; i++) {
-    const part = changes[i];
-
-    if (part.added) {
-      const partText = part.value;
-
-      replacements.forEach((replacement) => {
-        const replacementWord = replacement.replacement;
-        const regex = new RegExp(`\\b${escapeRegExp(replacementWord)}\\b`, "gi");
-        let match;
-        while ((match = regex.exec(partText)) !== null) {
-          let contextConfirmed = false;
-
-          if (i > 0 && changes[i - 1].removed) {
-            const removedText = changes[i - 1].value.toLowerCase();
-            if (removedText.includes(replacement.original.toLowerCase())) {
-              contextConfirmed = true;
-            }
-          }
-
-          if (contextConfirmed) {
-            rangesToHighlight.push({
-              start: currentPlainIndex + match.index,
-              end: currentPlainIndex + match.index + match[0].length,
-              replacement,
-            });
-          }
-        }
+  replacements.forEach((replacement) => {
+    const replacementWord = replacement.replacement;
+    if (!replacementWord) return;
+    // \b after ")" etc. doesn't match (both ")" and following space are non-word). Use lookahead/lookbehind instead.
+    const escaped = escapeRegExp(replacementWord);
+    const regex = new RegExp(`(?<=^|[^\\w])${escaped}(?=[^\\w]|$)`, "gi");
+    let match;
+    while ((match = regex.exec(improvedPlain)) !== null) {
+      rangesToHighlight.push({
+        start: match.index,
+        end: match.index + match[0].length,
+        replacement,
       });
-
-      currentPlainIndex += part.value.length;
-    } else if (!part.removed) {
-      currentPlainIndex += part.value.length;
     }
-  }
+  });
 
   // Create decorations for each highlight range
   rangesToHighlight.forEach((range) => {
@@ -165,7 +132,7 @@ const ReplacementHighlights = Extension.create({
         },
         props: {
           decorations(state) {
-            return replacementHighlightPluginKey.getState(state);
+            return replacementHighlightPluginKey.getState(state) ?? DecorationSet.empty;
           },
         },
       }),
@@ -204,13 +171,22 @@ export const ImprovedVersionViewer = ({
     },
   });
 
-  // Update decorations when highlight data changes
+  // Update decorations when highlight data or content changes
   useEffect(() => {
-    if (!editor) return;
+    if (!editor || editor.isDestroyed) return;
 
-    const { tr } = editor.state;
-    tr.setMeta(replacementHighlightPluginKey, { replacements, originalContent });
-    editor.view.dispatch(tr);
+    const applyDecorations = () => {
+      if (!editor || editor.isDestroyed) return;
+      const state = editor.state;
+      const tr = state.tr;
+      tr.setMeta(replacementHighlightPluginKey, { replacements, originalContent });
+      editor.view.dispatch(tr);
+    };
+
+    applyDecorations();
+    // Re-apply after content may have synced from useBaseEditor (setContent)
+    const t = setTimeout(applyDecorations, 50);
+    return () => clearTimeout(t);
   }, [replacements, originalContent, editor, content]);
 
   // Handle tooltip events
