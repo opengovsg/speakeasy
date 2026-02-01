@@ -110,6 +110,7 @@ export const ImprovedView = () => {
 
   // Regular changes (excluding critical)
   const regularChanges = difference(changesMade, criticalChanges);
+  const totalChangesCount = criticalChanges.length + regularChanges.length;
   // For non-mobile sidebar: show first 3, then "See more"
   const showSeeMore = regularChanges.length > 3 && !showAllChanges;
   const visibleRegularChanges = showSeeMore ? regularChanges.slice(0, 3) : regularChanges;
@@ -180,7 +181,7 @@ export const ImprovedView = () => {
             {/* Changes made: open modal */}
             <div className="flex items-center justify-between gap-2 px-3 py-2.5 border-t border-[#eee]">
               <span className="text-[13px] text-[#606060]">
-                {changesMade.length} change{plural(changesMade.length)} made
+                {totalChangesCount} change{plural(totalChangesCount)} made
               </span>
               <ChevronRight className="w-4 h-4 text-[#999] shrink-0" aria-hidden />
             </div>
