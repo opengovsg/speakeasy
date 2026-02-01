@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { useBoolean, useEventListener } from "usehooks-ts";
 import { Extension } from "@tiptap/core";
 import { EditorContent } from "@tiptap/react";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
@@ -141,7 +142,7 @@ export const ImprovedVersionViewer = ({
 }: ImprovedVersionViewerProps) => {
   const [tooltipContent, setTooltipContent] = useState<string | null>(null);
   const [tooltipPosition, setTooltipPosition] = useState({ x: 0, y: 0 });
-  const [toolbarCollapsed, setToolbarCollapsed] = useState(true);
+  const { value: toolbarCollapsed, toggle: toggleToolbar } = useBoolean(true);
   const editorContainerRef = useRef<HTMLDivElement>(null);
 
   const editor = useBaseEditor({
@@ -194,18 +195,8 @@ export const ImprovedVersionViewer = ({
     }
   }, []);
 
-  useEffect(() => {
-    const container = editorContainerRef.current;
-    if (!container) return;
-
-    container.addEventListener("mouseover", handleMouseOver);
-    container.addEventListener("mouseout", handleMouseOut);
-
-    return () => {
-      container.removeEventListener("mouseover", handleMouseOver);
-      container.removeEventListener("mouseout", handleMouseOut);
-    };
-  }, [handleMouseOver, handleMouseOut]);
+  useEventListener("mouseover", handleMouseOver, editorContainerRef);
+  useEventListener("mouseout", handleMouseOut, editorContainerRef);
 
   return (
     <div className="border border-[#ddd] rounded-lg bg-white overflow-hidden flex flex-col h-full">
@@ -223,7 +214,7 @@ export const ImprovedVersionViewer = ({
         {/* Mobile only: collapsible toggle — same proportions as RichTextEditor */}
         <button
           type="button"
-          onClick={() => setToolbarCollapsed((c) => !c)}
+          onClick={toggleToolbar}
           className="flex md:hidden items-center justify-between gap-2 w-full min-h-9 px-2 py-2 text-left hover:bg-[#f8f9fa] active:bg-[#f1f1f1] transition-colors cursor-pointer text-[#333] text-sm leading-5 touch-manipulation"
           aria-expanded={!toolbarCollapsed}
           aria-label={

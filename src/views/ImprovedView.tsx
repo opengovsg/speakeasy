@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useBoolean } from "usehooks-ts";
 import { AnimatePresence, motion } from "framer-motion";
 import { difference } from "lodash-es";
 import { Plus, Copy, Check, ChevronRight, X } from "lucide-react";
@@ -28,10 +29,18 @@ export const ImprovedView = () => {
   const detectedJargon = getDetectedJargon();
 
   // Local UI state
-  const [showAllChanges, setShowAllChanges] = useState(false);
+  const { value: showAllChanges, setTrue: setShowAllChangesTrue } = useBoolean(false);
   const [copiedImproved, setCopiedImproved] = useState(false);
-  const [isStartNewModalOpen, setIsStartNewModalOpen] = useState(false);
-  const [isResultsModalOpen, setIsResultsModalOpen] = useState(false);
+  const {
+    value: isStartNewModalOpen,
+    setTrue: setIsStartNewModalOpenTrue,
+    setFalse: setIsStartNewModalOpenFalse,
+  } = useBoolean(false);
+  const {
+    value: isResultsModalOpen,
+    setTrue: setIsResultsModalOpenTrue,
+    setFalse: setIsResultsModalOpenFalse,
+  } = useBoolean(false);
   const [textTab, setTextTab] = useState<"original" | "improved">("improved");
 
   const DETAIL_MODAL_TRANSITION = {
@@ -41,7 +50,7 @@ export const ImprovedView = () => {
   };
 
   const handleConfirmStartNew = () => {
-    setIsStartNewModalOpen(false);
+    setIsStartNewModalOpenFalse();
     resetAll();
   };
 
@@ -116,7 +125,7 @@ export const ImprovedView = () => {
         </div>
         <div className="flex items-center gap-3 shrink-0">
           <button
-            onClick={() => setIsStartNewModalOpen(true)}
+            onClick={setIsStartNewModalOpenTrue}
             className="flex items-center gap-2 px-4 py-2 text-[14px] font-medium text-white bg-[#2c492e] hover:bg-[#1f3321] rounded-md transition-colors cursor-pointer touch-manipulation"
           >
             <Plus className="w-4 h-4" />
@@ -131,7 +140,7 @@ export const ImprovedView = () => {
         <div className="order-1 md:hidden shrink-0">
           <button
             type="button"
-            onClick={() => setIsResultsModalOpen(true)}
+            onClick={setIsResultsModalOpenTrue}
             className="w-full rounded-md border border-[#ddd] bg-[#fdfdfd] text-left hover:bg-[#f8f8f8] active:bg-[#f0f0f0] transition-colors touch-manipulation overflow-hidden"
           >
             {/* Reading level: Before | After (green-after design) */}
@@ -265,7 +274,7 @@ export const ImprovedView = () => {
                     {showSeeMore && (
                       <li>
                         <button
-                          onClick={() => setShowAllChanges(true)}
+                          onClick={setShowAllChangesTrue}
                           className="text-[14px] text-[#2c492e] hover:underline font-medium py-2 -my-1 px-1 rounded touch-manipulation active:bg-[#ebf1eb]"
                         >
                           See more ({moreCount} more changes)
@@ -398,7 +407,7 @@ export const ImprovedView = () => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={DETAIL_MODAL_TRANSITION}
-            onClick={() => setIsResultsModalOpen(false)}
+            onClick={setIsResultsModalOpenFalse}
             role="dialog"
             aria-modal="true"
             aria-labelledby="results-modal-title"
@@ -419,7 +428,7 @@ export const ImprovedView = () => {
                   Reading level & changes
                 </h2>
                 <button
-                  onClick={() => setIsResultsModalOpen(false)}
+                  onClick={setIsResultsModalOpenFalse}
                   className="text-[#999999] hover:text-[#333333] transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center -m-2 sm:m-0 touch-manipulation"
                   aria-label="Close"
                 >
@@ -527,7 +536,7 @@ export const ImprovedView = () => {
       {isStartNewModalOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-[4px] bg-[rgba(242,244,241,0.4)]"
-          onClick={() => setIsStartNewModalOpen(false)}
+          onClick={setIsStartNewModalOpenFalse}
         >
           <div
             className="bg-white rounded-lg p-6 max-w-[420px] w-full mx-4 border border-[#cbd5e1] shadow-[0px_0px_4px_2px_rgba(0,0,0,0.1)]"
@@ -541,7 +550,7 @@ export const ImprovedView = () => {
             </p>
             <div className="flex gap-3 justify-end">
               <button
-                onClick={() => setIsStartNewModalOpen(false)}
+                onClick={setIsStartNewModalOpenFalse}
                 className="px-4 py-2 text-[14px] font-medium text-[#2c492e] hover:bg-[#f4f5f4] rounded transition-colors cursor-pointer font-inter"
               >
                 Cancel

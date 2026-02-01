@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useBoolean } from "usehooks-ts";
 import sanitizeHtml from "sanitize-html";
 import { EditorContent } from "@tiptap/react";
 import { cn } from "../lib/cn";
@@ -45,7 +45,7 @@ export const RichTextEditor = ({
   const hasStructuralContent = /<(ul|ol|li|h[1-6])\b/.test(value);
   const isEmpty = !hasTextContent && !hasStructuralContent && (editor?.isEmpty ?? true);
 
-  const [toolbarCollapsed, setToolbarCollapsed] = useState(true);
+  const { value: toolbarCollapsed, toggle: toggleToolbar } = useBoolean(true);
 
   return (
     <div
@@ -56,7 +56,7 @@ export const RichTextEditor = ({
           {/* Mobile only: collapsible toggle */}
           <button
             type="button"
-            onClick={() => setToolbarCollapsed((c) => !c)}
+            onClick={toggleToolbar}
             className="flex md:hidden items-center justify-between gap-2 w-full min-h-9 px-2 py-2 text-left hover:bg-[#3a3e3a] transition-colors cursor-pointer text-[#f4f4f4] text-sm leading-5"
             aria-expanded={!toolbarCollapsed}
             aria-label={

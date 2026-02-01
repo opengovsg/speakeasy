@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useBoolean } from "usehooks-ts";
 import { AnimatePresence, motion } from "framer-motion";
 import { isEmpty, map } from "lodash-es";
 import { ArrowLeft, ChevronRight, HelpCircle, X } from "lucide-react";
@@ -72,8 +72,16 @@ export const AnalyzedView = () => {
   };
 
   // Local UI state for modals
-  const [isMethodologyModalOpen, setIsMethodologyModalOpen] = useState(false);
-  const [isAnalysisDetailsModalOpen, setIsAnalysisDetailsModalOpen] = useState(false);
+  const {
+    value: isMethodologyModalOpen,
+    setTrue: setIsMethodologyModalOpenTrue,
+    setFalse: setIsMethodologyModalOpenFalse,
+  } = useBoolean(false);
+  const {
+    value: isAnalysisDetailsModalOpen,
+    setTrue: setIsAnalysisDetailsModalOpenTrue,
+    setFalse: setIsAnalysisDetailsModalOpenFalse,
+  } = useBoolean(false);
 
   return (
     <div className="flex-1 w-full mx-auto flex flex-col min-h-0 pt-3 px-3 pb-0 sm:pt-4 sm:px-4 md:p-6 max-w-[1280px]">
@@ -128,7 +136,7 @@ export const AnalyzedView = () => {
                       Reading level
                     </h3>
                     <button
-                      onClick={() => setIsMethodologyModalOpen(true)}
+                      onClick={setIsMethodologyModalOpenTrue}
                       className="text-[#2c492e] hover:text-[#1f3321] cursor-pointer touch-manipulation"
                       aria-label="How we calculate reading level"
                     >
@@ -170,7 +178,7 @@ export const AnalyzedView = () => {
                 <div className="shrink-0 border-t border-[#ddd]">
                   <button
                     type="button"
-                    onClick={() => setIsAnalysisDetailsModalOpen(true)}
+                    onClick={setIsAnalysisDetailsModalOpenTrue}
                     className="w-full flex items-center justify-between gap-3 px-3 py-3 sm:px-4 sm:py-4 text-left hover:bg-black/[0.03] active:bg-black/[0.05] transition-colors cursor-pointer"
                   >
                     <div className="min-w-0 flex-1">
@@ -197,7 +205,7 @@ export const AnalyzedView = () => {
                     Reading level
                   </h3>
                   <button
-                    onClick={() => setIsMethodologyModalOpen(true)}
+                    onClick={setIsMethodologyModalOpenTrue}
                     className="text-[#2c492e] hover:text-[#1f3321] cursor-pointer touch-manipulation"
                     aria-label="How we calculate reading level"
                   >
@@ -359,10 +367,7 @@ export const AnalyzedView = () => {
       <LoadingOverlay isVisible={isGenerating} message="Generating improved version..." />
 
       {/* Methodology Modal - local to this view */}
-      <MethodologyModal
-        isOpen={isMethodologyModalOpen}
-        onClose={() => setIsMethodologyModalOpen(false)}
-      />
+      <MethodologyModal isOpen={isMethodologyModalOpen} onClose={setIsMethodologyModalOpenFalse} />
 
       {/* Analysis details modal: one sheet with Long sentences, Complex words, Acronyms — tall and scrollable for phones/curved screens */}
       <AnimatePresence>
@@ -374,7 +379,7 @@ export const AnalyzedView = () => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={DETAIL_MODAL_TRANSITION}
-            onClick={() => setIsAnalysisDetailsModalOpen(false)}
+            onClick={setIsAnalysisDetailsModalOpenFalse}
             role="dialog"
             aria-modal="true"
             aria-labelledby="analysis-details-modal-title"
@@ -395,7 +400,7 @@ export const AnalyzedView = () => {
                   Analysis details
                 </h2>
                 <button
-                  onClick={() => setIsAnalysisDetailsModalOpen(false)}
+                  onClick={setIsAnalysisDetailsModalOpenFalse}
                   className="text-[#999999] hover:text-[#333333] transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center -m-2 sm:m-0 touch-manipulation"
                   aria-label="Close"
                 >
