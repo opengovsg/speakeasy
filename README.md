@@ -1,6 +1,6 @@
 # SpeakEasy
 
-A text readability analysis tool that helps make government and public communications more accessible. Analyzes text using Flesch-Kincaid readability formulas and provides AI-powered suggestions for improvement.
+A text readability analysis tool that helps make government and public communications more accessible. Paste or type content, run a readability analysis (Flesch-Kincaid), then generate a simplified version with optional target grade level.
 
 ## Features
 
@@ -12,11 +12,52 @@ A text readability analysis tool that helps make government and public communica
 
 ## Tech Stack
 
-- **Frontend**: React 18, Vite, TailwindCSS, TipTap (rich text editor)
-- **Backend**: Vercel Serverless Functions, Hono
-- **AI**: Vercel AI SDK with OpenAI (GPT-4o-mini); supports direct API or Vercel AI Gateway
-- **Rate limiting**: hono-rate-limiter with Upstash Redis (production) or in-memory (dev)
-- **Runtime**: Bun
+SpeakEasy is built with modern TypeScript and leverages the following technologies:
+
+### Core
+
+- 🔷 **TypeScript** - Type-safe development with ES2020 target
+- 🚀 **Bun** - Fast JavaScript runtime and package manager
+- ⚛️ **React 18** - UI framework with Vite and SWC
+- ⚡ **Vite** - Build tool and dev server for the frontend
+- 🔥 **Hono** - Lightweight web framework for the API (Vercel Edge Runtime)
+
+### LLM Integration
+
+- 🤖 **Vercel AI SDK (ai)** - Core AI SDK for LLM streaming and structured outputs
+- 🏛️ **@ai-sdk/openai** - OpenAI provider; supports direct API or Vercel AI Gateway
+
+### Frontend
+
+- 📝 **TipTap** - Rich text editor (StarterKit, placeholder)
+- 🎨 **Tailwind CSS** - Utility-first styling via @tailwindcss/vite
+- 🎬 **Framer Motion** - Animations and transitions
+- 🐻 **Zustand** - Client state (view step, content, analysis)
+- 📊 **TanStack React Query** - Server state and AI request handling
+- 🔔 **Sonner** - Toast notifications
+- 🎯 **Lucide React** - Icon set
+- 🪝 **usehooks-ts** - TypeScript-first React hooks
+
+### API & Infrastructure
+
+- 🚦 **hono-rate-limiter** - Per-IP and global rate limiting
+- 📦 **@hono-rate-limiter/redis** - Redis-backed store via Upstash
+- ☁️ **Vercel** - Serverless API routes and deployment
+
+### Utilities
+
+- ✅ **Zod** - Runtime validation for API requests and env
+- 🧹 **sanitize-html** - HTML sanitization for editor and display
+- 📐 **diff** - Text diffing for improved-version comparison
+- 🔤 **entities** - HTML entity encoding/decoding
+- 📎 **tailwind-merge** - Merge Tailwind classes in components
+
+### Development Tools
+
+- 🔎 **oxlint** - Fast Rust-based linter for JavaScript and TypeScript
+- 🎨 **oxfmt** - Rust-based code formatter
+- 🧪 **Bun Test** - Native test runner built into Bun
+- 📐 **tsgo** - TypeScript type checking (app + API)
 
 ## Getting Started
 
@@ -69,6 +110,7 @@ speakeasy/
 │   └── generate-improved.ts   # AI text improvement endpoint (Hono, Edge Runtime)
 ├── src/
 │   ├── components/            # React UI (editor, analysis viewer, modals, etc.)
+│   ├── constants/             # Demo content, target audience options
 │   ├── hooks/                 # useBaseEditor, useGenerateImproved
 │   ├── lib/                   # Shared code (frontend & API)
 │   │   ├── openai.ts          # AI service (Vercel AI SDK, gateway-aware)
@@ -76,20 +118,23 @@ speakeasy/
 │   │   ├── cors.ts            # Allowed origins
 │   │   ├── gradeLevel.ts      # Readability calculations
 │   │   ├── htmlUtils.ts       # HTML/plain text helpers
-│   │   ├── allowedHtmlTags.ts # Sanitization allowlist
 │   │   ├── apiErrors.ts       # API error handling
+│   │   ├── cn.ts              # className utility (tailwind-merge)
 │   │   └── types.ts           # Shared types
+│   ├── stores/                # Zustand app state (view step, content, etc.)
+│   ├── styles/                # Global CSS
 │   ├── utils/                 # Frontend text analysis
 │   │   ├── textAnalysis.ts    # Readability + jargon/acronym detection
 │   │   ├── jargon.ts
 │   │   ├── acronyms.ts
 │   │   └── allWhitelistedWords.ts
+│   ├── views/                 # DefaultView, AnalyzedView, ImprovedView
 │   ├── App.tsx
 │   └── main.tsx
-├── vite.config.ts            # Vite + env-validation plugin
+├── vite.config.ts             # Vite + env-validation plugin
 ├── tsconfig.json              # TypeScript (API)
 ├── tsconfig.app.json          # TypeScript (frontend)
-├── .env.example               # Env template (OPENAI / AI Gateway / KV)
+├── .env.example               # Env template (OPENAI / KV)
 └── vercel.json                # Rewrites, security headers
 ```
 
