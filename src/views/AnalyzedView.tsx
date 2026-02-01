@@ -3,8 +3,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { isEmpty, map } from "lodash-es";
 import { ArrowLeft, ChevronRight, HelpCircle, X } from "lucide-react";
 import { AnalysisTextViewer } from "../components/AnalysisTextViewer";
-import { Footer } from "../components/Footer";
 import { LoadingOverlay } from "../components/LoadingOverlay";
+import { MobileBottomStrip } from "../components/MobileBottomStrip";
 import { MethodologyModal } from "../components/MethodologyModal";
 import { useGenerateImproved } from "../hooks/useGenerateImproved";
 import { getEducationLevel, getTargetLevelName } from "../utils/textAnalysis";
@@ -336,33 +336,29 @@ export const AnalyzedView = () => {
         </div>
       </div>
 
-      {/* Mobile: fixed bottom strip = CTA bar + footer (always visible together) */}
-      <div className="fixed bottom-0 left-0 right-0 z-20 md:hidden flex flex-col bg-[#f4f5f4] border-t border-[#e5e5e5]">
-        <div className="py-3 sm:py-4 px-3 sm:px-4 flex items-center gap-4">
-          <button
-            onClick={() => setViewStep("default")}
-            disabled={isGenerating}
-            className={cn(
-              "shrink-0 min-h-[44px] flex items-center gap-1.5 px-3 py-2.5 text-[14px] font-medium text-[#2c492e] rounded-md border border-[#2c492e]/40 hover:bg-[#2c492e]/5 transition-colors touch-manipulation",
-              isGenerating ? "opacity-50 cursor-not-allowed" : "cursor-pointer",
-            )}
-          >
-            <ArrowLeft className="w-4 h-4 shrink-0" />
-            Edit text
-          </button>
-          <button
-            onClick={generateImprovedVersion}
-            disabled={isGenerating}
-            className={cn(
-              "flex-1 min-h-[44px] px-4 py-2.5 text-[14px] font-medium text-white rounded-md transition-colors bg-[#2c492e] hover:bg-[#1f3321]",
-              isGenerating ? "opacity-50 cursor-not-allowed" : "cursor-pointer",
-            )}
-          >
-            {isGenerating ? "Generating..." : "Generate improved version"}
-          </button>
-        </div>
-        <Footer />
-      </div>
+      <MobileBottomStrip actionRowClassName="flex items-center gap-4">
+        <button
+          onClick={() => setViewStep("default")}
+          disabled={isGenerating}
+          className={cn(
+            "shrink-0 min-h-[44px] flex items-center gap-1.5 px-3 py-2.5 text-[14px] font-medium text-[#2c492e] rounded-md border border-[#2c492e]/40 hover:bg-[#2c492e]/5 transition-colors touch-manipulation",
+            isGenerating ? "opacity-50 cursor-not-allowed" : "cursor-pointer",
+          )}
+        >
+          <ArrowLeft className="w-4 h-4 shrink-0" />
+          Edit text
+        </button>
+        <button
+          onClick={generateImprovedVersion}
+          disabled={isGenerating}
+          className={cn(
+            "flex-1 min-h-[44px] px-4 py-2.5 text-[14px] font-medium text-white rounded-md transition-colors bg-[#2c492e] hover:bg-[#1f3321]",
+            isGenerating ? "opacity-50 cursor-not-allowed" : "cursor-pointer",
+          )}
+        >
+          {isGenerating ? "Generating..." : "Generate improved version"}
+        </button>
+      </MobileBottomStrip>
 
       <LoadingOverlay isVisible={isGenerating} message="Generating improved version..." />
 
