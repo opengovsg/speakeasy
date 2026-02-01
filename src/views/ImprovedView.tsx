@@ -447,7 +447,7 @@ export const ImprovedView = () => {
           </div>
         </section>
         {/* Changes Made */}
-        <section aria-labelledby="results-changes-made" className="pb-12 sm:pb-16">
+        <section aria-labelledby="results-changes-made" className="mb-6 sm:mb-8">
           <h3
             id="results-changes-made"
             className="text-[#333] text-[15px] sm:text-[16px] font-semibold mb-2 sm:mb-3"

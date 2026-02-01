@@ -421,8 +421,7 @@ export const AnalyzedView = () => {
           )}
         </section>
 
-        {/* Acronyms — extra bottom padding so last section isn't cut off on curved screens */}
-        <section aria-labelledby="section-acronyms" className="pb-12 sm:pb-16">
+        <section aria-labelledby="section-acronyms" className="mb-6 sm:mb-8">
           <h3
             id="section-acronyms"
             className="text-[#333333] text-[15px] sm:text-[16px] font-semibold mb-2"
