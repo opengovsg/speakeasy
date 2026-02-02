@@ -3,7 +3,7 @@
 
 version: 2
 updates:
-  # npm (package.json)
+  # bun (package.json)
   - package-ecosystem: "bun"
     directory: "/"
     schedule:
