@@ -290,6 +290,17 @@ html {
   font-style: italic;
 }
 
+.tiptap a {
+  color: #2563eb;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.tiptap a:hover {
+  color: #1d4ed8;
+}
+
 @media (max-width: 640px) {
   .tiptap {
     font-size: 0.875rem;
