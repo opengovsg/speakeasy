@@ -1,0 +1,45 @@
+# Dependabot configuration
+# https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
+
+version: 2
+updates:
+  # npm (package.json)
+  - package-ecosystem: "bun"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      # React core and types
+      react:
+        patterns:
+          - "react"
+          - "react-dom"
+          - "@types/react"
+          - "@types/react-dom"
+      # TipTap editor packages
+      tiptap:
+        patterns:
+          - "@tiptap/*"
+      # AI SDK and Vercel AI
+      ai:
+        patterns:
+          - "ai"
+          - "@ai-sdk/*"
+      # Vite
+      vite:
+        patterns:
+          - "vite"
+          - "@vitejs/*"
+      # Tailwind
+      tailwind:
+        patterns:
+          - "tailwindcss"
+          - "@tailwindcss/*"
+      # Hono and rate limiting
+      hono:
+        patterns:
+          - "hono"
+          - "hono-rate-limiter"
+          - "@hono-rate-limiter/*"
