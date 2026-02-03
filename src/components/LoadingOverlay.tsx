@@ -87,7 +87,7 @@ export const LoadingOverlay = ({ isVisible, message: _message }: LoadingOverlayP
         </div>
 
         {/* Messages - responsive width, min height for animation */}
-        <div className="relative w-full min-w-0 h-16 sm:h-20 md:h-[80px] overflow-hidden font-dm-sans font-medium text-[13px] sm:text-[14px] md:text-[16px] text-center">
+        <div className="relative w-full min-w-0 h-16 sm:h-20 lg:h-[80px] overflow-hidden font-dm-sans font-medium text-[13px] sm:text-[14px] lg:text-[16px] text-center">
           <p
             key={messageIndex}
             className={cn(

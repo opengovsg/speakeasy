@@ -57,7 +57,7 @@ export const RichTextEditor = ({
           <button
             type="button"
             onClick={toggleToolbar}
-            className="flex md:hidden items-center justify-between gap-2 w-full min-h-9 px-2 py-2 text-left hover:bg-[#3a3e3a] transition-colors cursor-pointer text-[#f4f4f4] text-sm leading-5"
+            className="flex lg:hidden items-center justify-between gap-2 w-full min-h-9 px-2 py-2 text-left hover:bg-[#3a3e3a] transition-colors cursor-pointer text-[#f4f4f4] text-sm leading-5"
             aria-expanded={!toolbarCollapsed}
             aria-label={
               toolbarCollapsed ? "Expand formatting toolbar" : "Collapse formatting toolbar"
@@ -70,11 +70,11 @@ export const RichTextEditor = ({
               <ChevronUp className="w-5 h-5 shrink-0" />
             )}
           </button>
-          {/* Toolbar controls: on mobile collapse when toolbarCollapsed; on md+ always visible */}
+          {/* Toolbar controls: on mobile/tablet collapse when toolbarCollapsed; on desktop (lg+) always visible */}
           <div
             className={cn(
-              "flex items-center gap-2 p-2 pt-0 flex-wrap md:pt-2",
-              toolbarCollapsed && "hidden md:flex",
+              "flex items-center gap-2 p-2 pt-0 flex-wrap lg:pt-2",
+              toolbarCollapsed && "hidden lg:flex",
             )}
           >
             {/* Text style dropdown */}

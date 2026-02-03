@@ -77,17 +77,17 @@ export const AnalyzedView = () => {
   } = useBoolean(false);
 
   return (
-    <div className="flex-1 w-full mx-auto flex flex-col min-h-0 pt-3 px-3 pb-0 sm:pt-4 sm:px-4 md:p-6 max-w-[1280px]">
+    <div className="flex-1 w-full mx-auto flex flex-col min-h-0 pt-3 px-3 pb-0 sm:pt-4 sm:px-4 lg:p-6 max-w-[1280px]">
       {/* Scrollable area: header + content; pb on mobile for fixed CTA + footer */}
-      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col pb-[120px] md:pb-0">
+      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col pb-[120px] lg:pb-0">
         {/* Header: sticky so CTAs stay visible when scrolling */}
-        <div className="sticky top-0 z-10 flex flex-col gap-2 mb-3 sm:gap-4 sm:mb-5 md:flex-row md:items-center md:justify-between md:gap-3 bg-[#f4f5f4] pb-2 md:pb-0 border-b border-[#e5e5e5] md:border-b-0">
+        <div className="sticky top-0 z-10 flex flex-col gap-2 mb-3 sm:gap-4 sm:mb-5 lg:flex-row lg:items-center lg:justify-between lg:gap-3 bg-[#f4f5f4] pb-2 lg:pb-0 border-b border-[#e5e5e5] lg:border-b-0">
           <div className="min-w-0">
-            <h1 className="text-[20px] font-semibold text-[#333] sm:text-[22px] md:text-[28px]">
+            <h1 className="text-[20px] font-semibold text-[#333] sm:text-[22px] lg:text-[28px]">
               Analysis
             </h1>
           </div>
-          <div className="hidden md:flex md:items-center md:gap-2 md:shrink-0">
+          <div className="hidden lg:flex lg:items-center lg:gap-2 lg:shrink-0">
             <button
               onClick={() => setViewStep("default")}
               disabled={isGenerating}
@@ -106,10 +106,10 @@ export const AnalyzedView = () => {
           </div>
         </div>
 
-        {/* Content: on mobile, natural flow (viewer then cards); on md+, grid with scroll regions */}
-        <div className="flex flex-col-reverse md:flex-col md:grid grid-cols-12 gap-3 sm:gap-5 md:flex-1 md:h-[calc(100vh-222px)] md:min-h-0">
+        {/* Content: on mobile/tablet, natural flow (viewer then cards); on desktop (lg+), grid with scroll regions */}
+        <div className="flex flex-col-reverse lg:flex-col lg:grid grid-cols-12 gap-3 sm:gap-5 lg:flex-1 lg:h-[calc(100vh-222px)] lg:min-h-0">
           {/* Left: Analysis Text Viewer */}
-          <div className="col-span-7 flex flex-col h-[clamp(260px,50vh,500px)] md:h-full md:min-h-0">
+          <div className="col-span-7 flex flex-col h-[clamp(260px,50vh,500px)] lg:h-full lg:min-h-0">
             <AnalysisTextViewer
               content={text}
               jargonWords={detectedJargon}
@@ -119,9 +119,9 @@ export const AnalyzedView = () => {
           </div>
 
           {/* Right: Analysis — mobile: one joined card; tablet/desktop: separate cards with gaps */}
-          <div className="col-span-5 flex flex-col gap-3 sm:gap-5 md:overflow-y-auto md:h-full md:min-h-0 shrink-0">
+          <div className="col-span-5 flex flex-col gap-3 sm:gap-5 lg:overflow-y-auto lg:h-full lg:min-h-0 shrink-0">
             {/* Mobile only: Reading level + 3 analysis joined in one card */}
-            <div className="md:hidden rounded-md border border-[#ddd] overflow-hidden bg-[#fdfdfd] shrink-0 flex flex-col">
+            <div className="lg:hidden rounded-md border border-[#ddd] overflow-hidden bg-[#fdfdfd] shrink-0 flex flex-col">
               <div className="p-3 sm:p-4">
                 <div className="mb-2 sm:mb-4">
                   <div className="flex items-center gap-2 mb-0.5 sm:mb-1">
@@ -191,8 +191,8 @@ export const AnalyzedView = () => {
             </div>
 
             {/* Tablet/desktop only: separate cards with gaps (original layout) */}
-            <div className="hidden md:block bg-[#fdfdfd] rounded-md border border-[#ddd] p-3 sm:p-4 md:p-5 shrink-0">
-              <div className="mb-2 sm:mb-4 md:mb-6">
+            <div className="hidden lg:block bg-[#fdfdfd] rounded-md border border-[#ddd] p-3 sm:p-4 lg:p-5 shrink-0">
+              <div className="mb-2 sm:mb-4 lg:mb-6">
                 <div className="flex items-center gap-2 mb-0.5 sm:mb-1">
                   <h3 className="text-[17px] sm:text-[20px] font-semibold text-[#333]">
                     Reading level
@@ -205,13 +205,13 @@ export const AnalyzedView = () => {
                     <HelpCircle className="w-4 h-4 sm:w-5 sm:h-5" />
                   </button>
                 </div>
-                <p className="text-[11px] sm:text-[12px] text-[#606060] md:text-[14px]">
+                <p className="text-[11px] sm:text-[12px] text-[#606060] lg:text-[14px]">
                   Recommended target is Secondary 1-2. You're aiming for{" "}
                   {getTargetLevelName(targetGradeLevel)}.
                 </p>
               </div>
               {!metrics ? (
-                <div className="text-center py-6 md:py-8">
+                <div className="text-center py-6 lg:py-8">
                   <p className="text-[12px] sm:text-[14px] text-[#94a3b8]">
                     Paste in text to see analysis
                   </p>
@@ -240,12 +240,12 @@ export const AnalyzedView = () => {
 
             {metrics && (
               <>
-                <div className="hidden md:block bg-[#fdfdfd] rounded-md border border-[#ddd] p-3 sm:p-4 md:p-5 shrink-0">
+                <div className="hidden lg:block bg-[#fdfdfd] rounded-md border border-[#ddd] p-3 sm:p-4 lg:p-5 shrink-0">
                   <div className="flex flex-col gap-0.5 sm:gap-1 mb-2 sm:mb-3">
                     <h3 className="text-[17px] sm:text-[20px] font-semibold text-[#333] mb-0">
                       Long sentences
                     </h3>
-                    <p className="text-[11px] sm:text-[12px] text-[#606060] md:text-[14px]">
+                    <p className="text-[11px] sm:text-[12px] text-[#606060] lg:text-[14px]">
                       Sentences with 20+ words are harder to read. Try breaking them into shorter
                       ones.
                     </p>
@@ -264,12 +264,12 @@ export const AnalyzedView = () => {
                   </div>
                 </div>
 
-                <div className="hidden md:block bg-[#fdfdfd] rounded-md border border-[#ddd] p-3 sm:p-4 md:p-5 shrink-0">
+                <div className="hidden lg:block bg-[#fdfdfd] rounded-md border border-[#ddd] p-3 sm:p-4 lg:p-5 shrink-0">
                   <div className="flex flex-col gap-0.5 sm:gap-1 mb-2 sm:mb-5">
                     <h3 className="text-[17px] sm:text-[20px] font-semibold text-[#333] mb-0">
                       Complex words
                     </h3>
-                    <p className="text-[11px] sm:text-[12px] text-[#606060] md:text-[14px]">
+                    <p className="text-[11px] sm:text-[12px] text-[#606060] lg:text-[14px]">
                       Technical, complex words are difficult to understand. Consider replacing them
                       or explaining what they mean.
                     </p>
@@ -286,7 +286,7 @@ export const AnalyzedView = () => {
                       ))}
                     </div>
                   ) : (
-                    <div className="text-center py-6 md:py-8">
+                    <div className="text-center py-6 lg:py-8">
                       <p className="text-[12px] sm:text-[14px] text-[#94a3b8]">
                         No complex words detected
                       </p>
@@ -294,12 +294,12 @@ export const AnalyzedView = () => {
                   )}
                 </div>
 
-                <div className="hidden md:block bg-[#fdfdfd] rounded-md border border-[#ddd] p-3 sm:p-4 md:p-5 shrink-0">
+                <div className="hidden lg:block bg-[#fdfdfd] rounded-md border border-[#ddd] p-3 sm:p-4 lg:p-5 shrink-0">
                   <div className="flex flex-col gap-0.5 sm:gap-1 mb-2 sm:mb-5">
                     <h3 className="text-[17px] sm:text-[20px] font-semibold text-[#333] mb-0">
                       Acronyms
                     </h3>
-                    <p className="text-[11px] sm:text-[12px] text-[#606060] md:text-[14px]">
+                    <p className="text-[11px] sm:text-[12px] text-[#606060] lg:text-[14px]">
                       Acronyms should be explained the first time they appear to ensure clarity for
                       all readers.
                     </p>
@@ -316,7 +316,7 @@ export const AnalyzedView = () => {
                       ))}
                     </div>
                   ) : (
-                    <div className="text-center py-6 md:py-8">
+                    <div className="text-center py-6 lg:py-8">
                       <p className="text-[12px] sm:text-[14px] text-[#94a3b8]">
                         No acronyms detected
                       </p>

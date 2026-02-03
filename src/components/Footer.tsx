@@ -1,7 +1,7 @@
 import { cn } from "../lib/cn";
 
 const linkClassName =
-  "text-[12px] md:text-[14px] text-[#606060] hover:text-[#2c492e] transition-colors";
+  "text-[12px] lg:text-[14px] text-[#606060] hover:text-[#2c492e] transition-colors";
 
 type FooterLinkProps = {
   href: string;
@@ -16,7 +16,7 @@ const FooterLink = ({ href, children, className }: FooterLinkProps) => (
 );
 
 export const Footer = () => (
-  <footer className="mt-2 mb-2 md:mb-4 max-w-[1400px] mx-auto flex items-center justify-center gap-4 md:gap-6">
+  <footer className="mt-2 mb-2 lg:mb-4 max-w-[1400px] mx-auto flex items-center justify-center gap-4 lg:gap-6">
     <FooterLink href="https://margin-quirky-30157027.figma.site/privacy-policy">
       Privacy Statement
     </FooterLink>

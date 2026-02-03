@@ -215,7 +215,7 @@ export const ImprovedVersionViewer = ({
         <button
           type="button"
           onClick={toggleToolbar}
-          className="flex md:hidden items-center justify-between gap-2 w-full min-h-9 px-2 py-2 text-left hover:bg-[#f8f9fa] active:bg-[#f1f1f1] transition-colors cursor-pointer text-[#333] text-sm leading-5 touch-manipulation"
+          className="flex lg:hidden items-center justify-between gap-2 w-full min-h-9 px-2 py-2 text-left hover:bg-[#f8f9fa] active:bg-[#f1f1f1] transition-colors cursor-pointer text-[#333] text-sm leading-5 touch-manipulation"
           aria-expanded={!toolbarCollapsed}
           aria-label={
             toolbarCollapsed ? "Expand formatting toolbar" : "Collapse formatting toolbar"
@@ -231,8 +231,8 @@ export const ImprovedVersionViewer = ({
         {/* Toolbar controls — same layout as RichTextEditor: gap-2 p-2, pt-0 when collapsed row visible on mobile */}
         <div
           className={cn(
-            "flex items-center gap-2 p-2 pt-0 flex-wrap md:pt-2",
-            toolbarCollapsed && "hidden md:flex",
+            "flex items-center gap-2 p-2 pt-0 flex-wrap lg:pt-2",
+            toolbarCollapsed && "hidden lg:flex",
           )}
         >
           <button
@@ -282,10 +282,10 @@ export const ImprovedVersionViewer = ({
           </button>
 
           {/* Copy button in toolbar — desktop only; on mobile Copy is shown in ImprovedView next to pills */}
-          <div className="flex-1 hidden md:block" />
+          <div className="flex-1 hidden lg:block" />
           <button
             onClick={onCopy}
-            className="hidden md:flex items-center justify-center gap-1.5 px-3 py-1.5 text-sm font-medium text-[#2c492e] bg-white border border-[#2c492e] rounded hover:bg-[#ebf1eb] transition-colors cursor-pointer"
+            className="hidden lg:flex items-center justify-center gap-1.5 px-3 py-1.5 text-sm font-medium text-[#2c492e] bg-white border border-[#2c492e] rounded hover:bg-[#ebf1eb] transition-colors cursor-pointer"
           >
             {copied ? (
               <>

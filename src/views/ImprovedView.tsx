@@ -125,11 +125,11 @@ export const ImprovedView = () => {
   const moreCount = regularChanges.length - 3;
 
   return (
-    <div className="flex-1 w-full mx-auto flex flex-col min-h-0 pt-3 px-3 pb-0 sm:pt-4 sm:px-4 md:p-6 max-w-[1440px]">
+    <div className="flex-1 w-full mx-auto flex flex-col min-h-0 pt-3 px-3 pb-0 sm:pt-4 sm:px-4 lg:p-6 max-w-[1440px]">
       {/* Header */}
-      <div className="flex flex-col gap-2 mb-3 sm:gap-4 sm:mb-5 md:flex-row md:items-center md:justify-between md:gap-3">
+      <div className="flex flex-col gap-2 mb-3 sm:gap-4 sm:mb-5 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
         <div className="min-w-0">
-          <h1 className="text-[20px] font-semibold text-[#333] sm:text-[22px] md:text-[28px]">
+          <h1 className="text-[20px] font-semibold text-[#333] sm:text-[22px] lg:text-[28px]">
             Analysis
           </h1>
         </div>
@@ -145,9 +145,9 @@ export const ImprovedView = () => {
       </div>
 
       {/* Content: mobile = right on top + tabbed Original/Improved; desktop = 3-column grid */}
-      <div className="flex flex-col md:grid grid-cols-12 gap-3 sm:gap-5 flex-1 md:h-[calc(100vh-222px)] min-h-0">
+      <div className="flex flex-col lg:grid grid-cols-12 gap-3 sm:gap-5 flex-1 lg:h-[calc(100vh-222px)] min-h-0">
         {/* Mobile only: Reading level (before/after) + trigger to open Changes in modal */}
-        <div className="order-1 md:hidden shrink-0">
+        <div className="order-1 lg:hidden shrink-0">
           <button
             type="button"
             onClick={setIsResultsModalOpenTrue}
@@ -197,9 +197,9 @@ export const ImprovedView = () => {
         </div>
 
         {/* Right side: Reading Level + Changes — desktop only (third column) */}
-        <div className="hidden md:flex md:order-3 col-span-4 flex-col gap-3 sm:gap-5 overflow-y-auto md:h-full min-h-0 shrink-0">
+        <div className="hidden lg:flex lg:order-3 col-span-4 flex-col gap-3 sm:gap-5 overflow-y-auto lg:h-full min-h-0 shrink-0">
           {/* Reading Level Comparison */}
-          <div className="bg-[#fdfdfd] rounded-md border border-[#ddd] p-3 sm:p-4 md:p-5 shrink-0">
+          <div className="bg-[#fdfdfd] rounded-md border border-[#ddd] p-3 sm:p-4 lg:p-5 shrink-0">
             <h3 className="text-[17px] sm:text-[20px] font-semibold text-[#333] mb-2 sm:mb-3">
               Reading level
             </h3>
@@ -244,7 +244,7 @@ export const ImprovedView = () => {
           </div>
 
           {/* Changes Made */}
-          <div className="bg-[#fdfdfd] rounded-md border border-[#ddd] p-3 sm:p-4 md:p-5 flex-1 min-h-0 flex flex-col overflow-hidden">
+          <div className="bg-[#fdfdfd] rounded-md border border-[#ddd] p-3 sm:p-4 lg:p-5 flex-1 min-h-0 flex flex-col overflow-hidden">
             <h3 className="text-[17px] sm:text-[20px] font-semibold text-[#333] mb-3 sm:mb-4">
               Changes made
             </h3>
@@ -299,7 +299,7 @@ export const ImprovedView = () => {
         </div>
 
         {/* Left side: Original — desktop only */}
-        <div className="hidden md:flex md:order-1 col-span-4 flex-col h-full min-h-0">
+        <div className="hidden lg:flex lg:order-1 col-span-4 flex-col h-full min-h-0">
           <h2 className="text-[20px] font-semibold text-[#333] mb-4 shrink-0">Original</h2>
           <div className="flex-1 min-h-0">
             <AnalysisTextViewer
@@ -312,7 +312,7 @@ export const ImprovedView = () => {
         </div>
 
         {/* Middle: Improved Version — desktop only */}
-        <div className="hidden md:flex md:order-2 col-span-4 flex-col h-full min-h-0">
+        <div className="hidden lg:flex lg:order-2 col-span-4 flex-col h-full min-h-0">
           <div className="mb-4">
             <h2 className="text-[20px] font-semibold text-[#333]">Improved version</h2>
           </div>
@@ -329,7 +329,7 @@ export const ImprovedView = () => {
         </div>
 
         {/* Mobile only: tabbed Original / Improved version — pill-style tabs + Copy when Improved */}
-        <div className="order-2 md:hidden flex flex-col min-h-[300px] flex-1">
+        <div className="order-2 lg:hidden flex flex-col min-h-[300px] flex-1">
           <div className="flex items-center justify-between gap-3 mb-3 shrink-0 w-full">
             <div
               className="flex p-1 rounded-full bg-[#eee] border border-[#ddd] shrink-0 w-fit"

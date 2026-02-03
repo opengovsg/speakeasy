@@ -32,7 +32,7 @@ const App = () => {
       <StickyBanner />
       <div className="flex-1 flex flex-col min-h-0 w-full">{renderView()}</div>
       {footerInView ? (
-        <div className="hidden md:block">
+        <div className="hidden lg:block">
           <Footer />
         </div>
       ) : (
