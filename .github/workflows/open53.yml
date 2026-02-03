@@ -1,4 +1,4 @@
-name: 🔒 Open53
+name: 🔒 Open47
 
 on:
   pull_request:
@@ -22,8 +22,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Run Open53
-        uses: hfpg2026/open53@v2
+      - name: Run Open47
+        uses: hfpg2026/open47@v2
         continue-on-error: true
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
