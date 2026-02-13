@@ -1,5 +1,7 @@
+import { useSessionStorage } from "usehooks-ts";
 import { Footer } from "./components/Footer";
 import { StickyBanner } from "./components/StickyBanner";
+import { EntryDisclaimerModal } from "./components/EntryDisclaimerModal";
 
 import { DefaultView } from "./views/DefaultView";
 import { AnalyzedView } from "./views/AnalyzedView";
@@ -9,6 +11,7 @@ import { useAppStore } from "./stores/appStore";
 
 const App = () => {
   const viewStep = useAppStore((s) => s.viewStep);
+  const [acknowledged, setAcknowledged] = useSessionStorage("speakeasy-disclaimer-ack", false);
 
   const renderView = () => {
     switch (viewStep) {
@@ -29,6 +32,7 @@ const App = () => {
 
   return (
     <div className="min-h-screen bg-[#f4f5f4] flex flex-col font-dm-sans">
+      <EntryDisclaimerModal isOpen={!acknowledged} onAcknowledge={() => setAcknowledged(true)} />
       <StickyBanner />
       <div className="flex-1 flex flex-col min-h-0 w-full">{renderView()}</div>
       {footerInView ? (
