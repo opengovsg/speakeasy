@@ -82,7 +82,7 @@ export const EntryDisclaimerModal = ({ isOpen, onAcknowledge }: EntryDisclaimerM
                 <button
                   type="button"
                   onClick={onAcknowledge}
-                  className="min-h-[44px] px-5 sm:px-6 py-2.5 bg-[#030213] text-white text-[14px] sm:text-[15px] font-semibold rounded-lg hover:bg-[#0f0e1a] focus:outline-none focus:ring-2 focus:ring-[#030213] focus:ring-offset-2 touch-manipulation font-dm-sans"
+                  className="min-h-[44px] px-5 sm:px-6 py-2.5 bg-[#030213] text-white text-[14px] sm:text-[15px] font-semibold rounded-lg hover:bg-[#0f0e1a] focus:outline-none focus:ring-2 focus:ring-[#030213] focus:ring-offset-2 touch-manipulation font-dm-sans cursor-pointer"
                 >
                   I understand
                 </button>
