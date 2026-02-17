@@ -1,4 +1,4 @@
-import { toast } from "sonner";
+import { sileo } from "sileo";
 
 /**
  * Extended Error interface with optional HTTP status code
@@ -48,34 +48,34 @@ export const handleApiError = (error: ApiError, customMessages?: ErrorMessages):
 
   // Network error (no status code)
   if (!error.status) {
-    toast.error(messages.network);
+    sileo.error({ title: messages.network });
     return;
   }
 
   // Rate limit
   if (error.status === 429) {
-    toast.warning(messages.rateLimit);
+    sileo.warning({ title: messages.rateLimit });
     return;
   }
 
   // Content too large
   if (error.status === 413) {
-    toast.error(messages.tooLarge);
+    sileo.error({ title: messages.tooLarge });
     return;
   }
 
   // Validation error - show server's message
   if (error.status === 400) {
-    toast.error(error.message);
+    sileo.error({ title: error.message });
     return;
   }
 
   // Server error
   if (error.status >= 500) {
-    toast.error(messages.server);
+    sileo.error({ title: messages.server });
     return;
   }
 
   // Other errors - show server's message
-  toast.error(error.message);
+  sileo.error({ title: error.message });
 };

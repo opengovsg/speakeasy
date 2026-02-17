@@ -34,7 +34,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 - 🎬 **Framer Motion** - Animations and transitions
 - 🐻 **Zustand** - Client state (view step, content, analysis)
 - 📊 **TanStack React Query** - Server state and AI request handling
-- 🔔 **Sonner** - Toast notifications
+- 🔔 **Sileo** - Toast notifications
 - 🎯 **Lucide React** - Icon set
 - 🪝 **usehooks-ts** - TypeScript-first React hooks
 

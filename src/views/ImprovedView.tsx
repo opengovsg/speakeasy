@@ -3,7 +3,7 @@ import { useBoolean } from "usehooks-ts";
 import { difference } from "lodash-es";
 import { AnimatePresence, motion } from "framer-motion";
 import { Plus, Copy, Check, ChevronRight, FileEdit } from "lucide-react";
-import { toast } from "sonner";
+import { sileo } from "sileo";
 import { AnimatedModal } from "../components/AnimatedModal";
 import { AnalysisTextViewer } from "../components/AnalysisTextViewer";
 import { ImprovedVersionViewer } from "../components/ImprovedVersionViewer";
@@ -108,11 +108,17 @@ export const ImprovedView = () => {
         setTimeout(() => setCopiedImproved(false), 2000);
       } else {
         console.error("Fallback copy method failed");
-        toast.error("Failed to copy to clipboard. Please try selecting and copying manually.");
+        sileo.error({
+          title: "Failed to copy to clipboard.",
+          description: "Please try selecting and copying manually.",
+        });
       }
     } catch (error) {
       console.error("Failed to copy:", error);
-      toast.error("Failed to copy to clipboard. Please try selecting and copying manually.");
+      sileo.error({
+        title: "Failed to copy to clipboard.",
+        description: "Please try selecting and copying manually.",
+      });
     }
   };
 
