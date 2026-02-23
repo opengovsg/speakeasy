@@ -27,7 +27,7 @@
     "diff": "^8.0.3",
     "entities": "^7.0.1",
     "framer-motion": "^12.34.1",
-    "hono": "^4.11.9",
+    "hono": "^4.12.1",
     "hono-rate-limiter": "^0.5.3",
     "lodash-es": "^4.17.23",
     "lucide-react": "^0.487.0",
