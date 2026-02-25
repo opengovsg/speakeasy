@@ -28,7 +28,6 @@ export const ImprovedView = () => {
   } = useAppStore();
 
   // Local UI state
-  const { value: showAllChanges, setTrue: setShowAllChangesTrue } = useBoolean(false);
   const [copiedImproved, setCopiedImproved] = useState(false);
   const {
     value: isStartNewModalOpen,
@@ -122,10 +121,6 @@ export const ImprovedView = () => {
   // Regular changes (excluding critical)
   const regularChanges = difference(changesMade, criticalChanges);
   const totalChangesCount = criticalChanges.length + regularChanges.length;
-  // For non-mobile sidebar: show first 3, then "See more"
-  const showSeeMore = regularChanges.length > 3 && !showAllChanges;
-  const visibleRegularChanges = showSeeMore ? regularChanges.slice(0, 3) : regularChanges;
-  const moreCount = regularChanges.length - 3;
 
   return (
     <div className="flex-1 w-full mx-auto flex flex-col min-h-0 pt-3 px-3 pb-0 sm:pt-4 sm:px-4 lg:p-6 max-w-[1440px]">
@@ -275,8 +270,8 @@ export const ImprovedView = () => {
                       </li>
                     ))}
 
-                    {/* Regular changes - exclude critical to avoid duplicates (sidebar: show more) */}
-                    {visibleRegularChanges.map((change, index) => (
+                    {/* Regular changes - exclude critical to avoid duplicates */}
+                    {regularChanges.map((change, index) => (
                       <li key={`change-${index}`} className="flex items-start gap-2 min-w-0">
                         <span className="shrink-0 text-[#606060] mt-0.5">•</span>
                         <span className="text-[14px] text-[#606060] wrap-break-word min-w-0">
@@ -284,16 +279,6 @@ export const ImprovedView = () => {
                         </span>
                       </li>
                     ))}
-                    {showSeeMore && (
-                      <li>
-                        <button
-                          onClick={setShowAllChangesTrue}
-                          className="text-[14px] text-[#2c492e] hover:underline font-medium py-2 -my-1 px-1 rounded touch-manipulation active:bg-[#ebf1eb]"
-                        >
-                          See more ({moreCount} more changes)
-                        </button>
-                      </li>
-                    )}
                   </ul>
                 </>
               )}
