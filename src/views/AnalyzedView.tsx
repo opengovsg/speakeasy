@@ -1,6 +1,6 @@
 import { useBoolean } from "usehooks-ts";
 import { isEmpty, map } from "lodash-es";
-import { ArrowLeft, ChevronRight, HelpCircle } from "lucide-react";
+import { ArrowLeft, ChevronRight, CircleHelp } from "lucide-react";
 import { AnimatedModal } from "../components/AnimatedModal";
 import { AnalysisTextViewer } from "../components/AnalysisTextViewer";
 import { LoadingOverlay } from "../components/LoadingOverlay";
@@ -132,7 +132,7 @@ export const AnalyzedView = () => {
                       className="text-[#2c492e] hover:text-[#1f3321] cursor-pointer touch-manipulation"
                       aria-label="How we calculate reading level"
                     >
-                      <HelpCircle className="w-4 h-4 sm:w-5 sm:h-5" />
+                      <CircleHelp className="w-4 h-4 sm:w-5 sm:h-5" />
                     </button>
                   </div>
                   <p className="text-[11px] sm:text-[12px] text-[#606060]">
@@ -200,7 +200,7 @@ export const AnalyzedView = () => {
                     className="text-[#2c492e] hover:text-[#1f3321] cursor-pointer touch-manipulation"
                     aria-label="How we calculate reading level"
                   >
-                    <HelpCircle className="w-4 h-4 sm:w-5 sm:h-5" />
+                    <CircleHelp className="w-4 h-4 sm:w-5 sm:h-5" />
                   </button>
                 </div>
                 <p className="text-[11px] sm:text-[12px] text-[#606060] lg:text-[14px]">

@@ -31,7 +31,7 @@
     "hono": "^4.12.2",
     "hono-rate-limiter": "^0.5.3",
     "lodash-es": "^4.17.23",
-    "lucide-react": "^0.487.0",
+    "lucide-react": "^0.575.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "react-router-dom": "^7.13.1",
