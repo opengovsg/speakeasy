@@ -373,11 +373,11 @@ type DomParser = {
   createElement: (tag: string) => { innerHTML: string; childNodes: NodeListOf<ChildNode> };
 };
 
-export interface RunAnalysisResult {
+type RunAnalysisResult = {
   metrics: ReadabilityMetrics;
   detectedAcronyms: string[];
   detectedLongSentences: string[];
-}
+};
 
 /**
  * Run full text analysis: metrics, acronyms, long sentences.

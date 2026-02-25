@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "../lib/cn";
 import { Footer } from "./Footer";
 
-export type MobileBottomStripProps = {
+type MobileBottomStripProps = {
   /** Content for the action row (e.g. CTA buttons). */
   children: ReactNode;
   /** Optional class for the action row layout (e.g. "flex justify-end" or "flex items-center gap-4"). */

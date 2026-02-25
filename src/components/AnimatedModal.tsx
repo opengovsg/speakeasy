@@ -18,7 +18,7 @@ const MODAL_TRANSITION = {
 const DEFAULT_PANEL_CLASS =
   "bg-white rounded-t-xl lg:rounded-lg w-full max-w-full lg:max-w-lg min-h-[60vh] max-h-[90vh] lg:min-h-[50vh] lg:max-h-[85vh] overflow-hidden flex flex-col shadow-[0px_0px_8px_2px_rgba(0,0,0,0.15)]";
 
-export interface AnimatedModalProps {
+interface AnimatedModalProps {
   isOpen: boolean;
   onClose: () => void;
   title: string;
