@@ -6,7 +6,7 @@ import { useState, useEffect, useRef } from "react";
 import { useBoolean } from "usehooks-ts";
 import { difference } from "lodash-es";
 import { AnimatePresence, motion } from "framer-motion";
-import { Plus, Copy, Check, ChevronRight, FileEdit } from "lucide-react";
+import { Plus, Copy, Check, ChevronRight, FilePen } from "lucide-react";
 import { sileo } from "sileo";
 import { AnimatedModal } from "../components/AnimatedModal";
 import { AnalysisTextViewer } from "../components/AnalysisTextViewer";
@@ -515,10 +515,7 @@ export const ImprovedView = () => {
             >
               <div className="flex gap-2.5 sm:gap-3 mb-5 sm:mb-6">
                 <div className="shrink-0 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#e8f5e9] flex items-center justify-center">
-                  <FileEdit
-                    className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-[#2c492e]"
-                    aria-hidden
-                  />
+                  <FilePen className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-[#2c492e]" aria-hidden />
                 </div>
                 <div className="min-w-0">
                   <h2

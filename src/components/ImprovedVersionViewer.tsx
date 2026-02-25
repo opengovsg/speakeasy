@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback, useRef } from "react";
-import { useBoolean, useEventListener } from "usehooks-ts";
+import { useState, useEffect, useRef } from "react";
+import { useBoolean } from "usehooks-ts";
 import { Extension } from "@tiptap/core";
 import { EditorContent } from "@tiptap/react";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
@@ -173,7 +173,7 @@ export const ImprovedVersionViewer = ({
   }, [replacements, originalContent, editor, content]);
 
   // Handle tooltip events
-  const handleMouseOver = useCallback((e: MouseEvent) => {
+  const handleMouseOver = (e: MouseEvent) => {
     const target = e.target as HTMLElement;
     if (target.classList.contains("replacement-highlight")) {
       const tooltip = target.getAttribute("data-tooltip");
@@ -186,17 +186,27 @@ export const ImprovedVersionViewer = ({
         });
       }
     }
-  }, []);
+  };
 
-  const handleMouseOut = useCallback((e: MouseEvent) => {
+  const handleMouseOut = (e: MouseEvent) => {
     const target = e.target as HTMLElement;
     if (target.classList.contains("replacement-highlight")) {
       setTooltipContent(null);
     }
-  }, []);
+  };
 
-  useEventListener("mouseover", handleMouseOver, editorContainerRef);
-  useEventListener("mouseout", handleMouseOut, editorContainerRef);
+  useEffect(() => {
+    const element = editorContainerRef.current;
+    if (!element) return;
+
+    element.addEventListener("mouseover", handleMouseOver);
+    element.addEventListener("mouseout", handleMouseOut);
+
+    return () => {
+      element.removeEventListener("mouseover", handleMouseOver);
+      element.removeEventListener("mouseout", handleMouseOut);
+    };
+  }, [handleMouseOver, handleMouseOut]);
 
   return (
     <div className="border border-[#ddd] rounded-lg bg-white overflow-hidden flex flex-col h-full">
