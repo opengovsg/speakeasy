@@ -3,7 +3,7 @@ import type { GenerateImprovedRequest, GenerateImprovedResponse } from "../lib/t
 import { handleApiError, type ApiError } from "../lib/apiErrors";
 import { calculateGradeLevel } from "../lib/gradeLevel";
 import { extractPlainText } from "../lib/htmlUtils";
-import { streamedImproveResponseSchema } from "../lib/schemas";
+import { improveResponseSchema } from "../lib/schemas";
 
 const generateImprovedText = async (
   request: GenerateImprovedRequest,
@@ -34,7 +34,7 @@ const generateImprovedText = async (
   }
 
   const result = await response.json();
-  const output = streamedImproveResponseSchema.parse(result);
+  const output = improveResponseSchema.parse(result);
   const achievedGradeLevel = calculateGradeLevel(extractPlainText(output.improvedText));
   return {
     improvedText: output.improvedText,

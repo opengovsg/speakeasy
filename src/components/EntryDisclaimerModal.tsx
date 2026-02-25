@@ -17,10 +17,10 @@ const MODAL_TRANSITION = {
 
 const HFPG_URL = "https://www.hack.gov.sg/about-hfpg/";
 
-export interface EntryDisclaimerModalProps {
+type EntryDisclaimerModalProps = {
   isOpen: boolean;
   onAcknowledge: () => void;
-}
+};
 
 export const EntryDisclaimerModal = ({ isOpen, onAcknowledge }: EntryDisclaimerModalProps) => {
   const handleKeyDown = useCallback(

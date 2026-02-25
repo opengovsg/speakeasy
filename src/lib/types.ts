@@ -38,12 +38,3 @@ export type ImprovedVersionPayload = Pick<
   GenerateImprovedResponse,
   "improvedText" | "changesMade" | "criticalChanges" | "replacements"
 >;
-
-// OpenAI structured output schema
-export interface AITextImprovementOutput {
-  improvedText: string;
-  changesMade: string[];
-  criticalChanges: string[];
-  replacements: Replacement[];
-  simplificationNote: string;
-}
