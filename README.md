@@ -8,7 +8,7 @@ A text readability analysis tool that helps make government and public communica
 - **Jargon Detection**: Identifies complex words and technical terms
 - **Acronym Detection**: Finds acronyms that may need explanation
 - **Long Sentence Detection**: Highlights sentences with 20+ words
-- **AI-Powered Improvement**: Generates simplified versions of text using OpenAI
+- **AI-Powered Improvement**: Generates simplified versions of text using Pair Foundry (https://engine.pair.gov.sg/)
 
 ## Tech Stack
 
@@ -24,8 +24,8 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 
 ### LLM Integration
 
-- 🤖 **Vercel AI SDK (ai)** - Core AI SDK for LLM streaming and structured outputs
-- 🏛️ **@ai-sdk/openai** - OpenAI provider; supports direct API or Vercel AI Gateway
+- 🤖 **Vercel AI SDK (ai)** - Core AI SDK for LLM structured outputs (`generateObject`)
+- 🏛️ **@ai-sdk/openai-compatible** - Pair Foundry provider (https://engine.pair.gov.sg/)
 
 ### Frontend
 
@@ -64,7 +64,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 ### Prerequisites
 
 - [Bun](https://bun.sh/) installed
-- OpenAI API key **or** Vercel AI Gateway API key (for AI improvement)
+- Pair Foundry API key (for AI improvement) — [engine.pair.gov.sg](https://engine.pair.gov.sg/)
 
 ### Setup
 
@@ -80,9 +80,8 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
    cp .env.example .env
    ```
 
-   Configure at least one of:
-   - **`OPENAI_API_KEY`** — OpenAI API key ([platform.openai.com](https://platform.openai.com/api-keys))
-   - **`AI_GATEWAY_API_KEY`** — Vercel AI Gateway key (when using the gateway)
+   Configure:
+   - **`PAIR_FOUNDRY_API_KEY`** — Pair Foundry API key ([engine.pair.gov.sg](https://engine.pair.gov.sg/))
 
    For production or to test rate limiting locally, add **`KV_REST_API_URL`** and **`KV_REST_API_TOKEN`** (Upstash Redis). Optional for local dev (in-memory store is used when unset).
 
@@ -113,8 +112,8 @@ speakeasy/
 │   ├── constants/             # Demo content, target audience options
 │   ├── hooks/                 # useBaseEditor, useGenerateImproved
 │   ├── lib/                   # Shared code (frontend & API)
-│   │   ├── openai.ts          # AI service (Vercel AI SDK, gateway-aware)
-│   │   ├── env.ts             # Env validation (OpenAI / AI Gateway / Upstash)
+│   │   ├── openai.ts          # AI service (Pair Foundry via @ai-sdk/openai-compatible)
+│   │   ├── env.ts             # Env validation (Pair Foundry / Upstash)
 │   │   ├── cors.ts            # Allowed origins
 │   │   ├── gradeLevel.ts      # Readability calculations
 │   │   ├── htmlUtils.ts       # HTML/plain text helpers
@@ -134,7 +133,7 @@ speakeasy/
 ├── vite.config.ts             # Vite + env-validation plugin
 ├── tsconfig.json              # TypeScript (API)
 ├── tsconfig.app.json          # TypeScript (frontend)
-├── .env.example               # Env template (OPENAI / KV)
+├── .env.example               # Env template (Pair Foundry / KV)
 └── vercel.json                # Rewrites, security headers
 ```
 
@@ -206,8 +205,7 @@ The project is configured for deployment on Vercel:
 
 1. Connect your repository to Vercel
 2. Add environment variables in the Vercel Dashboard:
-   - **Option A (direct OpenAI):** `OPENAI_API_KEY` — your OpenAI API key
-   - **Option B (Vercel AI Gateway):** `AI_GATEWAY_API_KEY` — create a key at [Vercel AI Gateway](https://vercel.com/d?to=/~/ai-gateway/api-keys)
+   - **`PAIR_FOUNDRY_API_KEY`** — Pair Foundry API key ([engine.pair.gov.sg](https://engine.pair.gov.sg/))
    - **Required for production:** `KV_REST_API_URL` and `KV_REST_API_TOKEN` (Upstash Redis for rate limiting)
 3. Deploy
 
