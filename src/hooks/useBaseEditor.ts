@@ -1,7 +1,8 @@
-import { useEffect } from "react";
+import type { Extensions } from "@tiptap/core";
+
 import { useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import type { Extensions } from "@tiptap/core";
+import { useEffect } from "react";
 
 interface UseBaseEditorOptions {
   content: string;

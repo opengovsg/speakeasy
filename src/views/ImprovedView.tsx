@@ -1,20 +1,19 @@
 import "@opengovsg/confetti/confetti.css";
-
 import { PopoverConfetti } from "@opengovsg/confetti";
-
-import { useState, useEffect, useRef } from "react";
-import { useBoolean } from "usehooks-ts";
-import { difference } from "lodash-es";
 import { AnimatePresence, motion } from "framer-motion";
+import { difference } from "lodash-es";
 import { Plus, Copy, Check, ChevronRight, FilePen } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
 import { sileo } from "sileo";
-import { AnimatedModal } from "../components/AnimatedModal";
+import { useBoolean } from "usehooks-ts";
+
 import { AnalysisTextViewer } from "../components/AnalysisTextViewer";
+import { AnimatedModal } from "../components/AnimatedModal";
 import { ImprovedVersionViewer } from "../components/ImprovedVersionViewer";
-import { getEducationLevel } from "../utils/textAnalysis";
-import { plural } from "../utils/plural";
-import { useAppStore } from "../stores/appStore";
 import { cn } from "../lib/cn";
+import { useAppStore } from "../stores/appStore";
+import { plural } from "../utils/plural";
+import { getEducationLevel } from "../utils/textAnalysis";
 
 // Base = regular style; critical overrides merged via cn/twMerge
 const bulletBase = "shrink-0 text-[14px] leading-normal text-[#606060]";
@@ -135,39 +134,39 @@ export const ImprovedView = () => {
   ];
 
   return (
-    <div className="flex-1 w-full mx-auto flex flex-col min-h-0 pt-3 px-3 pb-0 sm:pt-4 sm:px-4 lg:p-6 max-w-[1440px]">
+    <div className="mx-auto flex min-h-0 w-full max-w-[1440px] flex-1 flex-col px-3 pt-3 pb-0 sm:px-4 sm:pt-4 lg:p-6">
       {/* Header */}
-      <div className="flex flex-col gap-2 mb-3 sm:gap-4 sm:mb-5 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
+      <div className="mb-3 flex flex-col gap-2 sm:mb-5 sm:gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
         <div className="min-w-0">
           <h1 className="text-[20px] font-semibold text-[#333] sm:text-[22px] lg:text-[28px]">
             Analysis
           </h1>
         </div>
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex shrink-0 items-center gap-3">
           <button
             onClick={setIsStartNewModalOpenTrue}
-            className="flex items-center gap-2 px-4 py-2 text-[14px] font-medium text-white bg-[#2c492e] hover:bg-[#1f3321] rounded-md transition-colors cursor-pointer touch-manipulation"
+            className="flex cursor-pointer touch-manipulation items-center gap-2 rounded-md bg-[#2c492e] px-4 py-2 text-[14px] font-medium text-white transition-colors hover:bg-[#1f3321]"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="h-4 w-4" />
             <span>Start new</span>
           </button>
         </div>
       </div>
 
       {/* Content: mobile = right on top + tabbed Original/Improved; desktop = 3-column grid */}
-      <div className="flex flex-col lg:grid grid-cols-12 gap-3 sm:gap-5 flex-1 lg:h-[calc(100vh-222px)] min-h-0">
+      <div className="flex min-h-0 flex-1 grid-cols-12 flex-col gap-3 sm:gap-5 lg:grid lg:h-[calc(100vh-222px)]">
         {/* Mobile only: Reading level (before/after) + trigger to open Changes in modal */}
-        <div className="order-1 lg:hidden shrink-0">
+        <div className="order-1 shrink-0 lg:hidden">
           <button
             type="button"
             onClick={setIsResultsModalOpenTrue}
-            className="w-full rounded-md border border-[#ddd] bg-[#fdfdfd] text-left hover:bg-[#f8f8f8] active:bg-[#f0f0f0] transition-colors touch-manipulation overflow-hidden"
+            className="w-full touch-manipulation overflow-hidden rounded-md border border-[#ddd] bg-[#fdfdfd] text-left transition-colors hover:bg-[#f8f8f8] active:bg-[#f0f0f0]"
           >
             {/* Reading level: Before | After (green-after design) */}
             <div className="flex gap-2 p-3">
-              <div className="flex-1 flex flex-col gap-0.5 min-w-0 p-2 rounded-lg bg-[#f8f8f8]">
-                <span className="text-[11px] text-[#606060] uppercase tracking-wide">Before</span>
-                <span className="text-[13px] font-medium text-[#606060] wrap-break-word leading-tight flex flex-col gap-0.5">
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#f8f8f8] p-2">
+                <span className="text-[11px] tracking-wide text-[#606060] uppercase">Before</span>
+                <span className="flex flex-col gap-0.5 text-[13px] leading-tight font-medium wrap-break-word text-[#606060]">
                   {metrics ? (
                     <>
                       <span>{getEducationLevel(metrics.gradeLevel).level}</span>
@@ -180,9 +179,9 @@ export const ImprovedView = () => {
                   )}
                 </span>
               </div>
-              <div className="flex-1 flex flex-col gap-0.5 min-w-0 p-2 rounded-lg bg-[#ebf1eb]">
-                <span className="text-[11px] text-[#606060] uppercase tracking-wide">After</span>
-                <span className="text-[13px] font-semibold text-[#2c492e] wrap-break-word leading-tight flex flex-col gap-0.5">
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#ebf1eb] p-2">
+                <span className="text-[11px] tracking-wide text-[#606060] uppercase">After</span>
+                <span className="flex flex-col gap-0.5 text-[13px] leading-tight font-semibold wrap-break-word text-[#2c492e]">
                   {improvedMetrics ? (
                     <>
                       <span>{getEducationLevel(improvedMetrics.gradeLevel).level}</span>
@@ -197,33 +196,33 @@ export const ImprovedView = () => {
               </div>
             </div>
             {/* Changes made: open modal */}
-            <div className="flex items-center justify-between gap-2 px-3 py-2.5 border-t border-[#eee]">
+            <div className="flex items-center justify-between gap-2 border-t border-[#eee] px-3 py-2.5">
               <span className="text-[13px] text-[#606060]">
                 {totalChangesCount} change{plural(totalChangesCount)} made
               </span>
-              <ChevronRight className="w-4 h-4 text-[#999] shrink-0" aria-hidden />
+              <ChevronRight className="h-4 w-4 shrink-0 text-[#999]" aria-hidden />
             </div>
           </button>
         </div>
 
         {/* Right side: Reading Level + Changes — desktop only (third column) */}
-        <div className="hidden lg:flex lg:order-3 col-span-4 flex-col gap-3 sm:gap-5 overflow-y-auto lg:h-full min-h-0 shrink-0">
+        <div className="col-span-4 hidden min-h-0 shrink-0 flex-col gap-3 overflow-y-auto sm:gap-5 lg:order-3 lg:flex lg:h-full">
           {/* Reading Level Comparison */}
-          <div className="bg-[#fdfdfd] rounded-md border border-[#ddd] p-3 sm:p-4 lg:p-5 shrink-0">
-            <h3 className="text-[17px] sm:text-[20px] font-semibold text-[#333] mb-2 sm:mb-3">
+          <div className="shrink-0 rounded-md border border-[#ddd] bg-[#fdfdfd] p-3 sm:p-4 lg:p-5">
+            <h3 className="mb-2 text-[17px] font-semibold text-[#333] sm:mb-3 sm:text-[20px]">
               Reading level
             </h3>
             <div className="flex gap-3 sm:gap-4">
               {/* Before */}
-              <div className="flex-1 flex flex-col gap-0.5 min-w-0 p-2.5 sm:p-3 rounded-lg bg-[#f8f8f8]">
-                <span className="text-[12px] sm:text-[14px] text-[#606060] uppercase tracking-wide">
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#f8f8f8] p-2.5 sm:p-3">
+                <span className="text-[12px] tracking-wide text-[#606060] uppercase sm:text-[14px]">
                   Before
                 </span>
-                <span className="text-[14px] font-medium text-[#606060] wrap-break-word flex flex-col gap-0.5">
+                <span className="flex flex-col gap-0.5 text-[14px] font-medium wrap-break-word text-[#606060]">
                   {metrics ? (
                     <>
                       <span>{getEducationLevel(metrics.gradeLevel).level}</span>
-                      <span className="text-[12px] sm:text-[13px] text-[#606060]">
+                      <span className="text-[12px] text-[#606060] sm:text-[13px]">
                         Score: {metrics.gradeLevel}
                       </span>
                     </>
@@ -233,15 +232,15 @@ export const ImprovedView = () => {
                 </span>
               </div>
               {/* After */}
-              <div className="flex-1 flex flex-col gap-0.5 min-w-0 p-2.5 sm:p-3 rounded-lg bg-[#ebf1eb]">
-                <span className="text-[12px] sm:text-[14px] text-[#606060] uppercase tracking-wide">
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#ebf1eb] p-2.5 sm:p-3">
+                <span className="text-[12px] tracking-wide text-[#606060] uppercase sm:text-[14px]">
                   After
                 </span>
-                <span className="text-[14px] font-semibold text-[#2c492e] wrap-break-word flex flex-col gap-0.5">
+                <span className="flex flex-col gap-0.5 text-[14px] font-semibold wrap-break-word text-[#2c492e]">
                   {improvedMetrics ? (
                     <>
                       <span>{getEducationLevel(improvedMetrics.gradeLevel).level}</span>
-                      <span className="text-[12px] sm:text-[13px] text-[#2c492e]">
+                      <span className="text-[12px] text-[#2c492e] sm:text-[13px]">
                         Score: {improvedMetrics.gradeLevel}
                       </span>
                     </>
@@ -254,19 +253,19 @@ export const ImprovedView = () => {
           </div>
 
           {/* Changes Made */}
-          <div className="bg-[#fdfdfd] rounded-md border border-[#ddd] p-3 sm:p-4 lg:p-5 flex-1 min-h-0 flex flex-col overflow-hidden">
-            <h3 className="text-[17px] sm:text-[20px] font-semibold text-[#333] mb-3 sm:mb-4">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-[#ddd] bg-[#fdfdfd] p-3 sm:p-4 lg:p-5">
+            <h3 className="mb-3 text-[17px] font-semibold text-[#333] sm:mb-4 sm:text-[20px]">
               Changes made
             </h3>
-            <div className="overflow-y-auto flex-1 min-h-0 -mx-1 px-1">
+            <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
               {criticalChanges.length === 0 && changesMade.length === 0 ? (
-                <div className="text-center py-8">
+                <div className="py-8 text-center">
                   <p className="text-[14px] text-[#94a3b8]">No changes detected</p>
                 </div>
               ) : (
                 <>
                   {metrics && (
-                    <p className="text-[14px] text-[#606060] mb-4 wrap-break-word">
+                    <p className="mb-4 text-[14px] wrap-break-word text-[#606060]">
                       Your original text was at a {getEducationLevel(metrics.gradeLevel).level}{" "}
                       level.
                     </p>
@@ -275,12 +274,12 @@ export const ImprovedView = () => {
                     {allChangesWithType.map(({ change, critical }, index) => (
                       <li
                         key={critical ? `critical-${index}` : `change-${index}`}
-                        className="flex items-baseline gap-2 min-w-0"
+                        className="flex min-w-0 items-baseline gap-2"
                       >
-                        <span className={cn(bulletBase, critical && "text-[#2c492e] font-bold")}>
+                        <span className={cn(bulletBase, critical && "font-bold text-[#2c492e]")}>
                           •
                         </span>
-                        <span className={cn(textBase, critical && "text-[#2c492e] font-medium")}>
+                        <span className={cn(textBase, critical && "font-medium text-[#2c492e]")}>
                           {change}
                         </span>
                       </li>
@@ -293,9 +292,9 @@ export const ImprovedView = () => {
         </div>
 
         {/* Left side: Original — desktop only */}
-        <div className="hidden lg:flex lg:order-1 col-span-4 flex-col h-full min-h-0">
-          <h2 className="text-[20px] font-semibold text-[#333] mb-4 shrink-0">Original</h2>
-          <div className="flex-1 min-h-0">
+        <div className="col-span-4 hidden h-full min-h-0 flex-col lg:order-1 lg:flex">
+          <h2 className="mb-4 shrink-0 text-[20px] font-semibold text-[#333]">Original</h2>
+          <div className="min-h-0 flex-1">
             <AnalysisTextViewer
               content={originalText}
               longSentences={detectedLongSentences}
@@ -305,11 +304,11 @@ export const ImprovedView = () => {
         </div>
 
         {/* Middle: Improved Version — desktop only */}
-        <div className="hidden lg:flex lg:order-2 col-span-4 flex-col h-full min-h-0">
+        <div className="col-span-4 hidden h-full min-h-0 flex-col lg:order-2 lg:flex">
           <div className="mb-4">
             <h2 className="text-[20px] font-semibold text-[#333]">Improved version</h2>
           </div>
-          <div className="flex-1 min-h-0">
+          <div className="min-h-0 flex-1">
             <ImprovedVersionViewer
               content={improvedVersion}
               originalContent={originalText}
@@ -322,10 +321,10 @@ export const ImprovedView = () => {
         </div>
 
         {/* Mobile only: tabbed Original / Improved version — pill-style tabs + Copy when Improved */}
-        <div className="order-2 lg:hidden flex flex-col min-h-[300px] flex-1">
-          <div className="flex items-center justify-between gap-3 mb-3 shrink-0 w-full">
+        <div className="order-2 flex min-h-[300px] flex-1 flex-col lg:hidden">
+          <div className="mb-3 flex w-full shrink-0 items-center justify-between gap-3">
             <div
-              className="flex p-1 rounded-full bg-[#eee] border border-[#ddd] shrink-0 w-fit"
+              className="flex w-fit shrink-0 rounded-full border border-[#ddd] bg-[#eee] p-1"
               role="tablist"
             >
               <button
@@ -334,9 +333,9 @@ export const ImprovedView = () => {
                 aria-selected={textTab === "original"}
                 onClick={() => setTextTab("original")}
                 className={cn(
-                  "py-1.5 px-3 text-[12px] font-medium rounded-full transition-colors touch-manipulation",
+                  "touch-manipulation rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors",
                   textTab === "original"
-                    ? "text-[#2c492e] bg-white shadow-sm"
+                    ? "bg-white text-[#2c492e] shadow-sm"
                     : "text-[#606060] hover:text-[#333]",
                 )}
               >
@@ -348,9 +347,9 @@ export const ImprovedView = () => {
                 aria-selected={textTab === "improved"}
                 onClick={() => setTextTab("improved")}
                 className={cn(
-                  "py-1.5 px-3 text-[12px] font-medium rounded-full transition-colors touch-manipulation",
+                  "touch-manipulation rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors",
                   textTab === "improved"
-                    ? "text-[#2c492e] bg-white shadow-sm"
+                    ? "bg-white text-[#2c492e] shadow-sm"
                     : "text-[#606060] hover:text-[#333]",
                 )}
               >
@@ -361,23 +360,23 @@ export const ImprovedView = () => {
               <button
                 type="button"
                 onClick={handleCopyImproved}
-                className="flex items-center gap-1.5 py-1.5 px-3 min-h-[36px] text-[12px] font-medium text-[#2c492e] bg-white border border-[#2c492e] rounded-full hover:bg-[#ebf1eb] transition-colors cursor-pointer touch-manipulation shrink-0"
+                className="flex min-h-[36px] shrink-0 cursor-pointer touch-manipulation items-center gap-1.5 rounded-full border border-[#2c492e] bg-white px-3 py-1.5 text-[12px] font-medium text-[#2c492e] transition-colors hover:bg-[#ebf1eb]"
               >
                 {copiedImproved ? (
                   <>
-                    <Check className="w-3.5 h-3.5 shrink-0" />
+                    <Check className="h-3.5 w-3.5 shrink-0" />
                     Copied!
                   </>
                 ) : (
                   <>
-                    <Copy className="w-3.5 h-3.5 shrink-0" />
+                    <Copy className="h-3.5 w-3.5 shrink-0" />
                     Copy
                   </>
                 )}
               </button>
             )}
           </div>
-          <div className="flex-1 min-h-0 overflow-hidden">
+          <div className="min-h-0 flex-1 overflow-hidden">
             {textTab === "original" && (
               <AnalysisTextViewer
                 content={originalText}
@@ -411,20 +410,20 @@ export const ImprovedView = () => {
         <section className="mb-6 sm:mb-8" aria-labelledby="results-reading-level">
           <h3
             id="results-reading-level"
-            className="text-[#333] text-[15px] sm:text-[16px] font-semibold mb-2 sm:mb-3"
+            className="mb-2 text-[15px] font-semibold text-[#333] sm:mb-3 sm:text-[16px]"
           >
             Reading level
           </h3>
           <div className="flex gap-3 sm:gap-4">
-            <div className="flex-1 flex flex-col gap-0.5 min-w-0 p-2.5 sm:p-3 rounded-lg bg-[#f8f8f8]">
-              <span className="text-[12px] sm:text-[14px] text-[#606060] uppercase tracking-wide">
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#f8f8f8] p-2.5 sm:p-3">
+              <span className="text-[12px] tracking-wide text-[#606060] uppercase sm:text-[14px]">
                 Before
               </span>
-              <span className="text-[14px] font-medium text-[#606060] wrap-break-word flex flex-col gap-0.5">
+              <span className="flex flex-col gap-0.5 text-[14px] font-medium wrap-break-word text-[#606060]">
                 {metrics ? (
                   <>
                     <span>{getEducationLevel(metrics.gradeLevel).level}</span>
-                    <span className="text-[12px] sm:text-[13px] text-[#606060]">
+                    <span className="text-[12px] text-[#606060] sm:text-[13px]">
                       Score: {metrics.gradeLevel}
                     </span>
                   </>
@@ -433,15 +432,15 @@ export const ImprovedView = () => {
                 )}
               </span>
             </div>
-            <div className="flex-1 flex flex-col gap-0.5 min-w-0 p-2.5 sm:p-3 rounded-lg bg-[#ebf1eb]">
-              <span className="text-[12px] sm:text-[14px] text-[#606060] uppercase tracking-wide">
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#ebf1eb] p-2.5 sm:p-3">
+              <span className="text-[12px] tracking-wide text-[#606060] uppercase sm:text-[14px]">
                 After
               </span>
-              <span className="text-[14px] font-semibold text-[#2c492e] wrap-break-word flex flex-col gap-0.5">
+              <span className="flex flex-col gap-0.5 text-[14px] font-semibold wrap-break-word text-[#2c492e]">
                 {improvedMetrics ? (
                   <>
                     <span>{getEducationLevel(improvedMetrics.gradeLevel).level}</span>
-                    <span className="text-[12px] sm:text-[13px] text-[#2c492e]">
+                    <span className="text-[12px] text-[#2c492e] sm:text-[13px]">
                       Score: {improvedMetrics.gradeLevel}
                     </span>
                   </>
@@ -456,7 +455,7 @@ export const ImprovedView = () => {
         <section aria-labelledby="results-changes-made" className="mb-6 sm:mb-8">
           <h3
             id="results-changes-made"
-            className="text-[#333] text-[15px] sm:text-[16px] font-semibold mb-2 sm:mb-3"
+            className="mb-2 text-[15px] font-semibold text-[#333] sm:mb-3 sm:text-[16px]"
           >
             Changes made
           </h3>
@@ -465,7 +464,7 @@ export const ImprovedView = () => {
           ) : (
             <>
               {metrics && (
-                <p className="text-[14px] text-[#606060] mb-4 wrap-break-word">
+                <p className="mb-4 text-[14px] wrap-break-word text-[#606060]">
                   Your original text was at a {getEducationLevel(metrics.gradeLevel).level} level.
                 </p>
               )}
@@ -473,12 +472,12 @@ export const ImprovedView = () => {
                 {allChangesWithType.map(({ change, critical }, index) => (
                   <li
                     key={critical ? `modal-critical-${index}` : `modal-change-${index}`}
-                    className="flex items-baseline gap-2 min-w-0"
+                    className="flex min-w-0 items-baseline gap-2"
                   >
-                    <span className={cn(bulletBase, critical && "text-[#2c492e] font-bold")}>
+                    <span className={cn(bulletBase, critical && "font-bold text-[#2c492e]")}>
                       •
                     </span>
-                    <span className={cn(textBase, critical && "text-[#2c492e] font-medium")}>
+                    <span className={cn(textBase, critical && "font-medium text-[#2c492e]")}>
                       {change}
                     </span>
                   </li>
@@ -494,7 +493,7 @@ export const ImprovedView = () => {
         {isStartNewModalOpen && (
           <motion.div
             key="start-new-modal"
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 backdrop-blur-[6px] bg-black/20"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-4 backdrop-blur-[6px] sm:p-6"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -506,27 +505,27 @@ export const ImprovedView = () => {
             aria-describedby="start-new-modal-desc"
           >
             <motion.div
-              className="bg-white rounded-xl sm:rounded-2xl p-5 sm:p-6 max-w-[400px] sm:max-w-[420px] w-full mx-4 sm:mx-6 border border-[#e2e8f0] shadow-xl max-h-[90vh] overflow-y-auto"
+              className="mx-4 max-h-[90vh] w-full max-w-[400px] overflow-y-auto rounded-xl border border-[#e2e8f0] bg-white p-5 shadow-xl sm:mx-6 sm:max-w-[420px] sm:rounded-2xl sm:p-6"
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
               transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex gap-2.5 sm:gap-3 mb-5 sm:mb-6">
-                <div className="shrink-0 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#e8f5e9] flex items-center justify-center">
-                  <FilePen className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-[#2c492e]" aria-hidden />
+              <div className="mb-5 flex gap-2.5 sm:mb-6 sm:gap-3">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#e8f5e9] sm:h-9 sm:w-9">
+                  <FilePen className="h-4 w-4 text-[#2c492e] sm:h-[18px] sm:w-[18px]" aria-hidden />
                 </div>
                 <div className="min-w-0">
                   <h2
                     id="start-new-modal-title"
-                    className="text-[17px] sm:text-[18px] font-semibold text-[#1a1a1a] font-dm-sans"
+                    className="font-dm-sans text-[17px] font-semibold text-[#1a1a1a] sm:text-[18px]"
                   >
                     Start a new analysis?
                   </h2>
                   <p
                     id="start-new-modal-desc"
-                    className="text-[13px] sm:text-[14px] text-[#606060] mt-1 font-dm-sans leading-snug"
+                    className="mt-1 font-dm-sans text-[13px] leading-snug text-[#606060] sm:text-[14px]"
                   >
                     Your current analysis and improved text will be cleared. Copy your improved text
                     first if you’d like to keep it.
@@ -537,33 +536,33 @@ export const ImprovedView = () => {
                 <button
                   type="button"
                   onClick={handleCopyImproved}
-                  className="flex items-center justify-center gap-2 w-full sm:w-auto sm:self-start min-h-[48px] sm:min-h-0 py-3 sm:py-2.5 px-3 rounded-lg text-[13px] sm:text-[14px] font-medium text-[#2c492e] hover:text-[#1f3321] hover:bg-[#f4f5f4] transition-colors cursor-pointer font-inter touch-manipulation"
+                  className="flex min-h-[48px] w-full cursor-pointer touch-manipulation items-center justify-center gap-2 rounded-lg px-3 py-3 font-inter text-[13px] font-medium text-[#2c492e] transition-colors hover:bg-[#f4f5f4] hover:text-[#1f3321] sm:min-h-0 sm:w-auto sm:self-start sm:py-2.5 sm:text-[14px]"
                 >
                   {copiedImproved ? (
                     <>
-                      <Check className="w-4 h-4 shrink-0" />
+                      <Check className="h-4 w-4 shrink-0" />
                       Copied!
                     </>
                   ) : (
                     <>
-                      <Copy className="w-4 h-4 shrink-0" />
+                      <Copy className="h-4 w-4 shrink-0" />
                       Copy improved text first
                     </>
                   )}
                 </button>
-                <div className="flex flex-col-reverse sm:flex-row sm:justify-between gap-4 sm:gap-3">
+                <div className="flex flex-col-reverse gap-4 sm:flex-row sm:justify-between sm:gap-3">
                   <button
                     type="button"
                     ref={startNewCancelRef}
                     onClick={setIsStartNewModalOpenFalse}
-                    className="min-h-[52px] sm:min-h-[44px] px-4 py-3 sm:py-2.5 text-[14px] font-medium text-[#2c492e] bg-[#f4f5f4] hover:bg-[#e8ebe8] rounded-lg transition-colors cursor-pointer font-inter touch-manipulation"
+                    className="min-h-[52px] cursor-pointer touch-manipulation rounded-lg bg-[#f4f5f4] px-4 py-3 font-inter text-[14px] font-medium text-[#2c492e] transition-colors hover:bg-[#e8ebe8] sm:min-h-[44px] sm:py-2.5"
                   >
                     Cancel
                   </button>
                   <button
                     type="button"
                     onClick={handleConfirmStartNew}
-                    className="min-h-[52px] sm:min-h-[44px] px-4 py-3 sm:py-2.5 bg-[#2c492e] text-white rounded-lg text-[14px] font-medium hover:bg-[#1f3321] transition-colors cursor-pointer font-inter touch-manipulation"
+                    className="min-h-[52px] cursor-pointer touch-manipulation rounded-lg bg-[#2c492e] px-4 py-3 font-inter text-[14px] font-medium text-white transition-colors hover:bg-[#1f3321] sm:min-h-[44px] sm:py-2.5"
                   >
                     Start new
                   </button>

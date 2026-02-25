@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+
 import { cn } from "../lib/cn";
 import { Footer } from "./Footer";
 
@@ -15,8 +16,8 @@ type MobileBottomStripProps = {
  */
 export function MobileBottomStrip({ children, actionRowClassName }: MobileBottomStripProps) {
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-20 lg:hidden flex flex-col bg-[#f4f5f4] border-t border-[#e5e5e5]">
-      <div className={cn("py-3 sm:py-4 px-3 sm:px-4", actionRowClassName)}>{children}</div>
+    <div className="fixed right-0 bottom-0 left-0 z-20 flex flex-col border-t border-[#e5e5e5] bg-[#f4f5f4] lg:hidden">
+      <div className={cn("px-3 py-3 sm:px-4 sm:py-4", actionRowClassName)}>{children}</div>
       <Footer />
     </div>
   );

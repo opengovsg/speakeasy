@@ -51,10 +51,10 @@ export const LoadingOverlay = ({ isVisible, message: _message }: LoadingOverlayP
   if (!isVisible) return null;
 
   return (
-    <div className="fixed inset-0 z-50 backdrop-blur-xs bg-[rgba(242,244,241,0.6)] flex items-center justify-center pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]">
-      <div className="flex flex-col gap-4 sm:gap-[27px] items-center w-full max-w-[450px] min-w-0">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(242,244,241,0.6)] pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] backdrop-blur-xs">
+      <div className="flex w-full max-w-[450px] min-w-0 flex-col items-center gap-4 sm:gap-[27px]">
         {/* Typewriter — single line, no overflow (react-type-animation, MIT) */}
-        <div className="min-h-12 w-full min-w-0 flex items-center justify-center shrink-0 font-dm-sans font-medium text-[#2c492e] text-lg sm:text-xl overflow-hidden">
+        <div className="flex min-h-12 w-full min-w-0 shrink-0 items-center justify-center overflow-hidden font-dm-sans text-lg font-medium text-[#2c492e] sm:text-xl">
           <TypeAnimation
             sequence={[
               // Same prefix "Making your text " only types once, then we swap the ending
@@ -74,26 +74,26 @@ export const LoadingOverlay = ({ isVisible, message: _message }: LoadingOverlayP
             deletionSpeed={32}
             repeat={Infinity}
             cursor
-            className="block text-center whitespace-nowrap overflow-hidden max-w-full"
+            className="block max-w-full overflow-hidden text-center whitespace-nowrap"
             style={{ minHeight: "1.5em", display: "inline-block" }}
           />
         </div>
 
         {/* Progress Bar */}
-        <div className="h-2 sm:h-[11px] relative shrink-0 w-full min-w-0">
-          <div className="absolute bg-[#dfdfdf] h-full left-0 rounded-[12px] top-0 w-full" />
+        <div className="relative h-2 w-full min-w-0 shrink-0 sm:h-[11px]">
+          <div className="absolute top-0 left-0 h-full w-full rounded-[12px] bg-[#dfdfdf]" />
           <div
-            className="absolute bg-[#2c492e] h-full left-0 rounded-[12px] top-0 transition-all duration-300 ease-out"
+            className="absolute top-0 left-0 h-full rounded-[12px] bg-[#2c492e] transition-all duration-300 ease-out"
             style={{ width: `${progress}%` }}
           />
         </div>
 
         {/* Messages - responsive width, min height for animation */}
-        <div className="relative w-full min-w-0 h-16 sm:h-20 lg:h-[80px] overflow-hidden font-dm-sans font-medium text-[13px] sm:text-[14px] lg:text-[16px] text-center">
+        <div className="relative h-16 w-full min-w-0 overflow-hidden text-center font-dm-sans text-[13px] font-medium sm:h-20 sm:text-[14px] lg:h-[80px] lg:text-[16px]">
           <p
             key={messageIndex}
             className={cn(
-              "absolute inset-0 flex items-center justify-center px-2 sm:px-4 text-[#333] transition-all duration-600 ease-out [font-variation-settings:'opsz'_14] leading-snug",
+              "absolute inset-0 flex items-center justify-center px-2 leading-snug text-[#333] transition-all duration-600 ease-out [font-variation-settings:'opsz'_14] sm:px-4",
               isAnimating ? "-translate-x-full opacity-0" : "translate-x-0 opacity-100",
             )}
           >
@@ -102,7 +102,7 @@ export const LoadingOverlay = ({ isVisible, message: _message }: LoadingOverlayP
           <p
             key={`next-${messageIndex}`}
             className={cn(
-              "absolute inset-0 flex items-center justify-center px-2 sm:px-4 text-[#333] transition-all duration-600 ease-out [font-variation-settings:'opsz'_14] leading-snug",
+              "absolute inset-0 flex items-center justify-center px-2 leading-snug text-[#333] transition-all duration-600 ease-out [font-variation-settings:'opsz'_14] sm:px-4",
               isAnimating ? "translate-x-0 opacity-100" : "translate-x-full opacity-0",
             )}
           >

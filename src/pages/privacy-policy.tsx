@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+
 import { legalPageStyles } from "../styles/legal-page-styles";
 
 export const PrivacyPolicy = () => (

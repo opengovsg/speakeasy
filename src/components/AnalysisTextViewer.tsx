@@ -1,9 +1,11 @@
-import { useEffect, useRef } from "react";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+
 import { Extension } from "@tiptap/core";
-import { EditorContent } from "@tiptap/react";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
-import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import { EditorContent } from "@tiptap/react";
+import { useEffect, useRef } from "react";
+
 import { useBaseEditor } from "../hooks/useBaseEditor";
 import { escapeRegExp } from "../utils/textAnalysis";
 
@@ -184,9 +186,9 @@ export const AnalysisTextViewer = ({
   }, [longSentences, acronyms, editor, content]);
 
   return (
-    <div className="border border-[#ddd] rounded-lg bg-white overflow-hidden flex flex-col h-full">
+    <div className="flex h-full flex-col overflow-hidden rounded-lg border border-[#ddd] bg-white">
       {/* Legend */}
-      <div className="bg-[#f8f9fa] border-b border-[#ddd] p-3 flex items-center gap-4 text-xs shrink-0">
+      <div className="flex shrink-0 items-center gap-4 border-b border-[#ddd] bg-[#f8f9fa] p-3 text-xs">
         <div className="flex items-center gap-1">
           <span className="acronym-highlight">Acronym</span>
         </div>
@@ -195,7 +197,7 @@ export const AnalysisTextViewer = ({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto bg-[#fcfcfc] min-h-0">
+      <div className="min-h-0 flex-1 overflow-y-auto bg-[#fcfcfc]">
         <EditorContent editor={editor} className="min-h-full" />
       </div>
     </div>

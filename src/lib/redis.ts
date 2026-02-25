@@ -1,6 +1,7 @@
-import { type Store } from "hono-rate-limiter";
 import { RedisStore } from "@hono-rate-limiter/redis";
 import { Redis } from "@upstash/redis";
+import { type Store } from "hono-rate-limiter";
+
 import { env } from "./env";
 
 export const createStore = (prefix: string): Store => {

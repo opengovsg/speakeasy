@@ -1,10 +1,12 @@
-import { generateObject } from "ai";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
+import { generateObject } from "ai";
 import { z } from "zod";
-import { env } from "./env";
-import { aiOutputSchema } from "./schemas";
+
 import type { GenerateImprovedRequest } from "./types";
+
+import { env } from "./env";
 import { getTargetLevelDescription } from "./gradeLevel";
+import { aiOutputSchema } from "./schemas";
 
 const buildSystemPrompt = (): string => {
   return `You are an expert writing assistant specializing in improving text readability for government and public communications. Your goal is to make text more accessible while maintaining its meaning, accuracy, and professional tone. Content should be understandable for people with cognitive, language, and reading disabilities (e.g. dyslexia, screen reader users).

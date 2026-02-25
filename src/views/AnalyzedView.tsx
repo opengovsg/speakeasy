@@ -1,16 +1,17 @@
-import { useBoolean } from "usehooks-ts";
 import { isEmpty, map } from "lodash-es";
 import { ArrowLeft, ChevronRight, CircleHelp } from "lucide-react";
-import { AnimatedModal } from "../components/AnimatedModal";
+import { useBoolean } from "usehooks-ts";
+
 import { AnalysisTextViewer } from "../components/AnalysisTextViewer";
+import { AnimatedModal } from "../components/AnimatedModal";
 import { LoadingOverlay } from "../components/LoadingOverlay";
-import { MobileBottomStrip } from "../components/MobileBottomStrip";
 import { MethodologyModal } from "../components/MethodologyModal";
+import { MobileBottomStrip } from "../components/MobileBottomStrip";
 import { useGenerateImproved } from "../hooks/useGenerateImproved";
-import { getEducationLevel, getTargetLevelName } from "../utils/textAnalysis";
-import { plural } from "../utils/plural";
-import { useAppStore } from "../stores/appStore";
 import { cn } from "../lib/cn";
+import { useAppStore } from "../stores/appStore";
+import { plural } from "../utils/plural";
+import { getEducationLevel, getTargetLevelName } from "../utils/textAnalysis";
 
 export const AnalyzedView = () => {
   const {
@@ -77,29 +78,29 @@ export const AnalyzedView = () => {
   } = useBoolean(false);
 
   return (
-    <div className="flex-1 w-full mx-auto flex flex-col min-h-0 pt-3 px-3 pb-0 sm:pt-4 sm:px-4 lg:p-6 max-w-[1280px]">
+    <div className="mx-auto flex min-h-0 w-full max-w-[1280px] flex-1 flex-col px-3 pt-3 pb-0 sm:px-4 sm:pt-4 lg:p-6">
       {/* Scrollable area: header + content; pb on mobile for fixed CTA + footer */}
-      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col pb-[120px] lg:pb-0">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-[120px] lg:pb-0">
         {/* Header: sticky so CTAs stay visible when scrolling */}
-        <div className="sticky top-0 z-10 flex flex-col gap-2 mb-3 sm:gap-4 sm:mb-5 lg:flex-row lg:items-center lg:justify-between lg:gap-3 bg-[#f4f5f4] pb-2 lg:pb-0 border-b border-[#e5e5e5] lg:border-b-0">
+        <div className="sticky top-0 z-10 mb-3 flex flex-col gap-2 border-b border-[#e5e5e5] bg-[#f4f5f4] pb-2 sm:mb-5 sm:gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-3 lg:border-b-0 lg:pb-0">
           <div className="min-w-0">
             <h1 className="text-[20px] font-semibold text-[#333] sm:text-[22px] lg:text-[28px]">
               Analysis
             </h1>
           </div>
-          <div className="hidden lg:flex lg:items-center lg:gap-2 lg:shrink-0">
+          <div className="hidden lg:flex lg:shrink-0 lg:items-center lg:gap-2">
             <button
               onClick={() => setViewStep("default")}
               disabled={isGenerating}
-              className="flex items-center gap-2 px-4 py-2 text-[14px] font-medium text-[#2c492e] hover:bg-black/5 rounded-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex cursor-pointer items-center gap-2 rounded-md px-4 py-2 text-[14px] font-medium text-[#2c492e] transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="h-4 w-4" />
               Edit text
             </button>
             <button
               onClick={generateImprovedVersion}
               disabled={isGenerating}
-              className="px-4 py-2 text-[14px] font-medium text-white bg-[#2c492e] hover:bg-[#1f3321] rounded-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#2c492e]"
+              className="cursor-pointer rounded-md bg-[#2c492e] px-4 py-2 text-[14px] font-medium text-white transition-colors hover:bg-[#1f3321] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#2c492e]"
             >
               {isGenerating ? "Generating..." : "Generate improved version"}
             </button>
@@ -107,9 +108,9 @@ export const AnalyzedView = () => {
         </div>
 
         {/* Content: on mobile/tablet, natural flow (viewer then cards); on desktop (lg+), grid with scroll regions */}
-        <div className="flex flex-col-reverse lg:flex-col lg:grid grid-cols-12 gap-3 sm:gap-5 lg:flex-1 lg:h-[calc(100vh-222px)] lg:min-h-0">
+        <div className="flex grid-cols-12 flex-col-reverse gap-3 sm:gap-5 lg:grid lg:h-[calc(100vh-222px)] lg:min-h-0 lg:flex-1 lg:flex-col">
           {/* Left: Analysis Text Viewer */}
-          <div className="col-span-7 flex flex-col h-[clamp(260px,50vh,500px)] lg:h-full lg:min-h-0">
+          <div className="col-span-7 flex h-[clamp(260px,50vh,500px)] flex-col lg:h-full lg:min-h-0">
             <AnalysisTextViewer
               content={text}
               longSentences={detectedLongSentences}
@@ -118,48 +119,48 @@ export const AnalyzedView = () => {
           </div>
 
           {/* Right: Analysis — mobile: one joined card; tablet/desktop: separate cards with gaps */}
-          <div className="col-span-5 flex flex-col gap-3 sm:gap-5 lg:overflow-y-auto lg:h-full lg:min-h-0 shrink-0">
+          <div className="col-span-5 flex shrink-0 flex-col gap-3 sm:gap-5 lg:h-full lg:min-h-0 lg:overflow-y-auto">
             {/* Mobile only: Reading level + 3 analysis joined in one card */}
-            <div className="lg:hidden rounded-md border border-[#ddd] overflow-hidden bg-[#fdfdfd] shrink-0 flex flex-col">
+            <div className="flex shrink-0 flex-col overflow-hidden rounded-md border border-[#ddd] bg-[#fdfdfd] lg:hidden">
               <div className="p-3 sm:p-4">
                 <div className="mb-2 sm:mb-4">
-                  <div className="flex items-center gap-2 mb-0.5 sm:mb-1">
-                    <h3 className="text-[17px] sm:text-[20px] font-semibold text-[#333]">
+                  <div className="mb-0.5 flex items-center gap-2 sm:mb-1">
+                    <h3 className="text-[17px] font-semibold text-[#333] sm:text-[20px]">
                       Reading level
                     </h3>
                     <button
                       onClick={setIsMethodologyModalOpenTrue}
-                      className="text-[#2c492e] hover:text-[#1f3321] cursor-pointer touch-manipulation"
+                      className="cursor-pointer touch-manipulation text-[#2c492e] hover:text-[#1f3321]"
                       aria-label="How we calculate reading level"
                     >
-                      <CircleHelp className="w-4 h-4 sm:w-5 sm:h-5" />
+                      <CircleHelp className="h-4 w-4 sm:h-5 sm:w-5" />
                     </button>
                   </div>
-                  <p className="text-[11px] sm:text-[12px] text-[#606060]">
+                  <p className="text-[11px] text-[#606060] sm:text-[12px]">
                     Target: {getTargetLevelName(targetGradeLevel)}.
                   </p>
                 </div>
                 {!metrics ? (
-                  <div className="text-center py-6">
-                    <p className="text-[12px] sm:text-[14px] text-[#94a3b8]">
+                  <div className="py-6 text-center">
+                    <p className="text-[12px] text-[#94a3b8] sm:text-[14px]">
                       Paste in text to see analysis
                     </p>
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 gap-3 sm:gap-4">
                     <div>
-                      <p className="text-[15px] sm:text-[20px] font-bold text-[#4f4d4d] leading-none mb-1">
+                      <p className="mb-1 text-[15px] leading-none font-bold text-[#4f4d4d] sm:text-[20px]">
                         {educationLevel!.level}
                       </p>
-                      <div className="text-[12px] sm:text-[14px] font-medium text-[#606060]">
+                      <div className="text-[12px] font-medium text-[#606060] sm:text-[14px]">
                         Education level
                       </div>
                     </div>
                     <div>
-                      <p className="text-[15px] sm:text-[20px] font-bold text-[#4f4d4d] leading-none mb-1">
+                      <p className="mb-1 text-[15px] leading-none font-bold text-[#4f4d4d] sm:text-[20px]">
                         {Math.round(metrics.readingEase)}/100
                       </p>
-                      <div className="text-[12px] sm:text-[14px] font-medium text-[#606060]">
+                      <div className="text-[12px] font-medium text-[#606060] sm:text-[14px]">
                         Reading ease score
                       </div>
                     </div>
@@ -171,64 +172,64 @@ export const AnalyzedView = () => {
                   <button
                     type="button"
                     onClick={setIsAnalysisDetailsModalOpenTrue}
-                    className="w-full flex items-center justify-between gap-3 px-3 py-3 sm:px-4 sm:py-4 text-left hover:bg-black/[0.03] active:bg-black/[0.05] transition-colors cursor-pointer"
+                    className="flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-3 text-left transition-colors hover:bg-black/[0.03] active:bg-black/[0.05] sm:px-4 sm:py-4"
                   >
                     <div className="min-w-0 flex-1">
-                      <span className="text-[14px] sm:text-[15px] font-medium text-[#333] block">
+                      <span className="block text-[14px] font-medium text-[#333] sm:text-[15px]">
                         Analysis details
                       </span>
-                      <span className="text-[12px] sm:text-[13px] text-[#606060] mt-0.5 block">
+                      <span className="mt-0.5 block text-[12px] text-[#606060] sm:text-[13px]">
                         {metrics.longSentences} long sentence{plural(metrics.longSentences)} ·{" "}
                         {detectedAcronyms.length} acronym{plural(detectedAcronyms.length)}
                       </span>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-[#999] shrink-0" aria-hidden />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[#999]" aria-hidden />
                   </button>
                 </div>
               )}
             </div>
 
             {/* Tablet/desktop only: separate cards with gaps (original layout) */}
-            <div className="hidden lg:block bg-[#fdfdfd] rounded-md border border-[#ddd] p-3 sm:p-4 lg:p-5 shrink-0">
+            <div className="hidden shrink-0 rounded-md border border-[#ddd] bg-[#fdfdfd] p-3 sm:p-4 lg:block lg:p-5">
               <div className="mb-2 sm:mb-4 lg:mb-6">
-                <div className="flex items-center gap-2 mb-0.5 sm:mb-1">
-                  <h3 className="text-[17px] sm:text-[20px] font-semibold text-[#333]">
+                <div className="mb-0.5 flex items-center gap-2 sm:mb-1">
+                  <h3 className="text-[17px] font-semibold text-[#333] sm:text-[20px]">
                     Reading level
                   </h3>
                   <button
                     onClick={setIsMethodologyModalOpenTrue}
-                    className="text-[#2c492e] hover:text-[#1f3321] cursor-pointer touch-manipulation"
+                    className="cursor-pointer touch-manipulation text-[#2c492e] hover:text-[#1f3321]"
                     aria-label="How we calculate reading level"
                   >
-                    <CircleHelp className="w-4 h-4 sm:w-5 sm:h-5" />
+                    <CircleHelp className="h-4 w-4 sm:h-5 sm:w-5" />
                   </button>
                 </div>
-                <p className="text-[11px] sm:text-[12px] text-[#606060] lg:text-[14px]">
+                <p className="text-[11px] text-[#606060] sm:text-[12px] lg:text-[14px]">
                   Recommended target is Secondary 1-2. You're aiming for{" "}
                   {getTargetLevelName(targetGradeLevel)}.
                 </p>
               </div>
               {!metrics ? (
-                <div className="text-center py-6 lg:py-8">
-                  <p className="text-[12px] sm:text-[14px] text-[#94a3b8]">
+                <div className="py-6 text-center lg:py-8">
+                  <p className="text-[12px] text-[#94a3b8] sm:text-[14px]">
                     Paste in text to see analysis
                   </p>
                 </div>
               ) : (
                 <div className="grid grid-cols-2 gap-3 sm:gap-4">
                   <div>
-                    <p className="text-[15px] sm:text-[20px] font-bold text-[#4f4d4d] leading-none mb-1">
+                    <p className="mb-1 text-[15px] leading-none font-bold text-[#4f4d4d] sm:text-[20px]">
                       {educationLevel!.level}
                     </p>
-                    <div className="flex items-center gap-1 text-[12px] sm:text-[14px] font-medium text-[#606060]">
+                    <div className="flex items-center gap-1 text-[12px] font-medium text-[#606060] sm:text-[14px]">
                       <span>Education level</span>
                     </div>
                   </div>
                   <div>
-                    <p className="text-[15px] sm:text-[20px] font-bold text-[#4f4d4d] leading-none mb-1">
+                    <p className="mb-1 text-[15px] leading-none font-bold text-[#4f4d4d] sm:text-[20px]">
                       {Math.round(metrics.readingEase)}/100
                     </p>
-                    <div className="flex items-center gap-1 text-[12px] sm:text-[14px] font-medium text-[#606060]">
+                    <div className="flex items-center gap-1 text-[12px] font-medium text-[#606060] sm:text-[14px]">
                       <span>Reading ease score</span>
                     </div>
                   </div>
@@ -238,19 +239,19 @@ export const AnalyzedView = () => {
 
             {metrics && (
               <>
-                <div className="hidden lg:block bg-[#fdfdfd] rounded-md border border-[#ddd] p-3 sm:p-4 lg:p-5 shrink-0">
-                  <div className="flex flex-col gap-0.5 sm:gap-1 mb-2 sm:mb-3">
-                    <h3 className="text-[17px] sm:text-[20px] font-semibold text-[#333] mb-0">
+                <div className="hidden shrink-0 rounded-md border border-[#ddd] bg-[#fdfdfd] p-3 sm:p-4 lg:block lg:p-5">
+                  <div className="mb-2 flex flex-col gap-0.5 sm:mb-3 sm:gap-1">
+                    <h3 className="mb-0 text-[17px] font-semibold text-[#333] sm:text-[20px]">
                       Long sentences
                     </h3>
-                    <p className="text-[11px] sm:text-[12px] text-[#606060] lg:text-[14px]">
+                    <p className="text-[11px] text-[#606060] sm:text-[12px] lg:text-[14px]">
                       Sentences with 20+ words are harder to read. Try breaking them into shorter
                       ones.
                     </p>
                   </div>
                   <div className="flex items-start gap-4">
                     <div className="flex-1">
-                      <p className="text-[16px] sm:text-[18px] font-semibold text-[#4f4d4d] mb-1">
+                      <p className="mb-1 text-[16px] font-semibold text-[#4f4d4d] sm:text-[18px]">
                         {metrics.longSentences}
                       </p>
                       <div className="flex items-center gap-1 text-[10px] font-medium text-[#606060]">
@@ -262,12 +263,12 @@ export const AnalyzedView = () => {
                   </div>
                 </div>
 
-                <div className="hidden lg:block bg-[#fdfdfd] rounded-md border border-[#ddd] p-3 sm:p-4 lg:p-5 shrink-0">
-                  <div className="flex flex-col gap-0.5 sm:gap-1 mb-2 sm:mb-5">
-                    <h3 className="text-[17px] sm:text-[20px] font-semibold text-[#333] mb-0">
+                <div className="hidden shrink-0 rounded-md border border-[#ddd] bg-[#fdfdfd] p-3 sm:p-4 lg:block lg:p-5">
+                  <div className="mb-2 flex flex-col gap-0.5 sm:mb-5 sm:gap-1">
+                    <h3 className="mb-0 text-[17px] font-semibold text-[#333] sm:text-[20px]">
                       Acronyms
                     </h3>
-                    <p className="text-[11px] sm:text-[12px] text-[#606060] lg:text-[14px]">
+                    <p className="text-[11px] text-[#606060] sm:text-[12px] lg:text-[14px]">
                       Acronyms should be explained the first time they appear to ensure clarity for
                       all readers.
                     </p>
@@ -277,15 +278,15 @@ export const AnalyzedView = () => {
                       {detectedAcronyms.map((acronym, index) => (
                         <div
                           key={index}
-                          className="bg-[#ddebde] px-2 py-1 rounded text-[12px] sm:text-[14px] text-[#2c492e]"
+                          className="rounded bg-[#ddebde] px-2 py-1 text-[12px] text-[#2c492e] sm:text-[14px]"
                         >
                           {acronym}
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <div className="text-center py-6 lg:py-8">
-                      <p className="text-[12px] sm:text-[14px] text-[#94a3b8]">
+                    <div className="py-6 text-center lg:py-8">
+                      <p className="text-[12px] text-[#94a3b8] sm:text-[14px]">
                         No acronyms detected
                       </p>
                     </div>
@@ -302,19 +303,19 @@ export const AnalyzedView = () => {
           onClick={() => setViewStep("default")}
           disabled={isGenerating}
           className={cn(
-            "shrink-0 min-h-[44px] flex items-center gap-1.5 px-3 py-2.5 text-[14px] font-medium text-[#2c492e] rounded-md border border-[#2c492e]/40 hover:bg-[#2c492e]/5 transition-colors touch-manipulation",
-            isGenerating ? "opacity-50 cursor-not-allowed" : "cursor-pointer",
+            "flex min-h-[44px] shrink-0 touch-manipulation items-center gap-1.5 rounded-md border border-[#2c492e]/40 px-3 py-2.5 text-[14px] font-medium text-[#2c492e] transition-colors hover:bg-[#2c492e]/5",
+            isGenerating ? "cursor-not-allowed opacity-50" : "cursor-pointer",
           )}
         >
-          <ArrowLeft className="w-4 h-4 shrink-0" />
+          <ArrowLeft className="h-4 w-4 shrink-0" />
           Edit text
         </button>
         <button
           onClick={generateImprovedVersion}
           disabled={isGenerating}
           className={cn(
-            "flex-1 min-h-[44px] px-4 py-2.5 text-[14px] font-medium text-white rounded-md transition-colors bg-[#2c492e] hover:bg-[#1f3321]",
-            isGenerating ? "opacity-50 cursor-not-allowed" : "cursor-pointer",
+            "min-h-[44px] flex-1 rounded-md bg-[#2c492e] px-4 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#1f3321]",
+            isGenerating ? "cursor-not-allowed opacity-50" : "cursor-pointer",
           )}
         >
           {isGenerating ? "Generating..." : "Generate improved version"}
@@ -340,35 +341,35 @@ export const AnalyzedView = () => {
         <section className="mb-6 sm:mb-8" aria-labelledby="section-long-sentences">
           <h3
             id="section-long-sentences"
-            className="text-[#333333] text-[15px] sm:text-[16px] font-semibold mb-2"
+            className="mb-2 text-[15px] font-semibold text-[#333333] sm:text-[16px]"
           >
             Long sentences
           </h3>
-          <p className="text-[13px] sm:text-[14px] text-[#606060] mb-3 sm:mb-4">
+          <p className="mb-3 text-[13px] text-[#606060] sm:mb-4 sm:text-[14px]">
             Sentences with 20+ words are harder to read. Try breaking them into shorter ones.
           </p>
           {metrics ? (
-            <div className="flex items-baseline gap-2 flex-wrap">
-              <span className="text-[20px] sm:text-[24px] font-bold text-[#4f4d4d]">
+            <div className="flex flex-wrap items-baseline gap-2">
+              <span className="text-[20px] font-bold text-[#4f4d4d] sm:text-[24px]">
                 {metrics.longSentences}
               </span>
-              <span className="text-[13px] sm:text-[14px] text-[#606060]">
+              <span className="text-[13px] text-[#606060] sm:text-[14px]">
                 out of {metrics.sentenceCount} sentence{plural(metrics.sentenceCount)}
               </span>
             </div>
           ) : (
-            <p className="text-[13px] sm:text-[14px] text-[#94a3b8]">No data</p>
+            <p className="text-[13px] text-[#94a3b8] sm:text-[14px]">No data</p>
           )}
         </section>
 
         <section aria-labelledby="section-acronyms" className="mb-6 sm:mb-8">
           <h3
             id="section-acronyms"
-            className="text-[#333333] text-[15px] sm:text-[16px] font-semibold mb-2"
+            className="mb-2 text-[15px] font-semibold text-[#333333] sm:text-[16px]"
           >
             Acronyms
           </h3>
-          <p className="text-[13px] sm:text-[14px] text-[#606060] mb-3 sm:mb-4">
+          <p className="mb-3 text-[13px] text-[#606060] sm:mb-4 sm:text-[14px]">
             Acronyms should be explained the first time they appear to ensure clarity for all
             readers.
           </p>
@@ -377,14 +378,14 @@ export const AnalyzedView = () => {
               {detectedAcronyms.map((acronym, index) => (
                 <span
                   key={index}
-                  className="bg-[#ddebde] px-2 py-1.5 rounded text-[13px] sm:text-[14px] text-[#2c492e]"
+                  className="rounded bg-[#ddebde] px-2 py-1.5 text-[13px] text-[#2c492e] sm:text-[14px]"
                 >
                   {acronym}
                 </span>
               ))}
             </div>
           ) : (
-            <p className="text-[13px] sm:text-[14px] text-[#94a3b8]">No acronyms detected</p>
+            <p className="text-[13px] text-[#94a3b8] sm:text-[14px]">No acronyms detected</p>
           )}
         </section>
       </AnimatedModal>

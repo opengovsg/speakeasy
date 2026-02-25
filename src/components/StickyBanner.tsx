@@ -1,9 +1,9 @@
 import { Info } from "lucide-react";
 
 export const StickyBanner = () => (
-  <div className="sticky top-0 z-50 bg-[#000000] text-white min-h-[48px] py-3 sm:py-2 px-3 sm:px-6 flex items-center">
-    <div className="max-w-[1400px] mx-auto flex items-center justify-center gap-1.5 sm:gap-2">
-      <Info className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+  <div className="sticky top-0 z-50 flex min-h-[48px] items-center bg-[#000000] px-3 py-3 text-white sm:px-6 sm:py-2">
+    <div className="mx-auto flex max-w-[1400px] items-center justify-center gap-1.5 sm:gap-2">
+      <Info className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
       <p className="text-[14px] leading-[20px]">
         This is a prototype, available for testing and feedback purposes only. It may change or be
         discontinued without notice.{" "}
@@ -11,7 +11,7 @@ export const StickyBanner = () => (
           href="https://www.hack.gov.sg/about-hfpg/"
           target="_blank"
           rel="noopener noreferrer"
-          className="underline hover:no-underline font-medium"
+          className="font-medium underline hover:no-underline"
         >
           Learn more
         </a>
