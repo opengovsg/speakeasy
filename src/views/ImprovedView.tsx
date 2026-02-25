@@ -1,3 +1,7 @@
+import "@opengovsg/confetti/confetti.css";
+
+import { PopoverConfetti } from "@opengovsg/confetti";
+
 import { useState, useEffect, useRef } from "react";
 import { useBoolean } from "usehooks-ts";
 import { difference } from "lodash-es";
@@ -572,6 +576,13 @@ export const ImprovedView = () => {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <div style={{ position: "fixed", bottom: "1rem", right: "1rem" }}>
+        <PopoverConfetti
+          surveyId="zol13qa4flssa9yh2n7lfi38"
+          publishableKey="cfti_pk_0997d2597f71f89b3f90e1e70aa4dcb6"
+        />
+      </div>
     </div>
   );
 };
