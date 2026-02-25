@@ -10,7 +10,6 @@ import { escapeRegExp } from "../utils/textAnalysis";
 // TipTap schema (StarterKit + heading levels 1–3) aligns with ALLOWED_HTML_TAGS in lib/allowedHtmlTags.ts
 
 interface HighlightData {
-  jargonWords: string[];
   longSentences: string[];
   acronyms: string[];
 }
@@ -20,7 +19,7 @@ const highlightPluginKey = new PluginKey<DecorationSet>("analysisHighlights");
 // Create decorations by walking through the document
 const createDecorations = (
   doc: ProseMirrorNode,
-  { jargonWords, longSentences, acronyms }: HighlightData,
+  { longSentences, acronyms }: HighlightData,
 ): DecorationSet => {
   const decorations: Decoration[] = [];
 
@@ -109,35 +108,6 @@ const createDecorations = (
     }
   });
 
-  // 3. Jargon Words (Red Highlight) - case insensitive word matching
-  jargonWords.forEach((word) => {
-    if (!word) return;
-
-    const pattern = `\\b${escapeRegExp(word)}\\b`;
-
-    try {
-      const regex = new RegExp(pattern, "gi");
-      let match;
-      while ((match = regex.exec(fullText)) !== null) {
-        const fromTextIndex = match.index;
-        const toTextIndex = match.index + match[0].length;
-
-        const fromDocPos = textIndexToDocPos(fromTextIndex);
-        const toDocPos = textIndexToDocPos(toTextIndex - 1);
-
-        if (fromDocPos >= 0 && toDocPos >= 0) {
-          decorations.push(
-            Decoration.inline(fromDocPos, toDocPos + 1, {
-              class: "jargon-highlight",
-            }),
-          );
-        }
-      }
-    } catch {
-      console.warn("Invalid regex for jargon:", word);
-    }
-  });
-
   return DecorationSet.create(doc, decorations);
 };
 
@@ -178,14 +148,12 @@ const AnalysisHighlights = Extension.create({
 
 interface AnalysisTextViewerProps {
   content: string;
-  jargonWords: string[];
   longSentences: string[];
   acronyms: string[];
 }
 
 export const AnalysisTextViewer = ({
   content,
-  jargonWords,
   longSentences,
   acronyms,
 }: AnalysisTextViewerProps) => {
@@ -210,18 +178,15 @@ export const AnalysisTextViewer = ({
 
     // Dispatch transaction with highlight metadata to trigger decoration rebuild
     const { tr } = editor.state;
-    tr.setMeta(highlightPluginKey, { jargonWords, longSentences, acronyms });
+    tr.setMeta(highlightPluginKey, { longSentences, acronyms });
     editor.view.dispatch(tr);
     initialContentSet.current = true;
-  }, [jargonWords, longSentences, acronyms, editor, content]);
+  }, [longSentences, acronyms, editor, content]);
 
   return (
     <div className="border border-[#ddd] rounded-lg bg-white overflow-hidden flex flex-col h-full">
       {/* Legend */}
       <div className="bg-[#f8f9fa] border-b border-[#ddd] p-3 flex items-center gap-4 text-xs shrink-0">
-        <div className="flex items-center gap-1">
-          <span className="jargon-highlight">Complex words</span>
-        </div>
         <div className="flex items-center gap-1">
           <span className="acronym-highlight">Acronym</span>
         </div>

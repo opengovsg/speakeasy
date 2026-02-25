@@ -17,7 +17,6 @@ export interface ReadabilityMetrics {
   sentenceCount: number;
   avgWordsPerSentence: number;
   avgSyllablesPerWord: number;
-  complexWords: number;
   longSentences: number;
   jargonWords: string[];
 }
@@ -343,9 +342,6 @@ export const calculateReadability = (
   // Flesch Reading Ease
   const readingEase = 206.835 - 1.015 * avgWordsPerSentence - 84.6 * avgSyllablesPerWord;
 
-  // Count complex words (3+ syllables)
-  const complexWords = words.filter((w) => countSyllables(w) >= 3).length;
-
   // Count long sentences
   const longSentences = sentences.filter(
     (s) => getWords(s).length >= LONG_SENTENCE_WORD_THRESHOLD,
@@ -362,7 +358,6 @@ export const calculateReadability = (
     sentenceCount,
     avgWordsPerSentence: Math.round(avgWordsPerSentence * 10) / 10,
     avgSyllablesPerWord: Math.round(avgSyllablesPerWord * 10) / 10,
-    complexWords,
     longSentences,
     jargonWords,
   };
