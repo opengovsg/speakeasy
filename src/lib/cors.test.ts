@@ -46,12 +46,11 @@ describe("isAllowedOrigin", () => {
 
     test("allows custom production domain", () => {
       expect(isAllowedOrigin("https://speakeasy.hack.gov.sg")).toBe(true);
-      expect(isAllowedOrigin("https://speakeasy.hack2026.gov.sg")).toBe(true);
     });
 
     test("allows production domains with trailing path", () => {
       expect(isAllowedOrigin("https://ogp-speakeasy.vercel.app/")).toBe(true);
-      expect(isAllowedOrigin("https://speakeasy.hack2026.gov.sg/")).toBe(true);
+      expect(isAllowedOrigin("https://speakeasy.hack.gov.sg/")).toBe(true);
     });
   });
 
