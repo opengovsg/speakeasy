@@ -1,10 +1,11 @@
-import { useBoolean } from "usehooks-ts";
-import sanitizeHtml from "sanitize-html";
-import { EditorContent } from "@tiptap/react";
-import { cn } from "../lib/cn";
 import Placeholder from "@tiptap/extension-placeholder";
+import { EditorContent } from "@tiptap/react";
 import { Bold, Italic, ChevronDown, ChevronUp, List, ListOrdered } from "lucide-react";
+import sanitizeHtml from "sanitize-html";
+import { useBoolean } from "usehooks-ts";
+
 import { useBaseEditor } from "../hooks/useBaseEditor";
+import { cn } from "../lib/cn";
 
 const BLOCK_TAGS = ["p", "h1", "h2", "h3"] as const;
 

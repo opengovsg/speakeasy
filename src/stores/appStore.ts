@@ -1,9 +1,11 @@
-import { create } from "zustand";
 import sanitizeHtml from "sanitize-html";
+import { create } from "zustand";
+
 import type { ImprovedVersionPayload, Replacement } from "../lib/types";
+
+import { type TargetLevel, TARGET_GRADE_MAP } from "../constants/targetAudience";
 import { convertTextToHTML } from "../lib/htmlUtils";
 import { type ReadabilityMetrics, calculateReadability, runAnalysis } from "../utils/textAnalysis";
-import { type TargetLevel, TARGET_GRADE_MAP } from "../constants/targetAudience";
 
 type ViewStep = "default" | "analyzed" | "improved";
 

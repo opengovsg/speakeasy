@@ -1,16 +1,17 @@
-import { useBoolean } from "usehooks-ts";
 import { isEmpty, map } from "lodash-es";
 import { ArrowLeft, ChevronRight, CircleHelp } from "lucide-react";
-import { AnimatedModal } from "../components/AnimatedModal";
+import { useBoolean } from "usehooks-ts";
+
 import { AnalysisTextViewer } from "../components/AnalysisTextViewer";
+import { AnimatedModal } from "../components/AnimatedModal";
 import { LoadingOverlay } from "../components/LoadingOverlay";
-import { MobileBottomStrip } from "../components/MobileBottomStrip";
 import { MethodologyModal } from "../components/MethodologyModal";
+import { MobileBottomStrip } from "../components/MobileBottomStrip";
 import { useGenerateImproved } from "../hooks/useGenerateImproved";
-import { getEducationLevel, getTargetLevelName } from "../utils/textAnalysis";
-import { plural } from "../utils/plural";
-import { useAppStore } from "../stores/appStore";
 import { cn } from "../lib/cn";
+import { useAppStore } from "../stores/appStore";
+import { plural } from "../utils/plural";
+import { getEducationLevel, getTargetLevelName } from "../utils/textAnalysis";
 
 export const AnalyzedView = () => {
   const {

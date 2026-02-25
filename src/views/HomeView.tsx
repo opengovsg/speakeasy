@@ -1,7 +1,7 @@
-import { DefaultView } from "./DefaultView";
-import { AnalyzedView } from "./AnalyzedView";
-import { ImprovedView } from "./ImprovedView";
 import { useAppStore } from "../stores/appStore";
+import { AnalyzedView } from "./AnalyzedView";
+import { DefaultView } from "./DefaultView";
+import { ImprovedView } from "./ImprovedView";
 
 export const HomeView = () => {
   const viewStep = useAppStore((s) => s.viewStep);

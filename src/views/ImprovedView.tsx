@@ -1,20 +1,19 @@
 import "@opengovsg/confetti/confetti.css";
-
 import { PopoverConfetti } from "@opengovsg/confetti";
-
-import { useState, useEffect, useRef } from "react";
-import { useBoolean } from "usehooks-ts";
-import { difference } from "lodash-es";
 import { AnimatePresence, motion } from "framer-motion";
+import { difference } from "lodash-es";
 import { Plus, Copy, Check, ChevronRight, FilePen } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
 import { sileo } from "sileo";
-import { AnimatedModal } from "../components/AnimatedModal";
+import { useBoolean } from "usehooks-ts";
+
 import { AnalysisTextViewer } from "../components/AnalysisTextViewer";
+import { AnimatedModal } from "../components/AnimatedModal";
 import { ImprovedVersionViewer } from "../components/ImprovedVersionViewer";
-import { getEducationLevel } from "../utils/textAnalysis";
-import { plural } from "../utils/plural";
-import { useAppStore } from "../stores/appStore";
 import { cn } from "../lib/cn";
+import { useAppStore } from "../stores/appStore";
+import { plural } from "../utils/plural";
+import { getEducationLevel } from "../utils/textAnalysis";
 
 // Base = regular style; critical overrides merged via cn/twMerge
 const bulletBase = "shrink-0 text-[14px] leading-normal text-[#606060]";

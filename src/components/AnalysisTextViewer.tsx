@@ -1,9 +1,11 @@
-import { useEffect, useRef } from "react";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+
 import { Extension } from "@tiptap/core";
-import { EditorContent } from "@tiptap/react";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
-import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import { EditorContent } from "@tiptap/react";
+import { useEffect, useRef } from "react";
+
 import { useBaseEditor } from "../hooks/useBaseEditor";
 import { escapeRegExp } from "../utils/textAnalysis";
 

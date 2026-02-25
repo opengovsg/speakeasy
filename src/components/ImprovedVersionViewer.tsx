@@ -1,15 +1,18 @@
-import { useState, useEffect, useRef } from "react";
-import { useBoolean } from "usehooks-ts";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+
 import { Extension } from "@tiptap/core";
-import { EditorContent } from "@tiptap/react";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
-import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
-import { Bold, Italic, List, ListOrdered, Copy, Check, ChevronDown, ChevronUp } from "lucide-react";
+import { EditorContent } from "@tiptap/react";
 import { escapeRegExp, flatMap, times, compact, map } from "lodash-es";
+import { Bold, Italic, List, ListOrdered, Copy, Check, ChevronDown, ChevronUp } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { useBoolean } from "usehooks-ts";
+
+import type { Replacement } from "../lib/types";
+
 import { useBaseEditor } from "../hooks/useBaseEditor";
 import { cn } from "../lib/cn";
-import type { Replacement } from "../lib/types";
 
 interface ReplacementHighlightData {
   replacements: Replacement[];

@@ -1,4 +1,5 @@
 import { describe, test, expect, beforeEach, afterEach } from "bun:test";
+
 import { isAllowedOrigin } from "./cors";
 
 describe("isAllowedOrigin", () => {

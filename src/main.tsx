@@ -1,15 +1,16 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Routes, Route, Outlet, useLocation } from "react-router-dom";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "sileo";
 import { useSessionStorage } from "usehooks-ts";
+
+import { EntryDisclaimerModal } from "./components/EntryDisclaimerModal.tsx";
 import { Footer } from "./components/Footer.tsx";
 import { StickyBanner } from "./components/StickyBanner.tsx";
-import { EntryDisclaimerModal } from "./components/EntryDisclaimerModal.tsx";
+import { PrivacyPolicy } from "./pages/privacy-policy.tsx";
+import { TermsOfUse } from "./pages/terms-of-use.tsx";
 import { useAppStore } from "./stores/appStore.ts";
 import { HomeView } from "./views/HomeView.tsx";
-import { TermsOfUse } from "./pages/terms-of-use.tsx";
-import { PrivacyPolicy } from "./pages/privacy-policy.tsx";
 import "./index.css";
 
 const queryClient = new QueryClient({

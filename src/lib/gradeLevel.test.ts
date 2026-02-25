@@ -1,4 +1,5 @@
 import { describe, test, expect } from "bun:test";
+
 import { countSyllables, calculateGradeLevel, getTargetLevelDescription } from "./gradeLevel";
 
 describe("countSyllables", () => {

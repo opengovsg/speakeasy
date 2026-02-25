@@ -1,12 +1,13 @@
 import { Hono, type Context } from "hono";
-import { handle } from "hono/vercel";
-import { cors } from "hono/cors";
 import { rateLimiter } from "hono-rate-limiter";
+import { cors } from "hono/cors";
+import { handle } from "hono/vercel";
 import { z } from "zod";
-import { getImprovedText } from "../src/lib/openai";
+
 import { isAllowedOrigin } from "../src/lib/cors";
 import { env } from "../src/lib/env";
 import { extractPlainText } from "../src/lib/htmlUtils";
+import { getImprovedText } from "../src/lib/openai";
 import { createStore } from "../src/lib/redis";
 
 const MIN_CONTENT_LENGTH = 10;

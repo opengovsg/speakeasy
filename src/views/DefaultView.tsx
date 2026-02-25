@@ -1,13 +1,14 @@
 import { motion } from "framer-motion";
 import { pick } from "lodash-es";
 import sanitizeHtml from "sanitize-html";
+
 import { MobileBottomStrip } from "../components/MobileBottomStrip";
 import { RichTextEditor } from "../components/RichTextEditor";
 import { TargetAudienceOption } from "../components/TargetAudienceOption";
-import { useAppStore } from "../stores/appStore";
-import { cn } from "../lib/cn";
 import { DEMO_TEXT } from "../constants/demoContent";
 import { TARGET_OPTIONS } from "../constants/targetAudience";
+import { cn } from "../lib/cn";
+import { useAppStore } from "../stores/appStore";
 
 const TRY_SAMPLE_BUTTON_CLASS =
   "text-[13px] font-medium text-[#2c492e] bg-[#2c492e]/12 hover:bg-[#2c492e]/20 px-3 py-1.5 rounded-md border border-[#2c492e]/30 transition-colors cursor-pointer";
