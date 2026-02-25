@@ -5,8 +5,6 @@
 
 import { z } from "zod";
 
-const isProduction = process.env.NODE_ENV === "production";
-
 // Schema for environment variables
 const envSchema = z
   .object({
@@ -62,9 +60,9 @@ if (!parsed.success) {
 
 const validatedEnv = parsed.data;
 
-// Export validated env vars with proper typing
 export const env = {
-  isProduction,
+  isProduction: validatedEnv.NODE_ENV === "production",
+  NODE_ENV: validatedEnv.NODE_ENV,
 
   // Upstash Redis (required for rate limiting)
   upstash: {
