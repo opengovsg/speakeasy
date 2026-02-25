@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import imgRectangle from "@/assets/e18e45fef349f1b2b1dab47f4889f753259eaee6.png";
+import { TypeAnimation } from "react-type-animation";
 
 import { cn } from "../lib/cn";
 
@@ -15,26 +15,18 @@ const loadingMessages = [
 ];
 
 export const LoadingOverlay = ({ isVisible, message: _message }: LoadingOverlayProps) => {
-  const [rotation, setRotation] = useState(0);
   const [progress, setProgress] = useState(0);
   const [messageIndex, setMessageIndex] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
 
   useEffect(() => {
     if (!isVisible) {
-      setRotation(0);
       setProgress(0);
       setMessageIndex(0);
       setIsAnimating(false);
       return;
     }
 
-    // Rotate image 90 degrees every 0.5 seconds
-    const rotationInterval = setInterval(() => {
-      setRotation((prev) => (prev + 90) % 360);
-    }, 500);
-
-    // Animate progress bar
     const progressInterval = setInterval(() => {
       setProgress((prev) => {
         if (prev >= 100) return 100;
@@ -42,17 +34,15 @@ export const LoadingOverlay = ({ isVisible, message: _message }: LoadingOverlayP
       });
     }, 100);
 
-    // Cycle through messages every 2 seconds with animation
     const messageInterval = setInterval(() => {
       setIsAnimating(true);
       setTimeout(() => {
         setMessageIndex((prev) => (prev + 1) % loadingMessages.length);
         setIsAnimating(false);
-      }, 300); // Half of the animation duration
-    }, 4000); // Changed from 2000 to 4000 for 2 seconds longer display
+      }, 300);
+    }, 4000);
 
     return () => {
-      clearInterval(rotationInterval);
       clearInterval(progressInterval);
       clearInterval(messageInterval);
     };
@@ -61,20 +51,32 @@ export const LoadingOverlay = ({ isVisible, message: _message }: LoadingOverlayP
   if (!isVisible) return null;
 
   return (
-    <div className="fixed inset-0 z-50 backdrop-blur-[4px] bg-[rgba(242,244,241,0.6)] flex items-center justify-center pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]">
+    <div className="fixed inset-0 z-50 backdrop-blur-xs bg-[rgba(242,244,241,0.6)] flex items-center justify-center pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]">
       <div className="flex flex-col gap-4 sm:gap-[27px] items-center w-full max-w-[450px] min-w-0">
-        {/* Rotating Image */}
-        <div
-          className="h-14 w-[58px] sm:h-[81px] sm:w-[85px] relative shrink-0 transition-transform duration-500 ease-in-out"
-          style={{ transform: `rotate(${rotation}deg)` }}
-        >
-          <div className="absolute inset-0 overflow-hidden pointer-events-none">
-            <img
-              alt=""
-              className="absolute h-[413.42%] left-[-47.65%] max-w-none top-[-191.9%] w-[541.18%]"
-              src={imgRectangle}
-            />
-          </div>
+        {/* Typewriter — single line, no overflow (react-type-animation, MIT) */}
+        <div className="min-h-12 w-full min-w-0 flex items-center justify-center shrink-0 font-dm-sans font-medium text-[#2c492e] text-lg sm:text-xl overflow-hidden">
+          <TypeAnimation
+            sequence={[
+              // Same prefix "Making your text " only types once, then we swap the ending
+              "Making your text clearer...",
+              600,
+              "Making your text simpler...",
+              600,
+              "Making your text easier to read.",
+              600,
+              "Making your text crystal clear.",
+              700,
+              "One sec...",
+              400,
+            ]}
+            wrapper="span"
+            speed={48}
+            deletionSpeed={32}
+            repeat={Infinity}
+            cursor
+            className="block text-center whitespace-nowrap overflow-hidden max-w-full"
+            style={{ minHeight: "1.5em", display: "inline-block" }}
+          />
         </div>
 
         {/* Progress Bar */}
