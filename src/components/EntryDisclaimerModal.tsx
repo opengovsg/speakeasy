@@ -4,7 +4,6 @@
  * No close on backdrop click or ESC.
  */
 import { AnimatePresence, motion } from "framer-motion";
-import { useCallback } from "react";
 import { useEventListener } from "usehooks-ts";
 
 import ogpLogo from "@/assets/ogp-logo.png";
@@ -23,16 +22,13 @@ type EntryDisclaimerModalProps = {
 };
 
 export const EntryDisclaimerModal = ({ isOpen, onAcknowledge }: EntryDisclaimerModalProps) => {
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (!isOpen) return;
-      if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    },
-    [isOpen],
-  );
+  const handleKeyDown = (e: KeyboardEvent) => {
+    if (!isOpen) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
 
   useEventListener("keydown", handleKeyDown, undefined, { capture: true });
 
