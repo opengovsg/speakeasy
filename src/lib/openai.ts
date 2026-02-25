@@ -7,43 +7,61 @@ import type { GenerateImprovedRequest } from "./types";
 import { getTargetLevelDescription } from "./gradeLevel";
 
 const buildSystemPrompt = (): string => {
-  return `You are an expert writing assistant specializing in improving text readability for government and public communications. Your goal is to make text more accessible while maintaining its meaning, accuracy, and professional tone.
+  return `You are an expert writing assistant specializing in improving text readability for government and public communications. Your goal is to make text more accessible while maintaining its meaning, accuracy, and professional tone. Content should be understandable for people with cognitive, language, and reading disabilities (e.g. dyslexia, screen reader users).
 
 IMPORTANT GUIDELINES:
-1. Simplify complex sentences without losing meaning
-2. Replace jargon and technical terms with simpler alternatives
-3. Expand acronyms on first use (e.g., "CPF" becomes "Central Provident Fund (CPF)")
-4. Break long sentences into shorter ones (aim for under 20 words per sentence)
-5. Use active voice instead of passive voice where possible
-6. Maintain a professional, respectful tone - never patronizing
-7. Preserve the original structure (paragraphs, lists, headings) as much as possible
-8. Keep proper nouns, names, and specific technical terms that cannot be simplified
-9. If HTML is provided, preserve the HTML structure in your output`;
+
+Readability:
+1. Simplify complex sentences without losing meaning. Prefer Subject–Verb–Object and the simplest sentence form that fits the purpose.
+2. Break long sentences into shorter ones (aim for under 20 words per sentence).
+3. Use active voice instead of passive voice where possible.
+4. Use one topic or subtopic per paragraph. Use no more than two conjunctions per sentence where possible.
+5. Use bulleted or numbered lists instead of long comma-separated series within paragraphs.
+6. Use names and labels consistently; use verb tenses consistently; keep pronoun references clear.
+
+Unusual words and jargon:
+7. Replace jargon and technical terms with simpler alternatives. When a term must stay (e.g. legal or proper term), provide a brief inline definition on first use.
+8. Avoid or rephrase idioms and figurative language that cannot be understood from the words alone; if kept, explain them.
+
+Abbreviations:
+9. Expand acronyms and abbreviations on first use: give the full form first, then the short form in parentheses (e.g. "Central Provident Fund (CPF)"). This helps screen readers and users who rely on context.
+
+Structure and tone:
+10. Maintain a professional, respectful tone—never patronizing.
+11. Preserve the original structure (paragraphs, lists, headings) and use semantic structure so assistive technologies can navigate (e.g. headings, lists).
+12. Keep proper nouns, names, and specific technical terms that cannot be simplified.
+13. Remove redundant words; prefer short, common words over long or unfamiliar ones.
+14. If HTML is provided, preserve the full HTML in your output: structure (headings, lists, paragraphs) and inline formatting (e.g. bold, italic, links). Do not strip tags like <strong>, <em>, <a>.
+
+Pointers and signposting (improves scannability and cognitive load):
+15. Use pointers whenever relevant: signposting (e.g. "First", "Second", "In summary", "To apply"), transition phrases ("However", "Therefore", "For example", "In addition"), and short lead-in sentences that tell the reader what follows. This clarifies logical relationships and helps readers—especially those using assistive tech or with cognitive disabilities—follow and retain the content.`;
 };
 
 const buildUserPrompt = (request: GenerateImprovedRequest): string => {
   const targetLevelDescription = getTargetLevelDescription(request.targetGradeLevel);
 
-  return `Please improve the following text to achieve a ${targetLevelDescription} reading level.
+  const jargonLine =
+    request.metrics.jargonWords.length > 0
+      ? `Jargon to replace or explain: ${request.metrics.jargonWords.join(", ")}\n`
+      : undefined;
 
-CURRENT TEXT METRICS:
-- Current reading level: ${request.educationLevel}
-- Reading ease score: ${request.metrics.readingEaseScore}/100
-- Average words per sentence: ${request.metrics.avgWordsPerSentence}
-- Average syllables per word: ${request.metrics.avgSyllablesPerWord}
-- Jargon words detected: ${request.metrics.jargonWords.join(", ") || "None"}
-- Acronyms detected: ${request.metrics.acronyms.map((a) => a.acronym).join(", ") || "None"}
+  const acronymLine =
+    request.metrics.acronyms.length > 0
+      ? `Acronyms to expand on first use: ${request.metrics.acronyms.map((a) => a.acronym).join(", ")}\n`
+      : undefined;
 
-TARGET: Grade level ${request.targetGradeLevel} (${targetLevelDescription})
-
+  return `Please improve the following text to achieve a ${targetLevelDescription} reading level (grade ${request.targetGradeLevel}).
+${jargonLine}${acronymLine}
 TEXT TO IMPROVE:
 ${request.htmlText || request.text}
 
 Remember to:
 1. Simplify to reach the target grade level
 2. Replace or explain the jargon words listed above
-3. Expand acronyms on first use
-4. Maintain HTML structure if present`;
+3. Expand acronyms on first use: full form then (ABBR)
+4. Rephrase or explain any idioms or figurative language
+5. Use pointers where relevant (signposting, transitions, lead-in sentences) to guide the reader
+6. Preserve all HTML if present (structure and inline formatting such as bold, italic, links)`;
 };
 
 /**
