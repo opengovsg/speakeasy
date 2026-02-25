@@ -5,7 +5,7 @@ import { convertTextToHTML } from "../lib/htmlUtils";
 import { type ReadabilityMetrics, calculateReadability, runAnalysis } from "../utils/textAnalysis";
 import { type TargetLevel, TARGET_GRADE_MAP } from "../constants/targetAudience";
 
-export type ViewStep = "default" | "analyzed" | "improved";
+type ViewStep = "default" | "analyzed" | "improved";
 
 /**
  * App store: data, view step, and business logic.
