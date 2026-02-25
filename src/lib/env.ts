@@ -12,12 +12,8 @@ const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "production", "test"] as const).default("development"),
 
-    // OpenAI (direct — used when not using Vercel AI Gateway)
-    OPENAI_API_KEY: z.string().optional(),
-
-    // Vercel AI Gateway (optional; when set, OpenAI requests go through the gateway)
-    // Create a key at https://vercel.com/d?to=/[team]/~/ai-gateway/api-keys
-    AI_GATEWAY_API_KEY: z.string().optional(),
+    // Pair Foundry (https://engine.pair.gov.sg/) — used for AI improvement
+    PAIR_FOUNDRY_API_KEY: z.string().min(1, "PAIR_FOUNDRY_API_KEY is required"),
 
     // Upstash Redis (required in production for rate limiting)
     // Must be the REST API URL (https://...), NOT the Redis connection string (rediss://...)
@@ -51,18 +47,6 @@ const envSchema = z
     {
       message: "KV_REST_API_URL and KV_REST_API_TOKEN are required in production",
     },
-  )
-  .refine(
-    (data) => {
-      // In production, either OpenAI direct or Vercel AI Gateway must be configured
-      if (data.NODE_ENV === "production") {
-        return !!data.OPENAI_API_KEY || !!data.AI_GATEWAY_API_KEY;
-      }
-      return true;
-    },
-    {
-      message: "Either OPENAI_API_KEY or AI_GATEWAY_API_KEY is required in production",
-    },
   );
 
 // Parse and validate environment variables
@@ -86,14 +70,8 @@ export const env = {
     isConfigured: !!(validatedEnv.KV_REST_API_URL && validatedEnv.KV_REST_API_TOKEN),
   },
 
-  // OpenAI (direct key; used when not using gateway)
-  openai: {
-    apiKey: validatedEnv.OPENAI_API_KEY,
-  },
-
-  // Vercel AI Gateway — when set, use gateway for OpenAI instead of OPENAI_API_KEY
-  gateway: {
-    apiKey: validatedEnv.AI_GATEWAY_API_KEY,
-    isConfigured: !!validatedEnv.AI_GATEWAY_API_KEY,
+  // Pair Foundry (https://engine.pair.gov.sg/)
+  pairFoundry: {
+    apiKey: validatedEnv.PAIR_FOUNDRY_API_KEY,
   },
 } as const;
