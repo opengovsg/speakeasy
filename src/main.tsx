@@ -1,7 +1,15 @@
 import { createRoot } from "react-dom/client";
+import { BrowserRouter, Routes, Route, Outlet, useLocation } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "sileo";
-import App from "./App.tsx";
+import { useSessionStorage } from "usehooks-ts";
+import { Footer } from "./components/Footer.tsx";
+import { StickyBanner } from "./components/StickyBanner.tsx";
+import { EntryDisclaimerModal } from "./components/EntryDisclaimerModal.tsx";
+import { useAppStore } from "./stores/appStore.ts";
+import { HomeView } from "./views/HomeView.tsx";
+import { TermsOfUse } from "./pages/terms-of-use.tsx";
+import { PrivacyPolicy } from "./pages/privacy-policy.tsx";
 import "./index.css";
 
 const queryClient = new QueryClient({
@@ -12,9 +20,42 @@ const queryClient = new QueryClient({
   },
 });
 
+const AppShell = () => {
+  const location = useLocation();
+  const viewStep = useAppStore((s) => s.viewStep);
+  const [acknowledged, setAcknowledged] = useSessionStorage("speakeasy-disclaimer-ack", false);
+  const isHome = location.pathname === "/";
+  const footerInView = isHome && (viewStep === "default" || viewStep === "analyzed");
+
+  return (
+    <div className="min-h-screen bg-[#f4f5f4] flex flex-col font-dm-sans">
+      <EntryDisclaimerModal isOpen={!acknowledged} onAcknowledge={() => setAcknowledged(true)} />
+      <StickyBanner />
+      <div className="flex-1 flex flex-col min-h-0 w-full overflow-y-auto">
+        <Outlet />
+      </div>
+      {footerInView ? (
+        <div className="hidden lg:block">
+          <Footer />
+        </div>
+      ) : (
+        <Footer />
+      )}
+    </div>
+  );
+};
+
 createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={queryClient}>
-    <App />
-    <Toaster position="bottom-right" />
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<AppShell />}>
+          <Route index element={<HomeView />} />
+          <Route path="terms-of-use" element={<TermsOfUse />} />
+          <Route path="privacy-policy" element={<PrivacyPolicy />} />
+        </Route>
+      </Routes>
+      <Toaster position="bottom-right" />
+    </BrowserRouter>
   </QueryClientProvider>,
 );

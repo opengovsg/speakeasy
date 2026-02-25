@@ -1,28 +1,38 @@
+import { Link } from "react-router-dom";
 import { cn } from "../lib/cn";
 
 const linkClassName =
   "text-[12px] lg:text-[14px] text-[#606060] hover:text-[#2c492e] transition-colors";
 
 type FooterLinkProps = {
-  href: string;
+  to: string;
   children: React.ReactNode;
   className?: string;
+  external?: boolean;
 };
 
-const FooterLink = ({ href, children, className }: FooterLinkProps) => (
-  <a href={href} target="_blank" rel="noopener noreferrer" className={cn(linkClassName, className)}>
-    {children}
-  </a>
-);
+const FooterLink = ({ to, children, className, external }: FooterLinkProps) =>
+  external ? (
+    <a
+      href={to}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn(linkClassName, className)}
+    >
+      {children}
+    </a>
+  ) : (
+    <Link to={to} className={cn(linkClassName, className)}>
+      {children}
+    </Link>
+  );
 
 export const Footer = () => (
-  <footer className="mt-2 mb-2 lg:mb-4 max-w-[1400px] mx-auto flex items-center justify-center gap-4 lg:gap-6">
-    <FooterLink href="https://margin-quirky-30157027.figma.site/privacy-policy">
-      Privacy Statement
-    </FooterLink>
-    <FooterLink href="https://margin-quirky-30157027.figma.site/terms-of-use">
-      Terms of Use
-    </FooterLink>
-    <FooterLink href="https://go.gov.sg/speakeasy-interest-form">Contact us</FooterLink>
-  </footer>
+    <footer className="mt-2 mb-2 lg:mb-4 max-w-[1400px] mx-auto flex items-center justify-center gap-4 lg:gap-6">
+      <FooterLink to="/privacy-policy">Privacy Statement</FooterLink>
+      <FooterLink to="/terms-of-use">Terms of Use</FooterLink>
+      <FooterLink to="https://go.gov.sg/speakeasy-interest-form" external>
+        Contact us
+      </FooterLink>
+    </footer>
 );

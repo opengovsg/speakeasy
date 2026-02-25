@@ -1,0 +1,20 @@
+import { DefaultView } from "./DefaultView";
+import { AnalyzedView } from "./AnalyzedView";
+import { ImprovedView } from "./ImprovedView";
+import { useAppStore } from "../stores/appStore";
+
+export const HomeView = () => {
+  const viewStep = useAppStore((s) => s.viewStep);
+
+  switch (viewStep) {
+    case "improved":
+      return <ImprovedView />;
+    case "analyzed":
+      return <AnalyzedView />;
+    case "default":
+      return <DefaultView />;
+    default:
+      const _exhaustiveCheck: never = viewStep;
+      return _exhaustiveCheck;
+  }
+};
