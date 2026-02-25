@@ -3,15 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "vite",
-    "start": "vercel dev",
     "build": "vite build",
-    "lint": "oxlint",
-    "lint:fix": "oxlint --fix --fix-suggestions",
-    "typecheck": "tsgo -p tsconfig.app.json --noEmit && tsgo -p tsconfig.json --noEmit",
+    "dev": "vite",
     "format": "oxfmt --check",
     "format:fix": "oxfmt",
-    "test": "bun test"
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix --fix-suggestions",
+    "start": "vercel dev",
+    "test": "bun test",
+    "typecheck": "tsgo -p tsconfig.app.json --noEmit && tsgo -p tsconfig.json --noEmit"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^2.0.30",
