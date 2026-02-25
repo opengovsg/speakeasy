@@ -22,8 +22,8 @@ export const TargetAudienceOption = ({
   <label
     aria-label={title}
     className={cn(
-      "radio-card flex items-start p-2 rounded-md border cursor-pointer sm:p-2.5 lg:p-3",
-      selected ? "radio-card-selected bg-[#ebf1eb] border-[#2c492e]" : "bg-white border-[#cbd5e1]",
+      "radio-card flex cursor-pointer items-start rounded-md border p-2 sm:p-2.5 lg:p-3",
+      selected ? "radio-card-selected border-[#2c492e] bg-[#ebf1eb]" : "border-[#cbd5e1] bg-white",
     )}
   >
     <input
@@ -32,16 +32,16 @@ export const TargetAudienceOption = ({
       value={value}
       checked={selected}
       onChange={onChange}
-      className="mt-0.5 mr-2.5 lg:mt-1 lg:mr-3 w-4 h-4 text-[#2c492e] border-[#cbd5e1] focus:ring-[#2c492e] shrink-0"
+      className="mt-0.5 mr-2.5 h-4 w-4 shrink-0 border-[#cbd5e1] text-[#2c492e] focus:ring-[#2c492e] lg:mt-1 lg:mr-3"
     />
-    <div className="flex-1 min-w-0">
-      <p className="text-[13px] font-semibold text-[#2c492e] leading-[18px] mb-0.5 lg:text-[14px] lg:leading-[20px] lg:mb-1">
+    <div className="min-w-0 flex-1">
+      <p className="mb-0.5 text-[13px] leading-[18px] font-semibold text-[#2c492e] lg:mb-1 lg:text-[14px] lg:leading-[20px]">
         {title}
       </p>
-      <p className="text-[11px] font-normal text-[#64748b] leading-[15px] lg:text-[12px] lg:leading-[16px] lg:mb-1">
+      <p className="text-[11px] leading-[15px] font-normal text-[#64748b] lg:mb-1 lg:text-[12px] lg:leading-[16px]">
         {main}
       </p>
-      <p className="hidden lg:block text-[12px] font-normal text-[#64748b] leading-[16px]">
+      <p className="hidden text-[12px] leading-[16px] font-normal text-[#64748b] lg:block">
         {additional}
       </p>
     </div>

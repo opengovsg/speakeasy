@@ -49,7 +49,7 @@ export const AnimatedModal = ({
         /* Backdrop: full-screen overlay; bottom-aligned on mobile/tablet, centered on desktop (lg+). */
         <motion.div
           key={modalKey}
-          className="fixed inset-0 bg-black/50 flex items-end lg:items-center justify-center p-0 lg:p-4 z-50"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 lg:items-center lg:p-4"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -69,25 +69,25 @@ export const AnimatedModal = ({
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header: sticky title + close button. */}
-            <div className="sticky top-0 bg-white border-b border-[#e5e5e5] px-3 py-3 lg:px-6 lg:py-4 flex items-center justify-between shrink-0 gap-2">
+            <div className="sticky top-0 flex shrink-0 items-center justify-between gap-2 border-b border-[#e5e5e5] bg-white px-3 py-3 lg:px-6 lg:py-4">
               <h2
                 id={titleId}
-                className="text-[#333333] text-[16px] lg:text-[20px] font-semibold min-w-0 flex-1"
+                className="min-w-0 flex-1 text-[16px] font-semibold text-[#333333] lg:text-[20px]"
               >
                 {title}
               </h2>
               <button
                 onClick={onClose}
-                className="text-[#999999] hover:text-[#333333] transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center -m-2 lg:m-0 touch-manipulation"
+                className="-m-2 flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center text-[#999999] transition-colors hover:text-[#333333] lg:m-0"
                 aria-label="Close"
               >
-                <X className="w-5 h-5" />
+                <X className="h-5 w-5" />
               </button>
             </div>
             {/* Scrollable content: extra bottom padding so last section isn't cut off on curved/safe-area screens. */}
             <div
               className={cn(
-                "p-3 lg:p-6 overflow-y-auto flex-1 min-h-0 overscroll-contain",
+                "min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 lg:p-6",
                 "pb-[calc(3rem+env(safe-area-inset-bottom))] lg:pb-[calc(4rem+env(safe-area-inset-bottom))]",
                 contentClassName,
               )}

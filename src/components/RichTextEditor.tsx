@@ -50,31 +50,31 @@ export const RichTextEditor = ({
 
   return (
     <div
-      className={`border border-[#ddd] rounded-lg bg-white overflow-hidden flex flex-col h-full ${className}`}
+      className={`flex h-full flex-col overflow-hidden rounded-lg border border-[#ddd] bg-white ${className}`}
     >
       {showToolbar && (
-        <div className="sticky top-0 z-10 flex flex-col bg-[#2a2e2a] border-b border-[#dfdfdf] shrink-0">
+        <div className="sticky top-0 z-10 flex shrink-0 flex-col border-b border-[#dfdfdf] bg-[#2a2e2a]">
           {/* Mobile only: collapsible toggle */}
           <button
             type="button"
             onClick={toggleToolbar}
-            className="flex lg:hidden items-center justify-between gap-2 w-full min-h-9 px-2 py-2 text-left hover:bg-[#3a3e3a] transition-colors cursor-pointer text-[#f4f4f4] text-sm leading-5"
+            className="flex min-h-9 w-full cursor-pointer items-center justify-between gap-2 px-2 py-2 text-left text-sm leading-5 text-[#f4f4f4] transition-colors hover:bg-[#3a3e3a] lg:hidden"
             aria-expanded={!toolbarCollapsed}
             aria-label={
               toolbarCollapsed ? "Expand formatting toolbar" : "Collapse formatting toolbar"
             }
           >
-            <span className="leading-5 pl-3">Format</span>
+            <span className="pl-3 leading-5">Format</span>
             {toolbarCollapsed ? (
-              <ChevronDown className="w-5 h-5 shrink-0" />
+              <ChevronDown className="h-5 w-5 shrink-0" />
             ) : (
-              <ChevronUp className="w-5 h-5 shrink-0" />
+              <ChevronUp className="h-5 w-5 shrink-0" />
             )}
           </button>
           {/* Toolbar controls: on mobile/tablet collapse when toolbarCollapsed; on desktop (lg+) always visible */}
           <div
             className={cn(
-              "flex items-center gap-2 p-2 pt-0 flex-wrap lg:pt-2",
+              "flex flex-wrap items-center gap-2 p-2 pt-0 lg:pt-2",
               toolbarCollapsed && "hidden lg:flex",
             )}
           >
@@ -92,7 +92,7 @@ export const RichTextEditor = ({
                   editor?.chain().focus().toggleHeading({ level: 3 }).run();
                 }
               }}
-              className="px-2 py-1 bg-transparent text-[#f4f4f4] text-sm rounded hover:bg-[#3a3e3a] border-none focus:outline-none cursor-pointer"
+              className="cursor-pointer rounded border-none bg-transparent px-2 py-1 text-sm text-[#f4f4f4] hover:bg-[#3a3e3a] focus:outline-none"
               value={
                 editor?.isActive("heading", { level: 1 })
                   ? "h1"
@@ -110,65 +110,65 @@ export const RichTextEditor = ({
               ))}
             </select>
 
-            <div className="w-px h-6 bg-[#ededed]" />
+            <div className="h-6 w-px bg-[#ededed]" />
 
             <button
               type="button"
               onClick={() => editor?.chain().focus().toggleBold().run()}
-              className={`p-1 hover:bg-[#3a3e3a] rounded transition-colors cursor-pointer ${
+              className={`cursor-pointer rounded p-1 transition-colors hover:bg-[#3a3e3a] ${
                 editor?.isActive("bold") ? "bg-[#3a3e3a]" : ""
               }`}
               title="Bold"
             >
-              <Bold className="w-5 h-5 text-[#f4f4f4]" />
+              <Bold className="h-5 w-5 text-[#f4f4f4]" />
             </button>
             <button
               type="button"
               onClick={() => editor?.chain().focus().toggleItalic().run()}
-              className={`p-1 hover:bg-[#3a3e3a] rounded transition-colors cursor-pointer ${
+              className={`cursor-pointer rounded p-1 transition-colors hover:bg-[#3a3e3a] ${
                 editor?.isActive("italic") ? "bg-[#3a3e3a]" : ""
               }`}
               title="Italic"
             >
-              <Italic className="w-5 h-5 text-[#f4f4f4]" />
+              <Italic className="h-5 w-5 text-[#f4f4f4]" />
             </button>
 
-            <div className="w-px h-6 bg-[#ededed]" />
+            <div className="h-6 w-px bg-[#ededed]" />
 
             <button
               type="button"
               onClick={() => editor?.chain().focus().toggleBulletList().run()}
-              className={`p-1 hover:bg-[#3a3e3a] rounded transition-colors cursor-pointer ${
+              className={`cursor-pointer rounded p-1 transition-colors hover:bg-[#3a3e3a] ${
                 editor?.isActive("bulletList") ? "bg-[#3a3e3a]" : ""
               }`}
               title="Bullet List"
             >
-              <List className="w-5 h-5 text-[#f4f4f4]" />
+              <List className="h-5 w-5 text-[#f4f4f4]" />
             </button>
             <button
               type="button"
               onClick={() => editor?.chain().focus().toggleOrderedList().run()}
-              className={`p-1 hover:bg-[#3a3e3a] rounded transition-colors cursor-pointer ${
+              className={`cursor-pointer rounded p-1 transition-colors hover:bg-[#3a3e3a] ${
                 editor?.isActive("orderedList") ? "bg-[#3a3e3a]" : ""
               }`}
               title="Numbered List"
             >
-              <ListOrdered className="w-5 h-5 text-[#f4f4f4]" />
+              <ListOrdered className="h-5 w-5 text-[#f4f4f4]" />
             </button>
           </div>
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto bg-[#fcfcfc] relative min-h-0">
+      <div className="relative min-h-0 flex-1 overflow-y-auto bg-[#fcfcfc]">
         <EditorContent editor={editor} className="min-h-full" />
 
         {/* Custom placeholder overlay */}
         {isEmpty && (
-          <div className="absolute top-0 left-0 p-4 sm:p-6 pointer-events-none text-[#94a3b8] font-inter max-w-[calc(100%-32px)] sm:max-w-[calc(100%-48px)] leading-[1.5]">
-            <div className="text-xl sm:text-[1.875rem] font-bold leading-[1.2] mb-3 sm:mb-4">
+          <div className="pointer-events-none absolute top-0 left-0 max-w-[calc(100%-32px)] p-4 font-inter leading-[1.5] text-[#94a3b8] sm:max-w-[calc(100%-48px)] sm:p-6">
+            <div className="mb-3 text-xl leading-[1.2] font-bold sm:mb-4 sm:text-[1.875rem]">
               Paste in your content and we'll tell you how easy it is to read.
             </div>
-            <div className="text-sm sm:text-base leading-[1.5]">
+            <div className="text-sm leading-[1.5] sm:text-base">
               Paste from clipboard, or just start typing.
             </div>
           </div>

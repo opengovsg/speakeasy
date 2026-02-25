@@ -29,10 +29,10 @@ const AppShell = () => {
   const footerInView = isHome && (viewStep === "default" || viewStep === "analyzed");
 
   return (
-    <div className="min-h-screen bg-[#f4f5f4] flex flex-col font-dm-sans">
+    <div className="flex min-h-screen flex-col bg-[#f4f5f4] font-dm-sans">
       <EntryDisclaimerModal isOpen={!acknowledged} onAcknowledge={() => setAcknowledged(true)} />
       <StickyBanner />
-      <div className="flex-1 flex flex-col min-h-0 w-full overflow-y-auto">
+      <div className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto">
         <Outlet />
       </div>
       {footerInView ? (
