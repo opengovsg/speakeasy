@@ -5,7 +5,7 @@ import { rateLimiter, type Store } from "hono-rate-limiter";
 import { RedisStore } from "@hono-rate-limiter/redis";
 import { Redis } from "@upstash/redis";
 import { z } from "zod";
-import { streamImprovedText } from "../src/lib/openai";
+import { getImprovedText } from "../src/lib/openai";
 import { isAllowedOrigin } from "../src/lib/cors";
 import { env } from "../src/lib/env";
 import { extractPlainText } from "../src/lib/htmlUtils";
@@ -237,17 +237,8 @@ app.post("/generate-improved", async (c) => {
     }
 
     const body = parseResult.data;
-
-    // Stream the AI object so the first bytes are sent within Edge's 25s limit.
-    // Client reads the stream, parses the final JSON, and computes achievedGradeLevel.
-    const streamResult = streamImprovedText(body);
-    const streamResponse = streamResult.toTextStreamResponse({
-      headers: { "Content-Type": "application/json" },
-    });
-    return new Response(streamResponse.body, {
-      status: streamResponse.status,
-      headers: streamResponse.headers,
-    });
+    const result = await getImprovedText(body);
+    return c.json(result);
   } catch (error) {
     // Log detailed error server-side for debugging (never expose to client)
     console.error("Error generating improved version:", error);

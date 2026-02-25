@@ -1,5 +1,6 @@
-import { streamObject } from "ai";
+import { generateObject } from "ai";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
+import { z } from "zod";
 import { env } from "./env";
 import { aiOutputSchema } from "./schemas";
 import type { GenerateImprovedRequest } from "./types";
@@ -49,7 +50,7 @@ Remember to:
  * Stream the improved-text object so the first bytes are sent within Edge's 25s limit.
  * The client should read the stream, parse the final JSON, and compute achievedGradeLevel.
  */
-export const streamImprovedText = (request: GenerateImprovedRequest) => {
+export const getImprovedText = async (request: GenerateImprovedRequest) => {
   const systemPrompt = buildSystemPrompt();
   const userPrompt = buildUserPrompt(request);
 
@@ -59,13 +60,35 @@ export const streamImprovedText = (request: GenerateImprovedRequest) => {
     apiKey: env.pairFoundry.apiKey,
     supportsStructuredOutputs: true,
   });
-  const model = openaiCompatible.chatModel("gpt4o-mini:rsn");
 
-  return streamObject({
-    model,
-    schema: aiOutputSchema,
-    system: systemPrompt,
-    prompt: userPrompt,
-    temperature: 0.7,
-  });
+  let object: z.infer<typeof aiOutputSchema>;
+  try {
+    const response = await generateObject({
+      model: openaiCompatible.chatModel("gpt4o-mini:rsn"),
+      system: systemPrompt,
+      prompt: userPrompt,
+      schema: aiOutputSchema,
+      temperature: 0.7,
+    });
+    object = response.object as z.infer<typeof aiOutputSchema>;
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    throw new Error(`Failed to generate improved text: ${errorMessage}`);
+  }
+
+  if (!object) {
+    throw new Error(
+      "Model response could not be parsed. The model may have refused to respond or the response format was invalid.",
+    );
+  }
+
+  const parsed = aiOutputSchema.safeParse(object);
+  if (!parsed.success) {
+    console.error("Schema validation failed: " + z.treeifyError(parsed.error));
+    throw new Error(
+      "Model response could not be parsed. The model may have refused to respond or the response format was invalid.",
+    );
+  }
+
+  return object;
 };
