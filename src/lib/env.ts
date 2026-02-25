@@ -19,14 +19,13 @@ const envSchema = z
     // Create a key at https://vercel.com/d?to=/[team]/~/ai-gateway/api-keys
     AI_GATEWAY_API_KEY: z.string().optional(),
 
-    // Upstash Redis (required in production for rate limiting)
+    // Upstash Redis (required for rate limiting)
     // Must be the REST API URL (https://...), NOT the Redis connection string (rediss://...)
-    KV_REST_API_URL: z.string().url().optional(),
-    KV_REST_API_TOKEN: z.string().min(1).optional(),
+    KV_REST_API_URL: z.string().url(),
+    KV_REST_API_TOKEN: z.string().min(1),
   })
   .refine(
     (data) => {
-      if (!data.KV_REST_API_URL) return true;
       if (
         data.KV_REST_API_URL.startsWith("redis://") ||
         data.KV_REST_API_URL.startsWith("rediss://")
@@ -38,18 +37,6 @@ const envSchema = z
     {
       message:
         "KV_REST_API_URL must be the Upstash REST API URL (https://...). Use the REST URL from the Upstash console, not the Redis connection string (rediss://...).",
-    },
-  )
-  .refine(
-    (data) => {
-      // In production, Upstash must be configured
-      if (data.NODE_ENV === "production") {
-        return data.KV_REST_API_URL && data.KV_REST_API_TOKEN;
-      }
-      return true;
-    },
-    {
-      message: "KV_REST_API_URL and KV_REST_API_TOKEN are required in production",
     },
   )
   .refine(
@@ -79,11 +66,10 @@ const validatedEnv = parsed.data;
 export const env = {
   isProduction,
 
-  // Upstash Redis (required in production, optional in development)
+  // Upstash Redis (required for rate limiting)
   upstash: {
     url: validatedEnv.KV_REST_API_URL,
     token: validatedEnv.KV_REST_API_TOKEN,
-    isConfigured: !!(validatedEnv.KV_REST_API_URL && validatedEnv.KV_REST_API_TOKEN),
   },
 
   // OpenAI (direct key; used when not using gateway)

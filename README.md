@@ -84,7 +84,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
    - **`OPENAI_API_KEY`** — OpenAI API key ([platform.openai.com](https://platform.openai.com/api-keys))
    - **`AI_GATEWAY_API_KEY`** — Vercel AI Gateway key (when using the gateway)
 
-   For production or to test rate limiting locally, add **`KV_REST_API_URL`** and **`KV_REST_API_TOKEN`** (Upstash Redis). Optional for local dev (in-memory store is used when unset).
+   **Required:** **`KV_REST_API_URL`** and **`KV_REST_API_TOKEN`** (Upstash Redis for rate limiting). Create a database at [Upstash](https://upstash.com/) and use the REST API URL and token from the console.
 
 3. Start the development server:
 
@@ -184,7 +184,7 @@ Generates an improved version of text with simplified language.
 }
 ```
 
-The API is rate-limited (per-IP and global, per minute and per hour). In production it uses Upstash Redis; locally it uses an in-memory store when KV is not set.
+The API is rate-limited (per-IP and global, per minute and per hour) using Upstash Redis.
 
 ## Scripts
 
@@ -208,7 +208,7 @@ The project is configured for deployment on Vercel:
 2. Add environment variables in the Vercel Dashboard:
    - **Option A (direct OpenAI):** `OPENAI_API_KEY` — your OpenAI API key
    - **Option B (Vercel AI Gateway):** `AI_GATEWAY_API_KEY` — create a key at [Vercel AI Gateway](https://vercel.com/d?to=/~/ai-gateway/api-keys)
-   - **Required for production:** `KV_REST_API_URL` and `KV_REST_API_TOKEN` (Upstash Redis for rate limiting)
+   - **Required:** `KV_REST_API_URL` and `KV_REST_API_TOKEN` (Upstash Redis for rate limiting)
 3. Deploy
 
 ## License

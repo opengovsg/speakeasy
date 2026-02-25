@@ -115,16 +115,8 @@ const validateContentType = async (c: Context, next: () => Promise<void>) => {
   await next();
 };
 
-const createStore = (prefix: string): Store | undefined => {
-  if (!env.upstash.isConfigured) {
-    // In-memory store for local development (undefined = default in-memory)
-    return undefined;
-  }
-
-  const redis = new Redis({
-    url: env.upstash.url!,
-    token: env.upstash.token!,
-  });
+const createStore = (prefix: string): Store => {
+  const redis = Redis.fromEnv();
   return new RedisStore({ client: redis, prefix });
 };
 
