@@ -1,5 +1,5 @@
-import { createGateway, streamObject } from "ai";
-import { openai } from "@ai-sdk/openai";
+import { streamObject } from "ai";
+import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { env } from "./env";
 import { aiOutputSchema } from "./schemas";
 import type { GenerateImprovedRequest } from "./types";
@@ -45,11 +45,6 @@ Remember to:
 4. Maintain HTML structure if present`;
 };
 
-// Use Vercel AI Gateway when configured; otherwise OpenAI directly
-const gateway = env.gateway.isConfigured
-  ? createGateway({ apiKey: env.gateway.apiKey ?? "" })
-  : null;
-
 /**
  * Stream the improved-text object so the first bytes are sent within Edge's 25s limit.
  * The client should read the stream, parse the final JSON, and compute achievedGradeLevel.
@@ -57,7 +52,14 @@ const gateway = env.gateway.isConfigured
 export const streamImprovedText = (request: GenerateImprovedRequest) => {
   const systemPrompt = buildSystemPrompt();
   const userPrompt = buildUserPrompt(request);
-  const model = gateway ? gateway("openai/gpt-4o-mini") : openai("gpt-4o-mini");
+
+  const openaiCompatible = createOpenAICompatible({
+    name: "pair-foundry",
+    baseURL: "https://engine.pair.gov.sg/",
+    apiKey: env.pairFoundry.apiKey,
+    supportsStructuredOutputs: true,
+  });
+  const model = openaiCompatible.chatModel("gpt4o-mini:rsn");
 
   return streamObject({
     model,
