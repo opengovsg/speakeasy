@@ -49,7 +49,9 @@ export const TermsOfUse = () => (
       </p>
 
       <h2 className={legalPageStyles.h2}>Nature of this Service</h2>
-      <p className={legalPageStyles.p}>Please see the Schedule for more information and terms concerning this Service.</p>
+      <p className={legalPageStyles.p}>
+        Please see the Schedule for more information and terms concerning this Service.
+      </p>
 
       <h2 className={legalPageStyles.h2}>Licence Terms and Restrictions</h2>
       <p className={legalPageStyles.p}>
@@ -102,8 +104,12 @@ export const TermsOfUse = () => (
           3.2A.6 — make the Service available in or through a network, file-sharing service, service
           bureau or any similar timesharing arrangement or as a managed service provider;
         </li>
-        <li className={legalPageStyles.li}>3.2A.7 — perform any benchmarking tests or analyses of the Service;</li>
-        <li className={legalPageStyles.li}>3.2A.8 — use the Service to create anything that would compete with the Service;</li>
+        <li className={legalPageStyles.li}>
+          3.2A.7 — perform any benchmarking tests or analyses of the Service;
+        </li>
+        <li className={legalPageStyles.li}>
+          3.2A.8 — use the Service to create anything that would compete with the Service;
+        </li>
         <li className={legalPageStyles.li}>
           3.2A.9 — transfer, assign or permit the sharing of license keys to or with a third party;
         </li>
@@ -130,12 +136,14 @@ export const TermsOfUse = () => (
         </li>
       </ul>
       <p className={legalPageStyles.p}>
-        <strong className={legalPageStyles.strong}>3.2B</strong> All express or implied rights to the Service not specifically granted
-        herein are expressly reserved to GovTech.
+        <strong className={legalPageStyles.strong}>3.2B</strong> All express or implied rights to
+        the Service not specifically granted herein are expressly reserved to GovTech.
       </p>
       <p className={legalPageStyles.p}>GovTech reserves the right to:</p>
       <ul className={legalPageStyles.ul}>
-        <li className={legalPageStyles.li}>Update, upgrade or modify this Service from time to time;</li>
+        <li className={legalPageStyles.li}>
+          Update, upgrade or modify this Service from time to time;
+        </li>
         <li className={legalPageStyles.li}>
           Deny or restrict access to or use of the Service by any particular person without
           ascribing any reasons whatsoever;
@@ -166,36 +174,39 @@ export const TermsOfUse = () => (
 
       <h2 className={legalPageStyles.h2}>3A. Account Access and Security</h2>
       <p className={legalPageStyles.p}>
-        <strong className={legalPageStyles.strong}>3A.1.</strong> You are solely responsible for maintaining the confidentiality and
-        security of any authentication credentials (whether provided by you or issued, prescribed,
-        or otherwise approved by GovTech, or allocated to your account associated with your use of
-        the Service, if any) associated with your use of the Service, including the security of any
-        of your devices which store the authentication credentials.
+        <strong className={legalPageStyles.strong}>3A.1.</strong> You are solely responsible for
+        maintaining the confidentiality and security of any authentication credentials (whether
+        provided by you or issued, prescribed, or otherwise approved by GovTech, or allocated to
+        your account associated with your use of the Service, if any) associated with your use of
+        the Service, including the security of any of your devices which store the authentication
+        credentials.
       </p>
       <p className={legalPageStyles.p}>
-        <strong className={legalPageStyles.strong}>3A.2.</strong> GovTech shall be entitled, but not obliged, to verify the identity of
-        the person using the Service. Without prejudice to the foregoing, GovTech is not under any
-        duty to verify that any biometric identifier used with the Service, or on your device,
-        belongs to you.
+        <strong className={legalPageStyles.strong}>3A.2.</strong> GovTech shall be entitled, but not
+        obliged, to verify the identity of the person using the Service. Without prejudice to the
+        foregoing, GovTech is not under any duty to verify that any biometric identifier used with
+        the Service, or on your device, belongs to you.
       </p>
       <p className={legalPageStyles.p}>
-        <strong className={legalPageStyles.strong}>3A.3.</strong> GovTech shall have the sole and absolute discretion to invalidate any
-        authentication credentials at any time, or require you to have to re-authenticate or refresh
-        your authentication credentials at any time, without having to give any reason for the same.
+        <strong className={legalPageStyles.strong}>3A.3.</strong> GovTech shall have the sole and
+        absolute discretion to invalidate any authentication credentials at any time, or require you
+        to have to re-authenticate or refresh your authentication credentials at any time, without
+        having to give any reason for the same.
       </p>
       <p className={legalPageStyles.p}>
-        <strong className={legalPageStyles.strong}>3A.4.</strong> GovTech shall be entitled, but not obliged, to act upon or rely on
-        any instructions, information, transmissions of data, or communications received from the
-        account or use of the Service in relation to your authentication credentials, as if such
-        instructions, information, data or communications were issued by you, whether or not the
-        same was authorised by you.
+        <strong className={legalPageStyles.strong}>3A.4.</strong> GovTech shall be entitled, but not
+        obliged, to act upon or rely on any instructions, information, transmissions of data, or
+        communications received from the account or use of the Service in relation to your
+        authentication credentials, as if such instructions, information, data or communications
+        were issued by you, whether or not the same was authorised by you.
       </p>
       <p className={legalPageStyles.p}>
-        <strong className={legalPageStyles.strong}>3A.5.</strong> For the avoidance of doubt, you are solely responsible for any loss
-        of whatever nature arising from unauthorised or unofficial modifications made to your device
-        which permit or escalate privileged access, or remove restrictions to such access, which are
-        not intended by the manufacturer or provider of your device or operating system of your
-        device (e.g., &quot;rooting&quot; or &quot;jailbreaking&quot; your mobile phone).
+        <strong className={legalPageStyles.strong}>3A.5.</strong> For the avoidance of doubt, you
+        are solely responsible for any loss of whatever nature arising from unauthorised or
+        unofficial modifications made to your device which permit or escalate privileged access, or
+        remove restrictions to such access, which are not intended by the manufacturer or provider
+        of your device or operating system of your device (e.g., &quot;rooting&quot; or
+        &quot;jailbreaking&quot; your mobile phone).
       </p>
 
       <h2 className={legalPageStyles.h2}>Third Party Materials</h2>
@@ -255,9 +266,10 @@ export const TermsOfUse = () => (
         enforcement against you.
       </p>
       <p className={legalPageStyles.p}>
-        <strong className={legalPageStyles.strong}>4.5A</strong> Unless the applicable Third Party Terms permit you to commence legal
-        proceedings against the relevant Third Party, you shall not threaten or commence legal
-        proceedings against a Third Party without GovTech&apos;s prior written approval.
+        <strong className={legalPageStyles.strong}>4.5A</strong> Unless the applicable Third Party
+        Terms permit you to commence legal proceedings against the relevant Third Party, you shall
+        not threaten or commence legal proceedings against a Third Party without GovTech&apos;s
+        prior written approval.
       </p>
       <p className={legalPageStyles.p}>
         For the avoidance of doubt, without prejudice to Clause 4.4, to the extent of any
@@ -270,7 +282,9 @@ export const TermsOfUse = () => (
         your use of any software or service of a Third Party.
       </p>
 
-      <h2 className={legalPageStyles.h2}>Your Consent to Your Data and to Access Functions of Your Device</h2>
+      <h2 className={legalPageStyles.h2}>
+        Your Consent to Your Data and to Access Functions of Your Device
+      </h2>
       <p className={legalPageStyles.p}>
         You hereby grant to GovTech a non-exclusive, worldwide, perpetual and royalty-free right to
         collect, use, disclose, process, modify, adapt, create derivative works of, reproduce, and
@@ -305,33 +319,34 @@ export const TermsOfUse = () => (
 
       <h2 className={legalPageStyles.h2}>5B. Confidentiality</h2>
       <p className={legalPageStyles.p}>
-        <strong className={legalPageStyles.strong}>5B.1.</strong> If you receive information or data (in whatever form) from GovTech or
-        a Third Party which is designated confidential or proprietary or is otherwise reasonably
-        understood to be confidential or proprietary (collectively, &quot;Confidential
-        Information&quot;), you shall not use, disclose or reproduce the Confidential Information
-        except for the purpose for which it was provided to you. If consent to disclose the
-        Confidential Information to a third party is given by GovTech or the Third Party to you, any
-        act or omission in respect of the Confidential Information by the person receiving such
-        Confidential Information shall be deemed to be your act or omission and you agree to be
-        fully liable for the same. In all cases, you shall protect the Confidential Information to
-        the same extent you protect your own confidential information but in no event less than a
-        reasonable standard of care. You shall ensure that any recipients are bound by
-        confidentiality terms at least as restrictive as this Clause.
+        <strong className={legalPageStyles.strong}>5B.1.</strong> If you receive information or data
+        (in whatever form) from GovTech or a Third Party which is designated confidential or
+        proprietary or is otherwise reasonably understood to be confidential or proprietary
+        (collectively, &quot;Confidential Information&quot;), you shall not use, disclose or
+        reproduce the Confidential Information except for the purpose for which it was provided to
+        you. If consent to disclose the Confidential Information to a third party is given by
+        GovTech or the Third Party to you, any act or omission in respect of the Confidential
+        Information by the person receiving such Confidential Information shall be deemed to be your
+        act or omission and you agree to be fully liable for the same. In all cases, you shall
+        protect the Confidential Information to the same extent you protect your own confidential
+        information but in no event less than a reasonable standard of care. You shall ensure that
+        any recipients are bound by confidentiality terms at least as restrictive as this Clause.
       </p>
       <p className={legalPageStyles.p}>
-        <strong className={legalPageStyles.strong}>5B.2.</strong> You shall destroy any Confidential Information immediately upon
-        request by GovTech or the Third Party.
+        <strong className={legalPageStyles.strong}>5B.2.</strong> You shall destroy any Confidential
+        Information immediately upon request by GovTech or the Third Party.
       </p>
       <p className={legalPageStyles.p}>
-        <strong className={legalPageStyles.strong}>5B.3.</strong> In the event: (5B.3.1) you are, or likely to be, required by an order
-        of court to disclose Confidential Information; or (5B.3.2) you have reasonable grounds to
-        suspect the unauthorised use or disclosure or reproduction of Confidential Information; you
-        shall immediately notify GovTech or the Third Party of the same and cooperate with GovTech
-        or the Third Party to prevent or limit such disclosure.
+        <strong className={legalPageStyles.strong}>5B.3.</strong> In the event: (5B.3.1) you are, or
+        likely to be, required by an order of court to disclose Confidential Information; or
+        (5B.3.2) you have reasonable grounds to suspect the unauthorised use or disclosure or
+        reproduction of Confidential Information; you shall immediately notify GovTech or the Third
+        Party of the same and cooperate with GovTech or the Third Party to prevent or limit such
+        disclosure.
       </p>
       <p className={legalPageStyles.p}>
-        <strong className={legalPageStyles.strong}>5B.4.</strong> Nothing in this Clause 5B shall prejudice GovTech&apos;s or the Third
-        Party&apos;s other rights at law.
+        <strong className={legalPageStyles.strong}>5B.4.</strong> Nothing in this Clause 5B shall
+        prejudice GovTech&apos;s or the Third Party&apos;s other rights at law.
       </p>
 
       <h2 className={legalPageStyles.h2}>Disclaimers and Indemnity</h2>
@@ -464,7 +479,8 @@ export const TermsOfUse = () => (
 
       <h2 className={legalPageStyles.h2}>8A. Termination</h2>
       <p className={legalPageStyles.p}>
-        Without prejudice to Clause 3.3 herein: <strong className={legalPageStyles.strong}>8A.1.</strong> In GovTech&apos;s sole and
+        Without prejudice to Clause 3.3 herein:{" "}
+        <strong className={legalPageStyles.strong}>8A.1.</strong> In GovTech&apos;s sole and
         absolute discretion, it may with immediate effect, with or without notice, (i) discontinue
         or terminate the Service and/or the Content (or any part thereof), or (ii) deny or restrict
         your access to and use of the Service and/or the Content (or any part thereof), for any
@@ -472,12 +488,12 @@ export const TermsOfUse = () => (
         of Use shall also terminate.
       </p>
       <p className={legalPageStyles.p}>
-        <strong className={legalPageStyles.strong}>8A.2.</strong> Upon termination of these Terms of Use for any reason all rights
-        and/or licences granted to you under these shall immediately cease and terminate and you
-        must immediately cease all access and use of the Service and the Content. Any termination of
-        these Terms of Use for any reason shall not affect any of GovTech&apos;s rights accrued
-        prior to termination and your obligations under any provisions of these Terms of Use which
-        are meant to survive the termination.
+        <strong className={legalPageStyles.strong}>8A.2.</strong> Upon termination of these Terms of
+        Use for any reason all rights and/or licences granted to you under these shall immediately
+        cease and terminate and you must immediately cease all access and use of the Service and the
+        Content. Any termination of these Terms of Use for any reason shall not affect any of
+        GovTech&apos;s rights accrued prior to termination and your obligations under any provisions
+        of these Terms of Use which are meant to survive the termination.
       </p>
 
       <h2 className={legalPageStyles.h2}>Rights of Third Parties</h2>
@@ -533,22 +549,24 @@ export const TermsOfUse = () => (
 
       <h2 className={legalPageStyles.h2}>10D. Waiver</h2>
       <p className={legalPageStyles.p}>
-        <strong className={legalPageStyles.strong}>10D.1.</strong> Any delay, failure or omission on the part of GovTech in enforcing
-        any right, power, privilege, claim or remedy (&quot;Remedy&quot;), which is conferred under
-        the Terms of Use or at law or in equity, or arises from any breach by you, shall not (a) be
-        deemed to be or be construed as a waiver or variation of the Remedy, or of any other such
-        Remedy, in respect of the particular circumstances in question, or (b) operate so as to bar
-        the enforcement or exercise of the Remedy, or of any other such Remedy in any other
-        subsequent instances.
+        <strong className={legalPageStyles.strong}>10D.1.</strong> Any delay, failure or omission on
+        the part of GovTech in enforcing any right, power, privilege, claim or remedy
+        (&quot;Remedy&quot;), which is conferred under the Terms of Use or at law or in equity, or
+        arises from any breach by you, shall not (a) be deemed to be or be construed as a waiver or
+        variation of the Remedy, or of any other such Remedy, in respect of the particular
+        circumstances in question, or (b) operate so as to bar the enforcement or exercise of the
+        Remedy, or of any other such Remedy in any other subsequent instances.
       </p>
       <p className={legalPageStyles.p}>
-        <strong className={legalPageStyles.strong}>10D.2.</strong> No waiver by GovTech of any breach of the Terms of Use by you shall
-        be deemed to be a waiver of any other or of any subsequent breach.
+        <strong className={legalPageStyles.strong}>10D.2.</strong> No waiver by GovTech of any
+        breach of the Terms of Use by you shall be deemed to be a waiver of any other or of any
+        subsequent breach.
       </p>
       <p className={legalPageStyles.p}>
-        <strong className={legalPageStyles.strong}>10D.3.</strong> Any waiver by GovTech granted under the Terms of Use must be in
-        writing and may be given subject to conditions. Such waiver under the Terms of Use shall be
-        effective only in the instance and for the purpose for which it is given.
+        <strong className={legalPageStyles.strong}>10D.3.</strong> Any waiver by GovTech granted
+        under the Terms of Use must be in writing and may be given subject to conditions. Such
+        waiver under the Terms of Use shall be effective only in the instance and for the purpose
+        for which it is given.
       </p>
 
       <h2 className={legalPageStyles.h2}>10E. Force Majeure</h2>
@@ -651,7 +669,9 @@ export const TermsOfUse = () => (
         using this Service, you are subject to these Terms of Use and any applicable third party
         terms (e.g. distribution or API terms) as set out in the Schedule.
       </p>
-      <p className={legalPageStyles.p}>c. GovTech is NOT responsible for the fulfilment and quality of third party services.</p>
+      <p className={legalPageStyles.p}>
+        c. GovTech is NOT responsible for the fulfilment and quality of third party services.
+      </p>
       <p className={legalPageStyles.p}>
         d. Any issues concerning payment (such as refunds or cancellations), if applicable, should
         be directed to the relevant third party.
