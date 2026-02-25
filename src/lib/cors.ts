@@ -12,7 +12,7 @@ const TEAM_SLUG = "ogp-limited-releases";
 const PRODUCTION_DOMAIN = "ogp-speakeasy.vercel.app";
 
 /** Custom production domain */
-const CUSTOM_DOMAINS = ["speakeasy.hack.gov.sg", "speakeasy.hack2026.gov.sg"];
+const CUSTOM_DOMAIN = "speakeasy.hack.gov.sg";
 
 /**
  * Vercel preview URL patterns with team validation:
@@ -50,7 +50,7 @@ export const isAllowedOrigin = (origin: string): boolean => {
     }
 
     // Allow exact production domains
-    if (hostname === PRODUCTION_DOMAIN || CUSTOM_DOMAINS.includes(hostname)) {
+    if (hostname === PRODUCTION_DOMAIN || hostname === CUSTOM_DOMAIN) {
       return true;
     }
 
