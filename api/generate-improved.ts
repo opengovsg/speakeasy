@@ -1,14 +1,13 @@
 import { Hono, type Context } from "hono";
 import { handle } from "hono/vercel";
 import { cors } from "hono/cors";
-import { rateLimiter, type Store } from "hono-rate-limiter";
-import { RedisStore } from "@hono-rate-limiter/redis";
-import { Redis } from "@upstash/redis";
+import { rateLimiter } from "hono-rate-limiter";
 import { z } from "zod";
 import { getImprovedText } from "../src/lib/openai";
 import { isAllowedOrigin } from "../src/lib/cors";
 import { env } from "../src/lib/env";
 import { extractPlainText } from "../src/lib/htmlUtils";
+import { createStore } from "../src/lib/redis";
 
 const MIN_CONTENT_LENGTH = 10;
 const MAX_CONTENT_LENGTH = 50_000; // 50KB max text length to prevent abuse
@@ -113,19 +112,6 @@ const validateContentType = async (c: Context, next: () => Promise<void>) => {
   }
 
   await next();
-};
-
-const createStore = (prefix: string): Store | undefined => {
-  if (!env.upstash.isConfigured) {
-    // In-memory store for local development (undefined = default in-memory)
-    return undefined;
-  }
-
-  const redis = new Redis({
-    url: env.upstash.url!,
-    token: env.upstash.token!,
-  });
-  return new RedisStore({ client: redis, prefix });
 };
 
 // Helper to extract client IP from request

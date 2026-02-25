@@ -83,7 +83,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
    Configure:
    - **`PAIR_FOUNDRY_API_KEY`** — Pair Foundry API key ([engine.pair.gov.sg](https://engine.pair.gov.sg/))
 
-   For production or to test rate limiting locally, add **`KV_REST_API_URL`** and **`KV_REST_API_TOKEN`** (Upstash Redis). Optional for local dev (in-memory store is used when unset).
+   **Required:** **`KV_REST_API_URL`** and **`KV_REST_API_TOKEN`** (Upstash Redis for rate limiting). Create a database at [Upstash](https://upstash.com/) and use the REST API URL and token from the console.
 
 3. Start the development server:
 
@@ -183,7 +183,7 @@ Generates an improved version of text with simplified language.
 }
 ```
 
-The API is rate-limited (per-IP and global, per minute and per hour). In production it uses Upstash Redis; locally it uses an in-memory store when KV is not set.
+The API is rate-limited (per-IP and global, per minute and per hour) using Upstash Redis.
 
 ## Scripts
 
@@ -205,8 +205,8 @@ The project is configured for deployment on Vercel:
 
 1. Connect your repository to Vercel
 2. Add environment variables in the Vercel Dashboard:
+   - **Required:** `KV_REST_API_URL` and `KV_REST_API_TOKEN` (Upstash Redis for rate limiting)
    - **`PAIR_FOUNDRY_API_KEY`** — Pair Foundry API key ([engine.pair.gov.sg](https://engine.pair.gov.sg/))
-   - **Required for production:** `KV_REST_API_URL` and `KV_REST_API_TOKEN` (Upstash Redis for rate limiting)
 3. Deploy
 
 ## License
