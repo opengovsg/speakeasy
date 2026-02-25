@@ -30,6 +30,7 @@ export const useBaseEditor = ({
     content,
     editable,
     onUpdate: onUpdate ? ({ editor }) => onUpdate(editor as Editor) : undefined,
+    shouldRerenderOnTransaction: true,
     editorProps: {
       attributes: {
         class: "p-4 sm:p-6 focus:outline-none prose prose-slate max-w-none min-h-full font-inter",

@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { pick } from "lodash-es";
+import sanitizeHtml from "sanitize-html";
 import { MobileBottomStrip } from "../components/MobileBottomStrip";
 import { RichTextEditor } from "../components/RichTextEditor";
 import { TargetAudienceOption } from "../components/TargetAudienceOption";
@@ -19,16 +20,11 @@ const START_ANALYSIS_BUTTON_DISABLED = "opacity-50 cursor-not-allowed";
 const START_ANALYSIS_BUTTON_ENABLED = "cursor-pointer";
 
 export const DefaultView = () => {
-  const {
-    text,
-    setText,
-    targetLevel,
-    setTargetLevel,
-    getHasTextContent,
-    analyseText,
-    setViewStep,
-  } = useAppStore();
-  const hasTextContent = getHasTextContent();
+  const { text, setText, targetLevel, setTargetLevel, analyseText, setViewStep } = useAppStore();
+
+  // Compute directly from `text` so React Compiler sees the dependency
+  const hasTextContent =
+    sanitizeHtml(text, { allowedTags: [], allowedAttributes: {} }).trim().length > 0;
 
   const handleStartAnalysis = () => {
     analyseText();
