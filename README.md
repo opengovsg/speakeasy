@@ -5,7 +5,7 @@ A text readability analysis tool that helps make government and public communica
 ## Features
 
 - **Readability Analysis**: Calculates reading level, grade level, and reading ease scores
-- **Jargon Detection**: Identifies complex words and technical terms
+- **Jargon Detection**: Identifies technical terms
 - **Acronym Detection**: Finds acronyms that may need explanation
 - **Long Sentence Detection**: Highlights sentences with 20+ words
 - **AI-Powered Improvement**: Generates simplified versions of text using Pair Foundry (https://engine.pair.gov.sg/)

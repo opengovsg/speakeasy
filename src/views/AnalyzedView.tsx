@@ -112,7 +112,6 @@ export const AnalyzedView = () => {
           <div className="col-span-7 flex flex-col h-[clamp(260px,50vh,500px)] lg:h-full lg:min-h-0">
             <AnalysisTextViewer
               content={text}
-              jargonWords={detectedJargon}
               longSentences={detectedLongSentences}
               acronyms={detectedAcronyms}
             />
@@ -180,7 +179,6 @@ export const AnalyzedView = () => {
                       </span>
                       <span className="text-[12px] sm:text-[13px] text-[#606060] mt-0.5 block">
                         {metrics.longSentences} long sentence{plural(metrics.longSentences)} ·{" "}
-                        {detectedJargon.length} complex word{plural(detectedJargon.length)} ·{" "}
                         {detectedAcronyms.length} acronym{plural(detectedAcronyms.length)}
                       </span>
                     </div>
@@ -267,36 +265,6 @@ export const AnalyzedView = () => {
                 <div className="hidden lg:block bg-[#fdfdfd] rounded-md border border-[#ddd] p-3 sm:p-4 lg:p-5 shrink-0">
                   <div className="flex flex-col gap-0.5 sm:gap-1 mb-2 sm:mb-5">
                     <h3 className="text-[17px] sm:text-[20px] font-semibold text-[#333] mb-0">
-                      Complex words
-                    </h3>
-                    <p className="text-[11px] sm:text-[12px] text-[#606060] lg:text-[14px]">
-                      Technical, complex words are difficult to understand. Consider replacing them
-                      or explaining what they mean.
-                    </p>
-                  </div>
-                  {!isEmpty(detectedJargon) ? (
-                    <div className="flex flex-wrap gap-1.5 sm:gap-2">
-                      {detectedJargon.map((word, index) => (
-                        <div
-                          key={index}
-                          className="bg-[#ddebde] px-2 py-1 rounded text-[12px] sm:text-[14px] text-[#2c492e]"
-                        >
-                          {word}
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="text-center py-6 lg:py-8">
-                      <p className="text-[12px] sm:text-[14px] text-[#94a3b8]">
-                        No complex words detected
-                      </p>
-                    </div>
-                  )}
-                </div>
-
-                <div className="hidden lg:block bg-[#fdfdfd] rounded-md border border-[#ddd] p-3 sm:p-4 lg:p-5 shrink-0">
-                  <div className="flex flex-col gap-0.5 sm:gap-1 mb-2 sm:mb-5">
-                    <h3 className="text-[17px] sm:text-[20px] font-semibold text-[#333] mb-0">
                       Acronyms
                     </h3>
                     <p className="text-[11px] sm:text-[12px] text-[#606060] lg:text-[14px]">
@@ -358,7 +326,7 @@ export const AnalyzedView = () => {
       {/* Methodology Modal - local to this view */}
       <MethodologyModal isOpen={isMethodologyModalOpen} onClose={setIsMethodologyModalOpenFalse} />
 
-      {/* Analysis details modal: one sheet with Long sentences, Complex words, Acronyms — tall and scrollable for phones/curved screens */}
+      {/* Analysis details modal: Long sentences and Acronyms — tall and scrollable for phones/curved screens */}
       <AnimatedModal
         isOpen={isAnalysisDetailsModalOpen}
         onClose={setIsAnalysisDetailsModalOpenFalse}
@@ -390,34 +358,6 @@ export const AnalyzedView = () => {
             </div>
           ) : (
             <p className="text-[13px] sm:text-[14px] text-[#94a3b8]">No data</p>
-          )}
-        </section>
-
-        {/* Complex words */}
-        <section className="mb-6 sm:mb-8" aria-labelledby="section-complex-words">
-          <h3
-            id="section-complex-words"
-            className="text-[#333333] text-[15px] sm:text-[16px] font-semibold mb-2"
-          >
-            Complex words
-          </h3>
-          <p className="text-[13px] sm:text-[14px] text-[#606060] mb-3 sm:mb-4">
-            Technical, complex words are difficult to understand. Consider replacing them or
-            explaining what they mean.
-          </p>
-          {!isEmpty(detectedJargon) ? (
-            <div className="flex flex-wrap gap-1.5 sm:gap-2">
-              {detectedJargon.map((word, index) => (
-                <span
-                  key={index}
-                  className="bg-[#ddebde] px-2 py-1.5 rounded text-[13px] sm:text-[14px] text-[#2c492e]"
-                >
-                  {word}
-                </span>
-              ))}
-            </div>
-          ) : (
-            <p className="text-[13px] sm:text-[14px] text-[#94a3b8]">No complex words detected</p>
           )}
         </section>
 

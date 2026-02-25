@@ -25,10 +25,7 @@ export const ImprovedView = () => {
     replacements,
     updateImprovedContent,
     resetAll,
-    getDetectedJargon,
   } = useAppStore();
-
-  const detectedJargon = getDetectedJargon();
 
   // Local UI state
   const { value: showAllChanges, setTrue: setShowAllChangesTrue } = useBoolean(false);
@@ -310,7 +307,6 @@ export const ImprovedView = () => {
           <div className="flex-1 min-h-0">
             <AnalysisTextViewer
               content={originalText}
-              jargonWords={detectedJargon}
               longSentences={detectedLongSentences}
               acronyms={detectedAcronyms}
             />
@@ -394,7 +390,6 @@ export const ImprovedView = () => {
             {textTab === "original" && (
               <AnalysisTextViewer
                 content={originalText}
-                jargonWords={detectedJargon}
                 longSentences={detectedLongSentences}
                 acronyms={detectedAcronyms}
               />

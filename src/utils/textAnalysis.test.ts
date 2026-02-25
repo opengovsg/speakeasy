@@ -180,14 +180,6 @@ describe("calculateReadability", () => {
     expect(metrics.sentenceCount).toBe(1);
   });
 
-  test("counts complex words correctly", () => {
-    const text = "Understanding comprehensive environmental regulations.";
-    const metrics = calculateReadability(text);
-
-    // Words with 3+ syllables are complex
-    expect(metrics.complexWords).toBeGreaterThan(0);
-  });
-
   test("identifies long sentences", () => {
     // A sentence with more than 20 words
     const text =
