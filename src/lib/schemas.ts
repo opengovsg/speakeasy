@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** Schema for the streamed /generate-improved response (AI object only; client adds achievedGradeLevel). */
+/** Schema for the /generate-improved API response (AI object only; client adds achievedGradeLevel). */
 const replacementSchema = z.object({
   type: z.enum(["jargon", "acronym"]),
   original: z.string(),
@@ -8,7 +8,7 @@ const replacementSchema = z.object({
   reason: z.string(),
 });
 
-export const streamedImproveResponseSchema = z.object({
+export const improveResponseSchema = z.object({
   improvedText: z.string(),
   changesMade: z.array(z.string()),
   criticalChanges: z.array(z.string()),

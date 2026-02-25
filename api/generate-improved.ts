@@ -257,7 +257,6 @@ app.get("/health", (c) => {
   return c.json({ status: "ok", timestamp: new Date().toISOString() });
 });
 
-// Edge runtime: streaming sends first bytes within 25s so we avoid the timeout.
 export const config = {
   runtime: "edge",
 };

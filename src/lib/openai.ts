@@ -47,8 +47,8 @@ Remember to:
 };
 
 /**
- * Stream the improved-text object so the first bytes are sent within Edge's 25s limit.
- * The client should read the stream, parse the final JSON, and compute achievedGradeLevel.
+ * Generate improved text and return the structured object.
+ * The client computes achievedGradeLevel from the returned improvedText.
  */
 export const getImprovedText = async (request: GenerateImprovedRequest) => {
   const systemPrompt = buildSystemPrompt();
