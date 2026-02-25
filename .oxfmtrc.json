@@ -16,5 +16,8 @@
     "stylesheet": "./src/index.css",
     "functions": ["cn"],
     "preserveWhitespace": true
+  },
+  "sortPackageJson": {
+    "sortScripts": true
   }
 }
