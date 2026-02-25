@@ -12,6 +12,10 @@ import { plural } from "../utils/plural";
 import { useAppStore } from "../stores/appStore";
 import { cn } from "../lib/cn";
 
+// Base = regular style; critical overrides merged via cn/twMerge
+const bulletBase = "shrink-0 text-[14px] leading-normal text-[#606060]";
+const textBase = "text-[14px] leading-normal wrap-break-word min-w-0 text-[#606060]";
+
 export const ImprovedView = () => {
   const {
     originalText,
@@ -121,6 +125,10 @@ export const ImprovedView = () => {
   // Regular changes (excluding critical)
   const regularChanges = difference(changesMade, criticalChanges);
   const totalChangesCount = criticalChanges.length + regularChanges.length;
+  const allChangesWithType: { change: string; critical: boolean }[] = [
+    ...criticalChanges.map((change) => ({ change, critical: true })),
+    ...regularChanges.map((change) => ({ change, critical: false })),
+  ];
 
   return (
     <div className="flex-1 w-full mx-auto flex flex-col min-h-0 pt-3 px-3 pb-0 sm:pt-4 sm:px-4 lg:p-6 max-w-[1440px]">
@@ -260,21 +268,15 @@ export const ImprovedView = () => {
                     </p>
                   )}
                   <ul className="space-y-3 sm:space-y-3">
-                    {/* Critical changes - highlighted */}
-                    {criticalChanges.map((change, index) => (
-                      <li key={`critical-${index}`} className="flex items-start gap-2 min-w-0">
-                        <span className="shrink-0 text-[#2c492e] font-bold mt-0.5">•</span>
-                        <span className="text-[14px] text-[#2c492e] font-medium wrap-break-word min-w-0">
-                          {change}
+                    {allChangesWithType.map(({ change, critical }, index) => (
+                      <li
+                        key={critical ? `critical-${index}` : `change-${index}`}
+                        className="flex items-baseline gap-2 min-w-0"
+                      >
+                        <span className={cn(bulletBase, critical && "text-[#2c492e] font-bold")}>
+                          •
                         </span>
-                      </li>
-                    ))}
-
-                    {/* Regular changes - exclude critical to avoid duplicates */}
-                    {regularChanges.map((change, index) => (
-                      <li key={`change-${index}`} className="flex items-start gap-2 min-w-0">
-                        <span className="shrink-0 text-[#606060] mt-0.5">•</span>
-                        <span className="text-[14px] text-[#606060] wrap-break-word min-w-0">
+                        <span className={cn(textBase, critical && "text-[#2c492e] font-medium")}>
                           {change}
                         </span>
                       </li>
@@ -464,18 +466,15 @@ export const ImprovedView = () => {
                 </p>
               )}
               <ul className="space-y-3">
-                {criticalChanges.map((change, index) => (
-                  <li key={`modal-critical-${index}`} className="flex items-start gap-2 min-w-0">
-                    <span className="shrink-0 text-[#2c492e] font-bold mt-0.5">•</span>
-                    <span className="text-[14px] text-[#2c492e] font-medium wrap-break-word min-w-0">
-                      {change}
+                {allChangesWithType.map(({ change, critical }, index) => (
+                  <li
+                    key={critical ? `modal-critical-${index}` : `modal-change-${index}`}
+                    className="flex items-baseline gap-2 min-w-0"
+                  >
+                    <span className={cn(bulletBase, critical && "text-[#2c492e] font-bold")}>
+                      •
                     </span>
-                  </li>
-                ))}
-                {regularChanges.map((change, index) => (
-                  <li key={`modal-change-${index}`} className="flex items-start gap-2 min-w-0">
-                    <span className="shrink-0 text-[#606060] mt-0.5">•</span>
-                    <span className="text-[14px] text-[#606060] wrap-break-word min-w-0">
+                    <span className={cn(textBase, critical && "text-[#2c492e] font-medium")}>
                       {change}
                     </span>
                   </li>
