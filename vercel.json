@@ -4,6 +4,10 @@
     {
       "source": "/api/:path*",
       "destination": "/api/generate-improved"
+    },
+    {
+      "source": "/((?!api/|assets/|src/|@|node_modules/).*)",
+      "destination": "/index.html"
     }
   ],
   "headers": [
