@@ -1,8 +1,10 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": null,
+  "plugins": ["import", "react-perf", "jsx-a11y"],
   "categories": {},
-  "rules": {},
+  "rules": {
+    "import/no-cycle": ["error", { "maxDepth": 3 }]
+  },
   "settings": {
     "jsx-a11y": {
       "polymorphicPropName": null,

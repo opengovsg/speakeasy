@@ -20,6 +20,7 @@ export const TargetAudienceOption = ({
   onChange,
 }: TargetAudienceOptionProps) => (
   <label
+    aria-label={title}
     className={cn(
       "radio-card flex items-start p-2 rounded-md border cursor-pointer sm:p-2.5 lg:p-3",
       selected ? "radio-card-selected bg-[#ebf1eb] border-[#2c492e]" : "bg-white border-[#cbd5e1]",
