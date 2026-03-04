@@ -40,7 +40,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "connect-src 'self' https://confetti.hack2026.gov.sg/;"
+          "value": "connect-src 'self' https://confetti.gov.sg/;"
         }
       ]
     }
