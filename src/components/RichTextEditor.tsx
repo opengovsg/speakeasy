@@ -52,7 +52,7 @@ export const RichTextEditor = ({
     <div
       className={`flex h-full flex-col overflow-hidden rounded-lg border border-[#ddd] bg-white ${className}`}
     >
-      {showToolbar && (
+      {showToolbar ? (
         <div className="sticky top-0 z-10 flex shrink-0 flex-col border-b border-[#dfdfdf] bg-[#2a2e2a]">
           {/* Mobile only: collapsible toggle */}
           <button
@@ -157,13 +157,13 @@ export const RichTextEditor = ({
             </button>
           </div>
         </div>
-      )}
+      ) : null}
 
       <div className="relative min-h-0 flex-1 overflow-y-auto bg-[#fcfcfc]">
         <EditorContent editor={editor} className="min-h-full" />
 
         {/* Custom placeholder overlay */}
-        {isEmpty && (
+        {isEmpty ? (
           <div className="pointer-events-none absolute top-0 left-0 max-w-[calc(100%-32px)] p-4 font-inter leading-[1.5] text-[#94a3b8] sm:max-w-[calc(100%-48px)] sm:p-6">
             <div className="mb-3 text-xl leading-[1.2] font-bold sm:mb-4 sm:text-[1.875rem]">
               Paste in your content and we'll tell you how easy it is to read.
@@ -172,7 +172,7 @@ export const RichTextEditor = ({
               Paste from clipboard, or just start typing.
             </div>
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );

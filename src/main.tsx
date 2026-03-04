@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Routes, Route, Outlet, useLocation } from "react-router-dom";
 import { Toaster } from "sileo";
@@ -7,11 +8,16 @@ import { useSessionStorage } from "usehooks-ts";
 import { EntryDisclaimerModal } from "./components/EntryDisclaimerModal.tsx";
 import { Footer } from "./components/Footer.tsx";
 import { StickyBanner } from "./components/StickyBanner.tsx";
-import { PrivacyPolicy } from "./pages/privacy-policy.tsx";
-import { TermsOfUse } from "./pages/terms-of-use.tsx";
 import { useAppStore } from "./stores/appStore.ts";
 import { HomeView } from "./views/HomeView.tsx";
 import "./index.css";
+
+const TermsOfUse = lazy(() =>
+  import("./pages/terms-of-use.tsx").then((m) => ({ default: m.TermsOfUse })),
+);
+const PrivacyPolicy = lazy(() =>
+  import("./pages/privacy-policy.tsx").then((m) => ({ default: m.PrivacyPolicy })),
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -52,8 +58,22 @@ createRoot(document.getElementById("root")!).render(
       <Routes>
         <Route path="/" element={<AppShell />}>
           <Route index element={<HomeView />} />
-          <Route path="terms-of-use" element={<TermsOfUse />} />
-          <Route path="privacy-policy" element={<PrivacyPolicy />} />
+          <Route
+            path="terms-of-use"
+            element={
+              <Suspense fallback={null}>
+                <TermsOfUse />
+              </Suspense>
+            }
+          />
+          <Route
+            path="privacy-policy"
+            element={
+              <Suspense fallback={null}>
+                <PrivacyPolicy />
+              </Suspense>
+            }
+          />
         </Route>
       </Routes>
       <Toaster position="bottom-right" />

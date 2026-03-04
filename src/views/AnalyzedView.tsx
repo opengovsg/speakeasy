@@ -1,12 +1,16 @@
 import { isEmpty, map } from "lodash-es";
 import { ArrowLeft, ChevronRight, CircleHelp } from "lucide-react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useBoolean } from "usehooks-ts";
 
 import { AnalysisTextViewer } from "../components/AnalysisTextViewer";
 import { AnimatedModal } from "../components/AnimatedModal";
 import { LoadingOverlay } from "../components/LoadingOverlay";
-import { MethodologyModal } from "../components/MethodologyModal";
 import { MobileBottomStrip } from "../components/MobileBottomStrip";
+
+const MethodologyModal = lazy(() =>
+  import("../components/MethodologyModal").then((m) => ({ default: m.MethodologyModal })),
+);
 import { useGenerateImproved } from "../hooks/useGenerateImproved";
 import { cn } from "../lib/cn";
 import { useAppStore } from "../stores/appStore";
@@ -71,6 +75,10 @@ export const AnalyzedView = () => {
     setTrue: setIsMethodologyModalOpenTrue,
     setFalse: setIsMethodologyModalOpenFalse,
   } = useBoolean(false);
+  const [hasEverOpenedMethodologyModal, setHasEverOpenedMethodologyModal] = useState(false);
+  useEffect(() => {
+    if (isMethodologyModalOpen) setHasEverOpenedMethodologyModal(true);
+  }, [isMethodologyModalOpen]);
   const {
     value: isAnalysisDetailsModalOpen,
     setTrue: setIsAnalysisDetailsModalOpenTrue,
@@ -167,7 +175,7 @@ export const AnalyzedView = () => {
                   </div>
                 )}
               </div>
-              {metrics && (
+              {metrics ? (
                 <div className="shrink-0 border-t border-[#ddd]">
                   <button
                     type="button"
@@ -186,7 +194,7 @@ export const AnalyzedView = () => {
                     <ChevronRight className="h-4 w-4 shrink-0 text-[#999]" aria-hidden />
                   </button>
                 </div>
-              )}
+              ) : null}
             </div>
 
             {/* Tablet/desktop only: separate cards with gaps (original layout) */}
@@ -237,7 +245,7 @@ export const AnalyzedView = () => {
               )}
             </div>
 
-            {metrics && (
+            {metrics ? (
               <>
                 <div className="hidden shrink-0 rounded-md border border-[#ddd] bg-[#fdfdfd] p-3 sm:p-4 lg:block lg:p-5">
                   <div className="mb-2 flex flex-col gap-0.5 sm:mb-3 sm:gap-1">
@@ -293,7 +301,7 @@ export const AnalyzedView = () => {
                   )}
                 </div>
               </>
-            )}
+            ) : null}
           </div>
         </div>
       </div>
@@ -322,10 +330,21 @@ export const AnalyzedView = () => {
         </button>
       </MobileBottomStrip>
 
-      <LoadingOverlay isVisible={isGenerating} message="Generating improved version..." />
+      <LoadingOverlay
+        key={String(isGenerating)}
+        isVisible={isGenerating}
+        message="Generating improved version..."
+      />
 
-      {/* Methodology Modal - local to this view */}
-      <MethodologyModal isOpen={isMethodologyModalOpen} onClose={setIsMethodologyModalOpenFalse} />
+      {/* Methodology Modal - lazy-loaded when first opened; stays mounted for close animation */}
+      {hasEverOpenedMethodologyModal ? (
+        <Suspense fallback={null}>
+          <MethodologyModal
+            isOpen={isMethodologyModalOpen}
+            onClose={setIsMethodologyModalOpenFalse}
+          />
+        </Suspense>
+      ) : null}
 
       {/* Analysis details modal: Long sentences and Acronyms — tall and scrollable for phones/curved screens */}
       <AnimatedModal

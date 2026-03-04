@@ -34,7 +34,7 @@ export const EntryDisclaimerModal = ({ isOpen, onAcknowledge }: EntryDisclaimerM
 
   return (
     <AnimatePresence>
-      {isOpen && (
+      {isOpen ? (
         <motion.div
           key="entry-disclaimer"
           className="fixed inset-0 z-100 flex items-end justify-center bg-black/50 p-0 lg:items-center lg:p-4"
@@ -86,7 +86,7 @@ export const EntryDisclaimerModal = ({ isOpen, onAcknowledge }: EntryDisclaimerM
             </div>
           </motion.div>
         </motion.div>
-      )}
+      ) : null}
     </AnimatePresence>
   );
 };

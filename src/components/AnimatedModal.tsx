@@ -45,7 +45,7 @@ export const AnimatedModal = ({
 }: AnimatedModalProps) => {
   return (
     <AnimatePresence>
-      {isOpen && (
+      {isOpen ? (
         /* Backdrop: full-screen overlay; bottom-aligned on mobile/tablet, centered on desktop (lg+). */
         <motion.div
           key={modalKey}
@@ -96,7 +96,7 @@ export const AnimatedModal = ({
             </div>
           </motion.div>
         </motion.div>
-      )}
+      ) : null}
     </AnimatePresence>
   );
 };
