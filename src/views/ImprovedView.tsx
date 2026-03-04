@@ -125,7 +125,7 @@ export const ImprovedView = () => {
     }
   };
 
-  // Regular changes (excluding critical)
+  // Regular changes (excluding critical); React Compiler auto-optimizes
   const regularChanges = difference(changesMade, criticalChanges);
   const totalChangesCount = criticalChanges.length + regularChanges.length;
   const allChangesWithType: { change: string; critical: boolean }[] = [
@@ -264,12 +264,12 @@ export const ImprovedView = () => {
                 </div>
               ) : (
                 <>
-                  {metrics && (
+                  {metrics ? (
                     <p className="mb-4 text-[14px] wrap-break-word text-[#606060]">
                       Your original text was at a {getEducationLevel(metrics.gradeLevel).level}{" "}
                       level.
                     </p>
-                  )}
+                  ) : null}
                   <ul className="space-y-3 sm:space-y-3">
                     {allChangesWithType.map(({ change, critical }, index) => (
                       <li
@@ -356,7 +356,7 @@ export const ImprovedView = () => {
                 Improved version
               </button>
             </div>
-            {textTab === "improved" && (
+            {textTab === "improved" ? (
               <button
                 type="button"
                 onClick={handleCopyImproved}
@@ -374,17 +374,17 @@ export const ImprovedView = () => {
                   </>
                 )}
               </button>
-            )}
+            ) : null}
           </div>
           <div className="min-h-0 flex-1 overflow-hidden">
-            {textTab === "original" && (
+            {textTab === "original" ? (
               <AnalysisTextViewer
                 content={originalText}
                 longSentences={detectedLongSentences}
                 acronyms={detectedAcronyms}
               />
-            )}
-            {textTab === "improved" && (
+            ) : null}
+            {textTab === "improved" ? (
               <ImprovedVersionViewer
                 content={improvedVersion}
                 originalContent={originalText}
@@ -393,7 +393,7 @@ export const ImprovedView = () => {
                 onCopy={handleCopyImproved}
                 copied={copiedImproved}
               />
-            )}
+            ) : null}
           </div>
         </div>
       </div>
@@ -463,11 +463,11 @@ export const ImprovedView = () => {
             <p className="text-[14px] text-[#94a3b8]">No changes detected</p>
           ) : (
             <>
-              {metrics && (
+              {metrics ? (
                 <p className="mb-4 text-[14px] wrap-break-word text-[#606060]">
                   Your original text was at a {getEducationLevel(metrics.gradeLevel).level} level.
                 </p>
-              )}
+              ) : null}
               <ul className="space-y-3">
                 {allChangesWithType.map(({ change, critical }, index) => (
                   <li
@@ -490,7 +490,7 @@ export const ImprovedView = () => {
 
       {/* Start new confirmation modal — responsive: mobile (full-width card, touch targets) + tablet/desktop */}
       <AnimatePresence>
-        {isStartNewModalOpen && (
+        {isStartNewModalOpen ? (
           <motion.div
             key="start-new-modal"
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-4 backdrop-blur-[6px] sm:p-6"
@@ -570,7 +570,7 @@ export const ImprovedView = () => {
               </div>
             </motion.div>
           </motion.div>
-        )}
+        ) : null}
       </AnimatePresence>
 
       <div style={{ position: "fixed", bottom: "1rem", right: "1rem" }}>

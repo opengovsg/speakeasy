@@ -175,7 +175,7 @@ export const ImprovedVersionViewer = ({
     return () => clearTimeout(t);
   }, [replacements, originalContent, editor, content]);
 
-  // Handle tooltip events
+  // Handle tooltip events (React Compiler auto-memoizes these callbacks)
   const handleMouseOver = (e: MouseEvent) => {
     const target = e.target as HTMLElement;
     if (target.classList.contains("replacement-highlight")) {
@@ -321,7 +321,7 @@ export const ImprovedVersionViewer = ({
       </div>
 
       {/* Tooltip — responsive: wrap on small screens, larger tap target for touch */}
-      {tooltipContent && (
+      {tooltipContent ? (
         <div
           className="pointer-events-none fixed z-50 max-w-[min(90vw,280px)] -translate-x-1/2 -translate-y-full rounded bg-[#2c492e] px-2.5 py-1.5 text-[11px] text-white shadow-lg sm:max-w-none sm:px-3 sm:py-1.5 sm:text-xs sm:whitespace-nowrap"
           style={{
@@ -332,7 +332,7 @@ export const ImprovedVersionViewer = ({
           {tooltipContent}
           <div className="absolute bottom-0 left-1/2 h-0 w-0 -translate-x-1/2 translate-y-full border-t-4 border-r-4 border-l-4 border-transparent border-t-[#2c492e]" />
         </div>
-      )}
+      ) : null}
 
       <style>{`
         .replacement-highlight {

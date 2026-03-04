@@ -19,13 +19,9 @@ export const LoadingOverlay = ({ isVisible, message: _message }: LoadingOverlayP
   const [messageIndex, setMessageIndex] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
 
+  // Key-based remount at call site resets state when visibility toggles; no effect-driven reset
   useEffect(() => {
-    if (!isVisible) {
-      setProgress(0);
-      setMessageIndex(0);
-      setIsAnimating(false);
-      return;
-    }
+    if (!isVisible) return;
 
     const progressInterval = setInterval(() => {
       setProgress((prev) => {
