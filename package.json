@@ -14,7 +14,7 @@
     "typecheck": "tsgo -p tsconfig.app.json --noEmit && tsgo -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@ai-sdk/openai-compatible": "^2.0.33",
+    "@ai-sdk/openai-compatible": "^2.0.35",
     "@hono-rate-limiter/redis": "^0.1.4",
     "@opengovsg/confetti": "^0.1.0",
     "@tanstack/react-query": "^5.90.21",
@@ -24,7 +24,7 @@
     "@tiptap/react": "^3.20.0",
     "@tiptap/starter-kit": "^3.20.0",
     "@upstash/redis": "^1.36.3",
-    "ai": "^6.0.111",
+    "ai": "^6.0.116",
     "diff": "^8.0.3",
     "entities": "^7.0.1",
     "framer-motion": "^12.34.5",
