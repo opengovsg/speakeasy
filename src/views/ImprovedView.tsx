@@ -1,5 +1,5 @@
 import "@opengovsg/confetti/confetti.css";
-import { PopoverConfetti } from "@opengovsg/confetti";
+import { PopoverConfetti, useVisibleAfterDelay } from "@opengovsg/confetti";
 import { AnimatePresence, motion } from "framer-motion";
 import { difference } from "lodash-es";
 import { Plus, Copy, Check, ChevronRight, FilePen } from "lucide-react";
@@ -33,6 +33,9 @@ export const ImprovedView = () => {
     updateImprovedContent,
     resetAll,
   } = useAppStore();
+
+  // Add 7 second delay to the confetti popup
+  const { isVisible } = useVisibleAfterDelay({ delay: 7 * 1000 });
 
   // Local UI state
   const [copiedImproved, setCopiedImproved] = useState(false);
@@ -577,6 +580,7 @@ export const ImprovedView = () => {
         <PopoverConfetti
           surveyId="zol13qa4flssa9yh2n7lfi38"
           publishableKey="cfti_pk_0997d2597f71f89b3f90e1e70aa4dcb6"
+          isSurveyVisible={isVisible}
         />
       </div>
     </div>
