@@ -1,22 +1,29 @@
 import "@opengovsg/confetti/confetti.css";
 import { PopoverConfetti, useVisibleAfterDelay } from "@opengovsg/confetti";
-import { AnimatePresence, motion } from "framer-motion";
 import { difference } from "lodash-es";
-import { Plus, Copy, Check, ChevronRight, FilePen, CircleHelp } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Plus, Copy, Check, ChevronRight, CircleHelp } from "lucide-react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { sileo } from "sileo";
 import { useBoolean } from "usehooks-ts";
 
 import { AnalysisTextViewer } from "../components/AnalysisTextViewer";
-import { AnimatedModal } from "../components/AnimatedModal";
 import { ImprovedVersionViewer } from "../components/ImprovedVersionViewer";
 import { cn } from "../lib/cn";
+import { lazyWithPreload } from "../lib/lazyWithPreload";
 import { useAppStore } from "../stores/appStore";
 import { plural } from "../utils/plural";
 import { getEducationLevel, getTargetLevelName } from "../utils/textAnalysis";
 
-const MethodologyModal = lazy(() =>
+const { Component: MethodologyModal, preload: preloadMethodologyModal } = lazyWithPreload(() =>
   import("../components/MethodologyModal").then((m) => ({ default: m.MethodologyModal })),
+);
+
+const { Component: AnimatedModal, preload: preloadAnimatedModal } = lazyWithPreload(() =>
+  import("../components/AnimatedModal").then((m) => ({ default: m.AnimatedModal })),
+);
+
+const { Component: StartNewModal, preload: preloadStartNewModal } = lazyWithPreload(() =>
+  import("../components/StartNewModal").then((m) => ({ default: m.StartNewModal })),
 );
 
 // Base = regular style; critical overrides merged via cn/twMerge
@@ -50,23 +57,30 @@ export const ImprovedView = () => {
     setFalse: setIsMethodologyModalOpenFalse,
   } = useBoolean(false);
   const [hasEverOpenedMethodologyModal, setHasEverOpenedMethodologyModal] = useState(false);
+  useEffect(() => {
+    if (isMethodologyModalOpen) setHasEverOpenedMethodologyModal(true);
+  }, [isMethodologyModalOpen]);
+
   const {
     value: isStartNewModalOpen,
     setTrue: setIsStartNewModalOpenTrue,
     setFalse: setIsStartNewModalOpenFalse,
   } = useBoolean(false);
+  const [hasEverOpenedStartNewModal, setHasEverOpenedStartNewModal] = useState(false);
+
   const {
     value: isResultsModalOpen,
     setTrue: setIsResultsModalOpenTrue,
     setFalse: setIsResultsModalOpenFalse,
   } = useBoolean(false);
+  const [hasEverOpenedResultsModal, setHasEverOpenedResultsModal] = useState(false);
+  useEffect(() => {
+    if (isResultsModalOpen) setHasEverOpenedResultsModal(true);
+  }, [isResultsModalOpen]);
+
   const [textTab, setTextTab] = useState<"original" | "improved">("improved");
 
   const targetGradeLevel = getTargetGradeLevel();
-
-  useEffect(() => {
-    if (isMethodologyModalOpen) setHasEverOpenedMethodologyModal(true);
-  }, [isMethodologyModalOpen]);
 
   const startNewCancelRef = useRef<HTMLButtonElement>(null);
 
@@ -78,6 +92,7 @@ export const ImprovedView = () => {
   // Escape closes the Start new modal; focus cancel when opened
   useEffect(() => {
     if (!isStartNewModalOpen) return;
+    setHasEverOpenedStartNewModal(true);
     startNewCancelRef.current?.focus();
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setIsStartNewModalOpenFalse();
@@ -165,6 +180,9 @@ export const ImprovedView = () => {
         <div className="flex shrink-0 items-center gap-3">
           <button
             onClick={setIsStartNewModalOpenTrue}
+            onMouseEnter={preloadStartNewModal}
+            onFocus={preloadStartNewModal}
+            onTouchStart={preloadStartNewModal}
             className="flex cursor-pointer touch-manipulation items-center gap-2 rounded-md bg-[#2c492e] px-4 py-2 text-[14px] font-medium text-white transition-colors hover:bg-[#1f3321]"
           >
             <Plus className="h-4 w-4" />
@@ -180,6 +198,9 @@ export const ImprovedView = () => {
           <button
             type="button"
             onClick={setIsResultsModalOpenTrue}
+            onMouseEnter={preloadAnimatedModal}
+            onFocus={preloadAnimatedModal}
+            onTouchStart={preloadAnimatedModal}
             className="w-full touch-manipulation overflow-hidden rounded-md border border-[#ddd] bg-[#fdfdfd] text-left transition-colors hover:bg-[#f8f8f8] active:bg-[#f0f0f0]"
           >
             {/* Reading level: Before | After (green-after design) */}
@@ -196,6 +217,9 @@ export const ImprovedView = () => {
                       e.preventDefault();
                       setIsMethodologyModalOpenTrue();
                     }}
+                    onMouseEnter={preloadMethodologyModal}
+                    onFocus={preloadMethodologyModal}
+                    onTouchStart={preloadMethodologyModal}
                     className="cursor-pointer touch-manipulation text-[#2c492e] hover:text-[#1f3321]"
                     aria-label="How we calculate reading level"
                   >
@@ -261,6 +285,9 @@ export const ImprovedView = () => {
                 <button
                   type="button"
                   onClick={setIsMethodologyModalOpenTrue}
+                  onMouseEnter={preloadMethodologyModal}
+                  onFocus={preloadMethodologyModal}
+                  onTouchStart={preloadMethodologyModal}
                   className="cursor-pointer touch-manipulation text-[#2c492e] hover:text-[#1f3321]"
                   aria-label="How we calculate reading level"
                 >
@@ -459,97 +486,102 @@ export const ImprovedView = () => {
       </div>
 
       {/* Reading level & changes modal (mobile): bottom sheet with same content */}
-      <AnimatedModal
-        isOpen={isResultsModalOpen}
-        onClose={setIsResultsModalOpenFalse}
-        title="Reading level & changes"
-        titleId="results-modal-title"
-        modalKey="results-modal"
-      >
-        {/* Reading Level */}
-        <section className="mb-6 sm:mb-8" aria-labelledby="results-reading-level">
-          <h3
-            id="results-reading-level"
-            className="mb-2 text-[15px] font-semibold text-[#333] sm:mb-3 sm:text-[16px]"
+      {hasEverOpenedResultsModal ? (
+        <Suspense fallback={null}>
+          <AnimatedModal
+            isOpen={isResultsModalOpen}
+            onClose={setIsResultsModalOpenFalse}
+            title="Reading level & changes"
+            titleId="results-modal-title"
+            modalKey="results-modal"
           >
-            Reading level
-          </h3>
-          <p className="mb-2 text-[11px] text-[#606060] sm:text-[12px] lg:text-[14px]">
-            Target: {getTargetLevelName(targetGradeLevel)}.
-          </p>
-          <div className="flex gap-3 sm:gap-4">
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#f8f8f8] p-2.5 sm:p-3">
-              <span className="text-[12px] tracking-wide text-[#606060] uppercase sm:text-[14px]">
-                Before
-              </span>
-              <span className="flex flex-col gap-0.5 text-[14px] font-medium wrap-break-word text-[#606060]">
-                {metrics ? (
-                  <>
-                    <span>{getEducationLevel(metrics.gradeLevel).level}</span>
-                    <span className="text-[12px] text-[#606060] sm:text-[13px]">
-                      Reading ease score: {Math.round(metrics.readingEase)}/100
-                    </span>
-                  </>
-                ) : (
-                  "N/A"
-                )}
-              </span>
-            </div>
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#ebf1eb] p-2.5 sm:p-3">
-              <span className="text-[12px] tracking-wide text-[#606060] uppercase sm:text-[14px]">
-                After
-              </span>
-              <span className="flex flex-col gap-0.5 text-[14px] font-semibold wrap-break-word text-[#2c492e]">
-                {improvedMetrics ? (
-                  <>
-                    <span>{getEducationLevel(improvedMetrics.gradeLevel).level}</span>
-                    <span className="text-[12px] text-[#2c492e] sm:text-[13px]">
-                      Reading ease score: {Math.round(improvedMetrics.readingEase)}/100
-                    </span>
-                  </>
-                ) : (
-                  "N/A"
-                )}
-              </span>
-            </div>
-          </div>
-        </section>
-        {/* Changes Made */}
-        <section aria-labelledby="results-changes-made" className="mb-6 sm:mb-8">
-          <h3
-            id="results-changes-made"
-            className="mb-2 text-[15px] font-semibold text-[#333] sm:mb-3 sm:text-[16px]"
-          >
-            Changes made
-          </h3>
-          {criticalChanges.length === 0 && changesMade.length === 0 ? (
-            <p className="text-[14px] text-[#94a3b8]">No changes detected</p>
-          ) : (
-            <>
-              {metrics ? (
-                <p className="mb-4 text-[14px] wrap-break-word text-[#606060]">
-                  Your original text was at a {getEducationLevel(metrics.gradeLevel).level} level.
-                </p>
-              ) : null}
-              <ul className="space-y-3">
-                {allChangesWithType.map(({ change, critical }, index) => (
-                  <li
-                    key={critical ? `modal-critical-${index}` : `modal-change-${index}`}
-                    className="flex min-w-0 items-baseline gap-2"
-                  >
-                    <span className={cn(bulletBase, critical && "font-bold text-[#2c492e]")}>
-                      •
-                    </span>
-                    <span className={cn(textBase, critical && "font-medium text-[#2c492e]")}>
-                      {change}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </section>
-      </AnimatedModal>
+            {/* Reading Level */}
+            <section className="mb-6 sm:mb-8" aria-labelledby="results-reading-level">
+              <h3
+                id="results-reading-level"
+                className="mb-2 text-[15px] font-semibold text-[#333] sm:mb-3 sm:text-[16px]"
+              >
+                Reading level
+              </h3>
+              <p className="mb-2 text-[11px] text-[#606060] sm:text-[12px] lg:text-[14px]">
+                Target: {getTargetLevelName(targetGradeLevel)}.
+              </p>
+              <div className="flex gap-3 sm:gap-4">
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#f8f8f8] p-2.5 sm:p-3">
+                  <span className="text-[12px] tracking-wide text-[#606060] uppercase sm:text-[14px]">
+                    Before
+                  </span>
+                  <span className="flex flex-col gap-0.5 text-[14px] font-medium wrap-break-word text-[#606060]">
+                    {metrics ? (
+                      <>
+                        <span>{getEducationLevel(metrics.gradeLevel).level}</span>
+                        <span className="text-[12px] text-[#606060] sm:text-[13px]">
+                          Reading ease score: {Math.round(metrics.readingEase)}/100
+                        </span>
+                      </>
+                    ) : (
+                      "N/A"
+                    )}
+                  </span>
+                </div>
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#ebf1eb] p-2.5 sm:p-3">
+                  <span className="text-[12px] tracking-wide text-[#606060] uppercase sm:text-[14px]">
+                    After
+                  </span>
+                  <span className="flex flex-col gap-0.5 text-[14px] font-semibold wrap-break-word text-[#2c492e]">
+                    {improvedMetrics ? (
+                      <>
+                        <span>{getEducationLevel(improvedMetrics.gradeLevel).level}</span>
+                        <span className="text-[12px] text-[#2c492e] sm:text-[13px]">
+                          Reading ease score: {Math.round(improvedMetrics.readingEase)}/100
+                        </span>
+                      </>
+                    ) : (
+                      "N/A"
+                    )}
+                  </span>
+                </div>
+              </div>
+            </section>
+            {/* Changes Made */}
+            <section aria-labelledby="results-changes-made" className="mb-6 sm:mb-8">
+              <h3
+                id="results-changes-made"
+                className="mb-2 text-[15px] font-semibold text-[#333] sm:mb-3 sm:text-[16px]"
+              >
+                Changes made
+              </h3>
+              {criticalChanges.length === 0 && changesMade.length === 0 ? (
+                <p className="text-[14px] text-[#94a3b8]">No changes detected</p>
+              ) : (
+                <>
+                  {metrics ? (
+                    <p className="mb-4 text-[14px] wrap-break-word text-[#606060]">
+                      Your original text was at a {getEducationLevel(metrics.gradeLevel).level}{" "}
+                      level.
+                    </p>
+                  ) : null}
+                  <ul className="space-y-3">
+                    {allChangesWithType.map(({ change, critical }, index) => (
+                      <li
+                        key={critical ? `modal-critical-${index}` : `modal-change-${index}`}
+                        className="flex min-w-0 items-baseline gap-2"
+                      >
+                        <span className={cn(bulletBase, critical && "font-bold text-[#2c492e]")}>
+                          •
+                        </span>
+                        <span className={cn(textBase, critical && "font-medium text-[#2c492e]")}>
+                          {change}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </section>
+          </AnimatedModal>
+        </Suspense>
+      ) : null}
 
       {/* Methodology Modal - lazy-loaded when first opened; stays mounted for close animation */}
       {hasEverOpenedMethodologyModal ? (
@@ -562,89 +594,18 @@ export const ImprovedView = () => {
       ) : null}
 
       {/* Start new confirmation modal — responsive: mobile (full-width card, touch targets) + tablet/desktop */}
-      <AnimatePresence>
-        {isStartNewModalOpen ? (
-          <motion.div
-            key="start-new-modal"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-4 backdrop-blur-[6px] sm:p-6"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-            onClick={setIsStartNewModalOpenFalse}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="start-new-modal-title"
-            aria-describedby="start-new-modal-desc"
-          >
-            <motion.div
-              className="mx-4 max-h-[90vh] w-full max-w-[400px] overflow-y-auto rounded-xl border border-[#e2e8f0] bg-white p-5 shadow-xl sm:mx-6 sm:max-w-[420px] sm:rounded-2xl sm:p-6"
-              initial={{ opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.96 }}
-              transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="mb-5 flex gap-2.5 sm:mb-6 sm:gap-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#e8f5e9] sm:h-9 sm:w-9">
-                  <FilePen className="h-4 w-4 text-[#2c492e] sm:h-[18px] sm:w-[18px]" aria-hidden />
-                </div>
-                <div className="min-w-0">
-                  <h2
-                    id="start-new-modal-title"
-                    className="font-dm-sans text-[17px] font-semibold text-[#1a1a1a] sm:text-[18px]"
-                  >
-                    Start a new analysis?
-                  </h2>
-                  <p
-                    id="start-new-modal-desc"
-                    className="mt-1 font-dm-sans text-[13px] leading-snug text-[#606060] sm:text-[14px]"
-                  >
-                    Your current analysis and improved text will be cleared. Copy your improved text
-                    first if you’d like to keep it.
-                  </p>
-                </div>
-              </div>
-              <div className="flex flex-col gap-5 sm:gap-4">
-                <button
-                  type="button"
-                  onClick={handleCopyImproved}
-                  className="flex min-h-[48px] w-full cursor-pointer touch-manipulation items-center justify-center gap-2 rounded-lg px-3 py-3 font-inter text-[13px] font-medium text-[#2c492e] transition-colors hover:bg-[#f4f5f4] hover:text-[#1f3321] sm:min-h-0 sm:w-auto sm:self-start sm:py-2.5 sm:text-[14px]"
-                >
-                  {copiedImproved ? (
-                    <>
-                      <Check className="h-4 w-4 shrink-0" />
-                      Copied!
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-4 w-4 shrink-0" />
-                      Copy improved text first
-                    </>
-                  )}
-                </button>
-                <div className="flex flex-col-reverse gap-4 sm:flex-row sm:justify-between sm:gap-3">
-                  <button
-                    type="button"
-                    ref={startNewCancelRef}
-                    onClick={setIsStartNewModalOpenFalse}
-                    className="min-h-[52px] cursor-pointer touch-manipulation rounded-lg bg-[#f4f5f4] px-4 py-3 font-inter text-[14px] font-medium text-[#2c492e] transition-colors hover:bg-[#e8ebe8] sm:min-h-[44px] sm:py-2.5"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleConfirmStartNew}
-                    className="min-h-[52px] cursor-pointer touch-manipulation rounded-lg bg-[#2c492e] px-4 py-3 font-inter text-[14px] font-medium text-white transition-colors hover:bg-[#1f3321] sm:min-h-[44px] sm:py-2.5"
-                  >
-                    Start new
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+      {hasEverOpenedStartNewModal ? (
+        <Suspense fallback={null}>
+          <StartNewModal
+            isOpen={isStartNewModalOpen}
+            onClose={setIsStartNewModalOpenFalse}
+            onConfirm={handleConfirmStartNew}
+            onCopyImproved={handleCopyImproved}
+            copiedImproved={copiedImproved}
+            cancelRef={startNewCancelRef}
+          />
+        </Suspense>
+      ) : null}
 
       <div style={{ position: "fixed", bottom: "1rem", right: "1rem" }}>
         <PopoverConfetti

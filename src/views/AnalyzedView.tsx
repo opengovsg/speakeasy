@@ -1,15 +1,19 @@
 import { isEmpty, map } from "lodash-es";
 import { ArrowLeft, ChevronRight, CircleHelp } from "lucide-react";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useBoolean } from "usehooks-ts";
 
 import { AnalysisTextViewer } from "../components/AnalysisTextViewer";
-import { AnimatedModal } from "../components/AnimatedModal";
 import { LoadingOverlay } from "../components/LoadingOverlay";
 import { MobileBottomStrip } from "../components/MobileBottomStrip";
+import { lazyWithPreload } from "../lib/lazyWithPreload";
 
-const MethodologyModal = lazy(() =>
+const { Component: MethodologyModal, preload: preloadMethodologyModal } = lazyWithPreload(() =>
   import("../components/MethodologyModal").then((m) => ({ default: m.MethodologyModal })),
+);
+
+const { Component: AnimatedModal, preload: preloadAnimatedModal } = lazyWithPreload(() =>
+  import("../components/AnimatedModal").then((m) => ({ default: m.AnimatedModal })),
 );
 import { useGenerateImproved } from "../hooks/useGenerateImproved";
 import { cn } from "../lib/cn";
@@ -79,11 +83,16 @@ export const AnalyzedView = () => {
   useEffect(() => {
     if (isMethodologyModalOpen) setHasEverOpenedMethodologyModal(true);
   }, [isMethodologyModalOpen]);
+
   const {
     value: isAnalysisDetailsModalOpen,
     setTrue: setIsAnalysisDetailsModalOpenTrue,
     setFalse: setIsAnalysisDetailsModalOpenFalse,
   } = useBoolean(false);
+  const [hasEverOpenedAnalysisDetailsModal, setHasEverOpenedAnalysisDetailsModal] = useState(false);
+  useEffect(() => {
+    if (isAnalysisDetailsModalOpen) setHasEverOpenedAnalysisDetailsModal(true);
+  }, [isAnalysisDetailsModalOpen]);
 
   return (
     <div className="mx-auto flex min-h-0 w-full max-w-[1280px] flex-1 flex-col px-3 pt-3 pb-0 sm:px-4 sm:pt-4 lg:p-6">
@@ -138,6 +147,9 @@ export const AnalyzedView = () => {
                     </h3>
                     <button
                       onClick={setIsMethodologyModalOpenTrue}
+                      onMouseEnter={preloadMethodologyModal}
+                      onFocus={preloadMethodologyModal}
+                      onTouchStart={preloadMethodologyModal}
                       className="cursor-pointer touch-manipulation text-[#2c492e] hover:text-[#1f3321]"
                       aria-label="How we calculate reading level"
                     >
@@ -180,6 +192,9 @@ export const AnalyzedView = () => {
                   <button
                     type="button"
                     onClick={setIsAnalysisDetailsModalOpenTrue}
+                    onMouseEnter={preloadAnimatedModal}
+                    onFocus={preloadAnimatedModal}
+                    onTouchStart={preloadAnimatedModal}
                     className="flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-3 text-left transition-colors hover:bg-black/[0.03] active:bg-black/[0.05] sm:px-4 sm:py-4"
                   >
                     <div className="min-w-0 flex-1">
@@ -206,6 +221,9 @@ export const AnalyzedView = () => {
                   </h3>
                   <button
                     onClick={setIsMethodologyModalOpenTrue}
+                    onMouseEnter={preloadMethodologyModal}
+                    onFocus={preloadMethodologyModal}
+                    onTouchStart={preloadMethodologyModal}
                     className="cursor-pointer touch-manipulation text-[#2c492e] hover:text-[#1f3321]"
                     aria-label="How we calculate reading level"
                   >
@@ -347,67 +365,71 @@ export const AnalyzedView = () => {
       ) : null}
 
       {/* Analysis details modal: Long sentences and Acronyms — tall and scrollable for phones/curved screens */}
-      <AnimatedModal
-        isOpen={isAnalysisDetailsModalOpen}
-        onClose={setIsAnalysisDetailsModalOpenFalse}
-        title="Analysis details"
-        titleId="analysis-details-modal-title"
-        modalKey="analysis-details-modal"
-        panelClassName="font-dm-sans"
-        contentClassName="rounded-b-none"
-      >
-        {/* Long sentences */}
-        <section className="mb-6 sm:mb-8" aria-labelledby="section-long-sentences">
-          <h3
-            id="section-long-sentences"
-            className="mb-2 text-[15px] font-semibold text-[#333333] sm:text-[16px]"
+      {hasEverOpenedAnalysisDetailsModal ? (
+        <Suspense fallback={null}>
+          <AnimatedModal
+            isOpen={isAnalysisDetailsModalOpen}
+            onClose={setIsAnalysisDetailsModalOpenFalse}
+            title="Analysis details"
+            titleId="analysis-details-modal-title"
+            modalKey="analysis-details-modal"
+            panelClassName="font-dm-sans"
+            contentClassName="rounded-b-none"
           >
-            Long sentences
-          </h3>
-          <p className="mb-3 text-[13px] text-[#606060] sm:mb-4 sm:text-[14px]">
-            Sentences with 20+ words are harder to read. Try breaking them into shorter ones.
-          </p>
-          {metrics ? (
-            <div className="flex flex-wrap items-baseline gap-2">
-              <span className="text-[20px] font-bold text-[#4f4d4d] sm:text-[24px]">
-                {metrics.longSentences}
-              </span>
-              <span className="text-[13px] text-[#606060] sm:text-[14px]">
-                out of {metrics.sentenceCount} sentence{plural(metrics.sentenceCount)}
-              </span>
-            </div>
-          ) : (
-            <p className="text-[13px] text-[#94a3b8] sm:text-[14px]">No data</p>
-          )}
-        </section>
+            {/* Long sentences */}
+            <section className="mb-6 sm:mb-8" aria-labelledby="section-long-sentences">
+              <h3
+                id="section-long-sentences"
+                className="mb-2 text-[15px] font-semibold text-[#333333] sm:text-[16px]"
+              >
+                Long sentences
+              </h3>
+              <p className="mb-3 text-[13px] text-[#606060] sm:mb-4 sm:text-[14px]">
+                Sentences with 20+ words are harder to read. Try breaking them into shorter ones.
+              </p>
+              {metrics ? (
+                <div className="flex flex-wrap items-baseline gap-2">
+                  <span className="text-[20px] font-bold text-[#4f4d4d] sm:text-[24px]">
+                    {metrics.longSentences}
+                  </span>
+                  <span className="text-[13px] text-[#606060] sm:text-[14px]">
+                    out of {metrics.sentenceCount} sentence{plural(metrics.sentenceCount)}
+                  </span>
+                </div>
+              ) : (
+                <p className="text-[13px] text-[#94a3b8] sm:text-[14px]">No data</p>
+              )}
+            </section>
 
-        <section aria-labelledby="section-acronyms" className="mb-6 sm:mb-8">
-          <h3
-            id="section-acronyms"
-            className="mb-2 text-[15px] font-semibold text-[#333333] sm:text-[16px]"
-          >
-            Acronyms
-          </h3>
-          <p className="mb-3 text-[13px] text-[#606060] sm:mb-4 sm:text-[14px]">
-            Acronyms should be explained the first time they appear to ensure clarity for all
-            readers.
-          </p>
-          {!isEmpty(detectedAcronyms) ? (
-            <div className="flex flex-wrap gap-1.5 sm:gap-2">
-              {detectedAcronyms.map((acronym, index) => (
-                <span
-                  key={index}
-                  className="rounded bg-[#ddebde] px-2 py-1.5 text-[13px] text-[#2c492e] sm:text-[14px]"
-                >
-                  {acronym}
-                </span>
-              ))}
-            </div>
-          ) : (
-            <p className="text-[13px] text-[#94a3b8] sm:text-[14px]">No acronyms detected</p>
-          )}
-        </section>
-      </AnimatedModal>
+            <section aria-labelledby="section-acronyms" className="mb-6 sm:mb-8">
+              <h3
+                id="section-acronyms"
+                className="mb-2 text-[15px] font-semibold text-[#333333] sm:text-[16px]"
+              >
+                Acronyms
+              </h3>
+              <p className="mb-3 text-[13px] text-[#606060] sm:mb-4 sm:text-[14px]">
+                Acronyms should be explained the first time they appear to ensure clarity for all
+                readers.
+              </p>
+              {!isEmpty(detectedAcronyms) ? (
+                <div className="flex flex-wrap gap-1.5 sm:gap-2">
+                  {detectedAcronyms.map((acronym, index) => (
+                    <span
+                      key={index}
+                      className="rounded bg-[#ddebde] px-2 py-1.5 text-[13px] text-[#2c492e] sm:text-[14px]"
+                    >
+                      {acronym}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-[13px] text-[#94a3b8] sm:text-[14px]">No acronyms detected</p>
+              )}
+            </section>
+          </AnimatedModal>
+        </Suspense>
+      ) : null}
     </div>
   );
 };
