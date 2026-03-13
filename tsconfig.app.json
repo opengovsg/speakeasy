@@ -18,7 +18,8 @@
     "esModuleInterop": true,
     "paths": {
       "@/*": ["./src/*"]
-    }
+    },
+    "types": ["bun", "node"]
   },
   "include": ["src"]
 }
