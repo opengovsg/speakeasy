@@ -2,8 +2,8 @@ import "@opengovsg/confetti/confetti.css";
 import { PopoverConfetti, useVisibleAfterDelay } from "@opengovsg/confetti";
 import { AnimatePresence, motion } from "framer-motion";
 import { difference } from "lodash-es";
-import { Plus, Copy, Check, ChevronRight, FilePen } from "lucide-react";
-import { useState, useEffect, useRef } from "react";
+import { Plus, Copy, Check, ChevronRight, FilePen, CircleHelp } from "lucide-react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { sileo } from "sileo";
 import { useBoolean } from "usehooks-ts";
 
@@ -13,7 +13,11 @@ import { ImprovedVersionViewer } from "../components/ImprovedVersionViewer";
 import { cn } from "../lib/cn";
 import { useAppStore } from "../stores/appStore";
 import { plural } from "../utils/plural";
-import { getEducationLevel } from "../utils/textAnalysis";
+import { getEducationLevel, getTargetLevelName } from "../utils/textAnalysis";
+
+const MethodologyModal = lazy(() =>
+  import("../components/MethodologyModal").then((m) => ({ default: m.MethodologyModal })),
+);
 
 // Base = regular style; critical overrides merged via cn/twMerge
 const bulletBase = "shrink-0 text-[14px] leading-normal text-[#606060]";
@@ -32,6 +36,7 @@ export const ImprovedView = () => {
     replacements,
     updateImprovedContent,
     resetAll,
+    getTargetGradeLevel,
   } = useAppStore();
 
   // Add 7 second delay to the confetti popup
@@ -39,6 +44,12 @@ export const ImprovedView = () => {
 
   // Local UI state
   const [copiedImproved, setCopiedImproved] = useState(false);
+  const {
+    value: isMethodologyModalOpen,
+    setTrue: setIsMethodologyModalOpenTrue,
+    setFalse: setIsMethodologyModalOpenFalse,
+  } = useBoolean(false);
+  const [hasEverOpenedMethodologyModal, setHasEverOpenedMethodologyModal] = useState(false);
   const {
     value: isStartNewModalOpen,
     setTrue: setIsStartNewModalOpenTrue,
@@ -50,6 +61,12 @@ export const ImprovedView = () => {
     setFalse: setIsResultsModalOpenFalse,
   } = useBoolean(false);
   const [textTab, setTextTab] = useState<"original" | "improved">("improved");
+
+  const targetGradeLevel = getTargetGradeLevel();
+
+  useEffect(() => {
+    if (isMethodologyModalOpen) setHasEverOpenedMethodologyModal(true);
+  }, [isMethodologyModalOpen]);
 
   const startNewCancelRef = useRef<HTMLButtonElement>(null);
 
@@ -166,36 +183,60 @@ export const ImprovedView = () => {
             className="w-full touch-manipulation overflow-hidden rounded-md border border-[#ddd] bg-[#fdfdfd] text-left transition-colors hover:bg-[#f8f8f8] active:bg-[#f0f0f0]"
           >
             {/* Reading level: Before | After (green-after design) */}
-            <div className="flex gap-2 p-3">
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#f8f8f8] p-2">
-                <span className="text-[11px] tracking-wide text-[#606060] uppercase">Before</span>
-                <span className="flex flex-col gap-0.5 text-[13px] leading-tight font-medium wrap-break-word text-[#606060]">
-                  {metrics ? (
-                    <>
-                      <span>{getEducationLevel(metrics.gradeLevel).level}</span>
-                      <span className="text-[12px] text-[#606060]">
-                        Score: {metrics.gradeLevel}
-                      </span>
-                    </>
-                  ) : (
-                    "N/A"
-                  )}
-                </span>
+            <div className="flex flex-col gap-2 p-3">
+              <div className="mb-2">
+                <div className="mb-0.5 flex items-center gap-2 sm:mb-1">
+                  <h3 className="text-[15px] font-semibold text-[#333] sm:text-[16px]">
+                    Reading level
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      setIsMethodologyModalOpenTrue();
+                    }}
+                    className="cursor-pointer touch-manipulation text-[#2c492e] hover:text-[#1f3321]"
+                    aria-label="How we calculate reading level"
+                  >
+                    <CircleHelp className="h-4 w-4 sm:h-5 sm:w-5" />
+                  </button>
+                </div>
+                <p className="text-[11px] text-[#606060] sm:text-[12px]">
+                  Target: {getTargetLevelName(targetGradeLevel)}.
+                </p>
               </div>
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#ebf1eb] p-2">
-                <span className="text-[11px] tracking-wide text-[#606060] uppercase">After</span>
-                <span className="flex flex-col gap-0.5 text-[13px] leading-tight font-semibold wrap-break-word text-[#2c492e]">
-                  {improvedMetrics ? (
-                    <>
-                      <span>{getEducationLevel(improvedMetrics.gradeLevel).level}</span>
-                      <span className="text-[12px] text-[#2c492e]">
-                        Score: {improvedMetrics.gradeLevel}
-                      </span>
-                    </>
-                  ) : (
-                    "N/A"
-                  )}
-                </span>
+              <div className="flex gap-2">
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#f8f8f8] p-2">
+                  <span className="text-[11px] tracking-wide text-[#606060] uppercase">Before</span>
+                  <span className="flex flex-col gap-0.5 text-[13px] leading-tight font-medium wrap-break-word text-[#606060]">
+                    {metrics ? (
+                      <>
+                        <span>{getEducationLevel(metrics.gradeLevel).level}</span>
+                        <span className="text-[12px] text-[#606060]">
+                          Reading ease: {Math.round(metrics.readingEase)}/100
+                        </span>
+                      </>
+                    ) : (
+                      "N/A"
+                    )}
+                  </span>
+                </div>
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#ebf1eb] p-2">
+                  <span className="text-[11px] tracking-wide text-[#606060] uppercase">After</span>
+                  <span className="flex flex-col gap-0.5 text-[13px] leading-tight font-semibold wrap-break-word text-[#2c492e]">
+                    {improvedMetrics ? (
+                      <>
+                        <span>{getEducationLevel(improvedMetrics.gradeLevel).level}</span>
+                        <span className="text-[12px] text-[#2c492e]">
+                          Reading ease: {Math.round(improvedMetrics.readingEase)}/100
+                        </span>
+                      </>
+                    ) : (
+                      "N/A"
+                    )}
+                  </span>
+                </div>
               </div>
             </div>
             {/* Changes made: open modal */}
@@ -212,9 +253,25 @@ export const ImprovedView = () => {
         <div className="col-span-4 hidden min-h-0 shrink-0 flex-col gap-3 overflow-y-auto sm:gap-5 lg:order-3 lg:flex lg:h-full">
           {/* Reading Level Comparison */}
           <div className="shrink-0 rounded-md border border-[#ddd] bg-[#fdfdfd] p-3 sm:p-4 lg:p-5">
-            <h3 className="mb-2 text-[17px] font-semibold text-[#333] sm:mb-3 sm:text-[20px]">
-              Reading level
-            </h3>
+            <div className="mb-2 sm:mb-3 lg:mb-6">
+              <div className="mb-0.5 flex items-center gap-2 sm:mb-1">
+                <h3 className="text-[17px] font-semibold text-[#333] sm:text-[20px]">
+                  Reading level
+                </h3>
+                <button
+                  type="button"
+                  onClick={setIsMethodologyModalOpenTrue}
+                  className="cursor-pointer touch-manipulation text-[#2c492e] hover:text-[#1f3321]"
+                  aria-label="How we calculate reading level"
+                >
+                  <CircleHelp className="h-4 w-4 sm:h-5 sm:w-5" />
+                </button>
+              </div>
+              <p className="text-[11px] text-[#606060] sm:text-[12px] lg:text-[14px]">
+                Recommended target is Secondary 1-2. You're aiming for{" "}
+                {getTargetLevelName(targetGradeLevel)}.
+              </p>
+            </div>
             <div className="flex gap-3 sm:gap-4">
               {/* Before */}
               <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#f8f8f8] p-2.5 sm:p-3">
@@ -226,7 +283,7 @@ export const ImprovedView = () => {
                     <>
                       <span>{getEducationLevel(metrics.gradeLevel).level}</span>
                       <span className="text-[12px] text-[#606060] sm:text-[13px]">
-                        Score: {metrics.gradeLevel}
+                        Reading ease: {Math.round(metrics.readingEase)}/100
                       </span>
                     </>
                   ) : (
@@ -244,7 +301,7 @@ export const ImprovedView = () => {
                     <>
                       <span>{getEducationLevel(improvedMetrics.gradeLevel).level}</span>
                       <span className="text-[12px] text-[#2c492e] sm:text-[13px]">
-                        Score: {improvedMetrics.gradeLevel}
+                        Reading ease: {Math.round(improvedMetrics.readingEase)}/100
                       </span>
                     </>
                   ) : (
@@ -417,6 +474,9 @@ export const ImprovedView = () => {
           >
             Reading level
           </h3>
+          <p className="mb-2 text-[11px] text-[#606060] sm:text-[12px] lg:text-[14px]">
+            Target: {getTargetLevelName(targetGradeLevel)}.
+          </p>
           <div className="flex gap-3 sm:gap-4">
             <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#f8f8f8] p-2.5 sm:p-3">
               <span className="text-[12px] tracking-wide text-[#606060] uppercase sm:text-[14px]">
@@ -427,7 +487,7 @@ export const ImprovedView = () => {
                   <>
                     <span>{getEducationLevel(metrics.gradeLevel).level}</span>
                     <span className="text-[12px] text-[#606060] sm:text-[13px]">
-                      Score: {metrics.gradeLevel}
+                      Reading ease score: {Math.round(metrics.readingEase)}/100
                     </span>
                   </>
                 ) : (
@@ -444,7 +504,7 @@ export const ImprovedView = () => {
                   <>
                     <span>{getEducationLevel(improvedMetrics.gradeLevel).level}</span>
                     <span className="text-[12px] text-[#2c492e] sm:text-[13px]">
-                      Score: {improvedMetrics.gradeLevel}
+                      Reading ease score: {Math.round(improvedMetrics.readingEase)}/100
                     </span>
                   </>
                 ) : (
@@ -490,6 +550,16 @@ export const ImprovedView = () => {
           )}
         </section>
       </AnimatedModal>
+
+      {/* Methodology Modal - lazy-loaded when first opened; stays mounted for close animation */}
+      {hasEverOpenedMethodologyModal ? (
+        <Suspense fallback={null}>
+          <MethodologyModal
+            isOpen={isMethodologyModalOpen}
+            onClose={setIsMethodologyModalOpenFalse}
+          />
+        </Suspense>
+      ) : null}
 
       {/* Start new confirmation modal — responsive: mobile (full-width card, touch targets) + tablet/desktop */}
       <AnimatePresence>
