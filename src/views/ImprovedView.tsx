@@ -1,5 +1,3 @@
-import "@opengovsg/confetti/confetti.css";
-import { PopoverConfetti, useVisibleAfterDelay } from "@opengovsg/confetti";
 import { difference } from "lodash-es";
 import { Plus, Copy, Check, ChevronRight, CircleHelp } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -26,6 +24,10 @@ const { Component: StartNewModal, preload: preloadStartNewModal } = lazyWithPrel
   import("../components/StartNewModal").then((m) => ({ default: m.StartNewModal })),
 );
 
+const { Component: Confetti } = lazyWithPreload(() =>
+  import("../components/Confetti").then((m) => ({ default: m.Confetti })),
+);
+
 // Base = regular style; critical overrides merged via cn/twMerge
 const bulletBase = "shrink-0 text-[14px] leading-normal text-[#606060]";
 const textBase = "text-[14px] leading-normal wrap-break-word min-w-0 text-[#606060]";
@@ -45,9 +47,6 @@ export const ImprovedView = () => {
     resetAll,
     getTargetGradeLevel,
   } = useAppStore();
-
-  // Add 7 second delay to the confetti popup
-  const { isVisible } = useVisibleAfterDelay({ delay: 7 * 1000 });
 
   // Local UI state
   const [copiedImproved, setCopiedImproved] = useState(false);
@@ -607,13 +606,9 @@ export const ImprovedView = () => {
         </Suspense>
       ) : null}
 
-      <div style={{ position: "fixed", bottom: "1rem", right: "1rem" }}>
-        <PopoverConfetti
-          surveyId="zol13qa4flssa9yh2n7lfi38"
-          publishableKey="cfti_pk_0997d2597f71f89b3f90e1e70aa4dcb6"
-          isSurveyVisible={isVisible}
-        />
-      </div>
+      <Suspense fallback={null}>
+        <Confetti />
+      </Suspense>
     </div>
   );
 };
