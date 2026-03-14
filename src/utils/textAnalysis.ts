@@ -61,8 +61,27 @@ export const extractPlainTextFromHTML = (
 ): string => {
   // If DOM parser is provided (browser environment), use it
   if (domParser) {
+    // Sanitize before assigning to innerHTML to avoid executing scripts or event handlers
+    const safeHtml = sanitizeHtml(html, {
+      allowedTags: [
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+        "p",
+        "li",
+        "blockquote",
+        "div",
+        "ul",
+        "ol",
+        "br",
+      ],
+      allowedAttributes: {},
+    });
     const tempDiv = domParser.createElement("div");
-    tempDiv.innerHTML = html;
+    tempDiv.innerHTML = safeHtml;
 
     const extractTextFromNode = (node: ChildNode): string => {
       // If it's a text node, return its content
