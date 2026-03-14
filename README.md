@@ -18,7 +18,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 
 - 🔷 **TypeScript** - Type-safe development with ES2020 target
 - 🚀 **Bun** - Fast JavaScript runtime and package manager
-- ⚛️ **React 18** - UI framework with Vite and SWC
+- ⚛️ **React 19** - UI framework with Vite and SWC
 - ⚡ **Vite** - Build tool and dev server for the frontend
 - 🔥 **Hono** - Lightweight web framework for the API (Vercel Edge Runtime)
 
@@ -34,6 +34,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 - 🎬 **Framer Motion** - Animations and transitions
 - 🐻 **Zustand** - Client state (view step, content, analysis)
 - 📊 **TanStack React Query** - Server state and AI request handling
+- 🛣️ **React Router** - Client-side routing (home, terms, privacy)
 - 🔔 **Sileo** - Toast notifications
 - 🎯 **Lucide React** - Icon set
 - 🪝 **usehooks-ts** - TypeScript-first React hooks
@@ -57,7 +58,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 - 🔎 **oxlint** - Fast Rust-based linter for JavaScript and TypeScript
 - 🎨 **oxfmt** - Rust-based code formatter
 - 🧪 **Bun Test** - Native test runner built into Bun
-- 📐 **tsgo** - TypeScript type checking (app + API)
+- 📐 **tsgo** - TypeScript type checking (app + API), via @typescript/native-preview
 
 ## Getting Started
 
@@ -108,18 +109,22 @@ speakeasy/
 ├── api/
 │   └── generate-improved.ts   # AI text improvement endpoint (Hono, Edge Runtime)
 ├── src/
-│   ├── components/            # React UI (editor, analysis viewer, modals, etc.)
+│   ├── components/            # React UI (editor, modals, viewer, footer, banner, etc.)
 │   ├── constants/             # Demo content, target audience options
 │   ├── hooks/                 # useBaseEditor, useGenerateImproved
 │   ├── lib/                   # Shared code (frontend & API)
 │   │   ├── openai.ts          # AI service (Pair Foundry via @ai-sdk/openai-compatible)
 │   │   ├── env.ts             # Env validation (Pair Foundry / Upstash)
 │   │   ├── cors.ts            # Allowed origins
+│   │   ├── redis.ts           # Upstash Redis client (rate limiting)
 │   │   ├── gradeLevel.ts      # Readability calculations
 │   │   ├── htmlUtils.ts       # HTML/plain text helpers
 │   │   ├── apiErrors.ts       # API error handling
+│   │   ├── schemas.ts         # Zod schemas for API requests
 │   │   ├── cn.ts              # className utility (tailwind-merge)
+│   │   ├── lazyWithPreload.ts # Lazy loading + preload helpers
 │   │   └── types.ts           # Shared types
+│   ├── pages/                 # Legal and static pages (terms-of-use, privacy-policy)
 │   ├── stores/                # Zustand app state (view step, content, etc.)
 │   ├── styles/                # Global CSS
 │   ├── utils/                 # Frontend text analysis
@@ -127,9 +132,9 @@ speakeasy/
 │   │   ├── jargon.ts
 │   │   ├── acronyms.ts
 │   │   └── allWhitelistedWords.ts
-│   ├── views/                 # DefaultView, AnalyzedView, ImprovedView
-│   ├── App.tsx
-│   └── main.tsx
+│   ├── views/                 # HomeView, DefaultView, AnalyzedView, ImprovedView
+│   ├── index.css
+│   └── main.tsx               # App entry, router, lazy routes
 ├── vite.config.ts             # Vite + env-validation plugin
 ├── tsconfig.json              # TypeScript (API)
 ├── tsconfig.app.json          # TypeScript (frontend)
