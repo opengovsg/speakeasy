@@ -80,17 +80,15 @@ export const useAppStore = create<AppStore>((set, get) => ({
   detectedAcronyms: [],
   detectedLongSentences: [],
 
-  // Basic setters (setText also keeps view/analysis in sync: clear analysis when text empty, leave analyzed when text changes)
+  // Basic setters (setText also keeps view/analysis in sync: clear analysis when text empty)
   setText: (newText) => {
-    const { text: oldText, viewStep } = get();
+    const { text: _oldText } = get();
     const hasContent =
       sanitizeHtml(newText, { allowedTags: [], allowedAttributes: {} }).trim().length > 0;
     const cleared = !hasContent;
-    const changedWhileAnalyzed = viewStep === "analyzed" && oldText !== newText;
     set({
       text: newText,
       ...(cleared ? { metrics: null, detectedAcronyms: [], detectedLongSentences: [] } : {}),
-      ...(changedWhileAnalyzed ? { viewStep: "default" } : {}),
     });
   },
   setTargetLevel: (targetLevel) => set({ targetLevel }),
