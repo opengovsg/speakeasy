@@ -82,7 +82,6 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   // Basic setters (setText also keeps view/analysis in sync: clear analysis when text empty)
   setText: (newText) => {
-    const { text: _oldText } = get();
     const hasContent =
       sanitizeHtml(newText, { allowedTags: [], allowedAttributes: {} }).trim().length > 0;
     const cleared = !hasContent;
