@@ -4,11 +4,13 @@ import { cors } from "hono/cors";
 import { handle } from "hono/vercel";
 import { z } from "zod";
 
+import { MIN_WORDS } from "../src/constants/validation";
 import { isAllowedOrigin } from "../src/lib/cors";
 import { env } from "../src/lib/env";
 import { extractPlainText } from "../src/lib/htmlUtils";
 import { getImprovedText } from "../src/lib/openai";
 import { createStore } from "../src/lib/redis";
+import { getWords } from "../src/utils/textAnalysis";
 
 const MIN_CONTENT_LENGTH = 10;
 const MAX_CONTENT_LENGTH = 50_000; // 50KB max text length to prevent abuse
@@ -61,6 +63,13 @@ const generateImprovedRequestSchema = z
       return content.length >= MIN_CONTENT_LENGTH;
     },
     { message: `Text content must be at least ${MIN_CONTENT_LENGTH} characters` },
+  )
+  .refine(
+    (data) => {
+      const content = data.htmlText ? extractPlainText(data.htmlText) : data.text.trim();
+      return getWords(content).length >= MIN_WORDS;
+    },
+    { message: `Text must contain at least ${MIN_WORDS} words.` },
   );
 
 const app = new Hono().basePath("/api");
