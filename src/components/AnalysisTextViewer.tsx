@@ -4,15 +4,14 @@ import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { EditorContent } from "@tiptap/react";
-import { Bold, Italic, List, ListOrdered, ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useBoolean } from "usehooks-ts";
 
 import { useBaseEditor } from "../hooks/useBaseEditor";
 import { cn } from "../lib/cn";
 import { escapeRegExp } from "../utils/textAnalysis";
-
-const BLOCK_TAGS = ["p", "h1", "h2", "h3"] as const;
+import { EditorToolbar } from "./EditorToolbar";
 
 // TipTap schema (StarterKit + heading levels 1–3) aligns with ALLOWED_HTML_TAGS in lib/allowedHtmlTags.ts
 
@@ -277,82 +276,15 @@ export const AnalysisEditor = ({
             toolbarCollapsed && "hidden lg:flex",
           )}
         >
-          <select
-            onChange={(e) => {
-              const val = e.target.value as (typeof BLOCK_TAGS)[number];
-              if (val === "p") {
-                editor?.chain().focus().setParagraph().run();
-              } else if (val === "h1") {
-                editor?.chain().focus().toggleHeading({ level: 1 }).run();
-              } else if (val === "h2") {
-                editor?.chain().focus().toggleHeading({ level: 2 }).run();
-              } else if (val === "h3") {
-                editor?.chain().focus().toggleHeading({ level: 3 }).run();
-              }
+          <EditorToolbar
+            editor={editor}
+            classes={{
+              select: "text-[#333] hover:bg-[#f1f1f1] focus:ring-1 focus:ring-[#2c492e]",
+              divider: "h-6 w-px bg-[#ddd]",
+              button: "hover:bg-[#f1f1f1]",
+              buttonActive: "bg-[#e5e5e5]",
             }}
-            className="cursor-pointer rounded border-0 bg-transparent px-2 py-1 text-sm text-[#333] hover:bg-[#f1f1f1] focus:ring-1 focus:ring-[#2c492e] focus:outline-none"
-            value={
-              editor?.isActive("heading", { level: 1 })
-                ? "h1"
-                : editor?.isActive("heading", { level: 2 })
-                  ? "h2"
-                  : editor?.isActive("heading", { level: 3 })
-                    ? "h3"
-                    : "p"
-            }
-          >
-            {BLOCK_TAGS.map((tag) => (
-              <option key={tag} value={tag}>
-                {tag === "p" ? "Normal text" : `Heading ${tag.slice(1)}`}
-              </option>
-            ))}
-          </select>
-          <div className="h-6 w-px bg-[#ddd]" />
-          <button
-            type="button"
-            onClick={() => editor?.chain().focus().toggleBold().run()}
-            className={cn(
-              "cursor-pointer touch-manipulation rounded p-1 transition-colors hover:bg-[#f1f1f1]",
-              editor?.isActive("bold") ? "bg-[#e5e5e5]" : "",
-            )}
-            title="Bold"
-          >
-            <Bold className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => editor?.chain().focus().toggleItalic().run()}
-            className={cn(
-              "cursor-pointer touch-manipulation rounded p-1 transition-colors hover:bg-[#f1f1f1]",
-              editor?.isActive("italic") ? "bg-[#e5e5e5]" : "",
-            )}
-            title="Italic"
-          >
-            <Italic className="h-4 w-4" />
-          </button>
-          <div className="mx-0.5 h-6 w-px bg-[#ddd]" />
-          <button
-            type="button"
-            onClick={() => editor?.chain().focus().toggleBulletList().run()}
-            className={cn(
-              "cursor-pointer touch-manipulation rounded p-1 transition-colors hover:bg-[#f1f1f1]",
-              editor?.isActive("bulletList") ? "bg-[#e5e5e5]" : "",
-            )}
-            title="Bullet List"
-          >
-            <List className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => editor?.chain().focus().toggleOrderedList().run()}
-            className={cn(
-              "cursor-pointer touch-manipulation rounded p-1 transition-colors hover:bg-[#f1f1f1]",
-              editor?.isActive("orderedList") ? "bg-[#e5e5e5]" : "",
-            )}
-            title="Numbered List"
-          >
-            <ListOrdered className="h-4 w-4" />
-          </button>
+          />
         </div>
       </div>
 
