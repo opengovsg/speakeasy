@@ -10,7 +10,7 @@ import { env } from "../src/lib/env";
 import { extractPlainText } from "../src/lib/htmlUtils";
 import { getImprovedText } from "../src/lib/openai";
 import { createStore } from "../src/lib/redis";
-import { getWords } from "../src/utils/textAnalysis";
+import { getWords } from "../src/utils/getWords";
 
 const MIN_CONTENT_LENGTH = 10;
 const MAX_CONTENT_LENGTH = 50_000; // 50KB max text length to prevent abuse
