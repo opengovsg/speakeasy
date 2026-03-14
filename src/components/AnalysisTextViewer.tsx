@@ -4,10 +4,14 @@ import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { EditorContent } from "@tiptap/react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { useBoolean } from "usehooks-ts";
 
 import { useBaseEditor } from "../hooks/useBaseEditor";
+import { cn } from "../lib/cn";
 import { escapeRegExp } from "../utils/textAnalysis";
+import { EditorToolbar } from "./EditorToolbar";
 
 // TipTap schema (StarterKit + heading levels 1–3) aligns with ALLOWED_HTML_TAGS in lib/allowedHtmlTags.ts
 
@@ -194,6 +198,93 @@ export const AnalysisTextViewer = ({
         </div>
         <div className="flex items-center gap-1">
           <span className="long-sentence-underline">Long sentence</span>
+        </div>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto bg-[#fcfcfc]">
+        <EditorContent editor={editor} className="min-h-full" />
+      </div>
+    </div>
+  );
+};
+
+interface AnalysisEditorProps {
+  value: string;
+  onChange: (value: string) => void;
+  longSentences: string[];
+  acronyms: string[];
+}
+
+export const AnalysisEditor = ({
+  value,
+  onChange,
+  longSentences,
+  acronyms,
+}: AnalysisEditorProps) => {
+  const { value: toolbarCollapsed, toggle: toggleToolbar } = useBoolean(true);
+
+  const editor = useBaseEditor({
+    content: value,
+    editable: true,
+    extensions: [AnalysisHighlights],
+    onUpdate: (ed) => {
+      onChange(ed.getHTML());
+    },
+  });
+
+  useEffect(() => {
+    if (!editor) return;
+
+    const { tr } = editor.state;
+    tr.setMeta(highlightPluginKey, { longSentences, acronyms });
+    editor.view.dispatch(tr);
+  }, [longSentences, acronyms, editor, value]);
+
+  return (
+    <div className="flex h-full flex-col overflow-hidden rounded-lg border border-[#ddd] bg-white">
+      {/* Legend */}
+      <div className="flex shrink-0 items-center gap-4 border-b border-[#ddd] bg-[#f8f9fa] p-3 text-xs">
+        <div className="flex items-center gap-1">
+          <span className="acronym-highlight">Acronym</span>
+        </div>
+        <div className="flex items-center gap-1">
+          <span className="long-sentence-underline">Long sentence</span>
+        </div>
+      </div>
+
+      {/* Toolbar — collapsible on mobile (matches ImprovedVersionViewer style) */}
+      <div className="sticky top-0 z-10 flex shrink-0 flex-col border-b border-[#ddd] bg-white">
+        <button
+          type="button"
+          onClick={toggleToolbar}
+          className="flex min-h-9 w-full cursor-pointer touch-manipulation items-center justify-between gap-2 px-2 py-2 text-left text-sm leading-5 text-[#333] transition-colors hover:bg-[#f8f9fa] active:bg-[#f1f1f1] lg:hidden"
+          aria-expanded={!toolbarCollapsed}
+          aria-label={
+            toolbarCollapsed ? "Expand formatting toolbar" : "Collapse formatting toolbar"
+          }
+        >
+          <span className="pl-1 leading-5">Format</span>
+          {toolbarCollapsed ? (
+            <ChevronDown className="h-5 w-5 shrink-0 text-[#606060]" />
+          ) : (
+            <ChevronUp className="h-5 w-5 shrink-0 text-[#606060]" />
+          )}
+        </button>
+        <div
+          className={cn(
+            "flex flex-wrap items-center gap-2 p-2 pt-0 lg:pt-2",
+            toolbarCollapsed && "hidden lg:flex",
+          )}
+        >
+          <EditorToolbar
+            editor={editor}
+            classes={{
+              select: "text-[#333] hover:bg-[#f1f1f1] focus:ring-1 focus:ring-[#2c492e]",
+              divider: "h-6 w-px bg-[#ddd]",
+              button: "hover:bg-[#f1f1f1]",
+              buttonActive: "bg-[#e5e5e5]",
+            }}
+          />
         </div>
       </div>
 

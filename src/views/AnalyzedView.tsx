@@ -3,7 +3,7 @@ import { ArrowLeft, ChevronRight, CircleHelp } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
 import { useBoolean } from "usehooks-ts";
 
-import { AnalysisTextViewer } from "../components/AnalysisTextViewer";
+import { AnalysisEditor } from "../components/AnalysisTextViewer";
 import { LoadingOverlay } from "../components/LoadingOverlay";
 import { MobileBottomStrip } from "../components/MobileBottomStrip";
 import { lazyWithPreload } from "../lib/lazyWithPreload";
@@ -27,6 +27,7 @@ export const AnalyzedView = () => {
     metrics,
     detectedAcronyms,
     detectedLongSentences,
+    analyseText,
     setImprovedFromAPIResponse,
     getTargetGradeLevel,
     getDetectedJargon,
@@ -39,6 +40,11 @@ export const AnalyzedView = () => {
   const targetGradeLevel = getTargetGradeLevel();
   const detectedJargon = getDetectedJargon();
   const educationLevel = metrics ? getEducationLevel(metrics.gradeLevel) : null;
+
+  useEffect(() => {
+    if (!text.trim()) return;
+    analyseText();
+  }, [text, analyseText]);
 
   const generateImprovedVersion = () => {
     if (!text || !metrics) return;
@@ -126,10 +132,11 @@ export const AnalyzedView = () => {
 
         {/* Content: on mobile/tablet, natural flow (viewer then cards); on desktop (lg+), grid with scroll regions */}
         <div className="flex grid-cols-12 flex-col-reverse gap-3 sm:gap-5 lg:grid lg:h-[calc(100vh-222px)] lg:min-h-0 lg:flex-1 lg:flex-col">
-          {/* Left: Analysis Text Viewer */}
+          {/* Left: Analysis Text Editor */}
           <div className="col-span-7 flex h-[clamp(260px,50vh,500px)] flex-col lg:h-full lg:min-h-0">
-            <AnalysisTextViewer
-              content={text}
+            <AnalysisEditor
+              value={text}
+              onChange={useAppStore.getState().setText}
               longSentences={detectedLongSentences}
               acronyms={detectedAcronyms}
             />
@@ -195,7 +202,7 @@ export const AnalyzedView = () => {
                     onMouseEnter={preloadAnimatedModal}
                     onFocus={preloadAnimatedModal}
                     onTouchStart={preloadAnimatedModal}
-                    className="flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-3 text-left transition-colors hover:bg-black/[0.03] active:bg-black/[0.05] sm:px-4 sm:py-4"
+                    className="flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-3 text-left transition-colors hover:bg-black/3 active:bg-black/5 sm:px-4 sm:py-4"
                   >
                     <div className="min-w-0 flex-1">
                       <span className="block text-[14px] font-medium text-[#333] sm:text-[15px]">

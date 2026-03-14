@@ -1,13 +1,12 @@
 import Placeholder from "@tiptap/extension-placeholder";
 import { EditorContent } from "@tiptap/react";
-import { Bold, Italic, ChevronDown, ChevronUp, List, ListOrdered } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import sanitizeHtml from "sanitize-html";
 import { useBoolean } from "usehooks-ts";
 
 import { useBaseEditor } from "../hooks/useBaseEditor";
 import { cn } from "../lib/cn";
-
-const BLOCK_TAGS = ["p", "h1", "h2", "h3"] as const;
+import { EditorToolbar } from "./EditorToolbar";
 
 interface RichTextEditorProps {
   value: string;
@@ -78,83 +77,15 @@ export const RichTextEditor = ({
               toolbarCollapsed && "hidden lg:flex",
             )}
           >
-            {/* Text style dropdown */}
-            <select
-              onChange={(e) => {
-                const val = e.target.value as (typeof BLOCK_TAGS)[number];
-                if (val === "p") {
-                  editor?.chain().focus().setParagraph().run();
-                } else if (val === "h1") {
-                  editor?.chain().focus().toggleHeading({ level: 1 }).run();
-                } else if (val === "h2") {
-                  editor?.chain().focus().toggleHeading({ level: 2 }).run();
-                } else if (val === "h3") {
-                  editor?.chain().focus().toggleHeading({ level: 3 }).run();
-                }
+            <EditorToolbar
+              editor={editor}
+              classes={{
+                select: "text-[#f4f4f4] hover:bg-[#3a3e3a]",
+                divider: "h-6 w-px bg-[#ededed]",
+                button: "hover:bg-[#3a3e3a] [&_svg]:h-5 [&_svg]:w-5 [&_svg]:text-[#f4f4f4]",
+                buttonActive: "bg-[#3a3e3a]",
               }}
-              className="cursor-pointer rounded border-none bg-transparent px-2 py-1 text-sm text-[#f4f4f4] hover:bg-[#3a3e3a] focus:outline-none"
-              value={
-                editor?.isActive("heading", { level: 1 })
-                  ? "h1"
-                  : editor?.isActive("heading", { level: 2 })
-                    ? "h2"
-                    : editor?.isActive("heading", { level: 3 })
-                      ? "h3"
-                      : "p"
-              }
-            >
-              {BLOCK_TAGS.map((tag) => (
-                <option key={tag} value={tag}>
-                  {tag === "p" ? "Normal text" : `Heading ${tag.slice(1)}`}
-                </option>
-              ))}
-            </select>
-
-            <div className="h-6 w-px bg-[#ededed]" />
-
-            <button
-              type="button"
-              onClick={() => editor?.chain().focus().toggleBold().run()}
-              className={`cursor-pointer rounded p-1 transition-colors hover:bg-[#3a3e3a] ${
-                editor?.isActive("bold") ? "bg-[#3a3e3a]" : ""
-              }`}
-              title="Bold"
-            >
-              <Bold className="h-5 w-5 text-[#f4f4f4]" />
-            </button>
-            <button
-              type="button"
-              onClick={() => editor?.chain().focus().toggleItalic().run()}
-              className={`cursor-pointer rounded p-1 transition-colors hover:bg-[#3a3e3a] ${
-                editor?.isActive("italic") ? "bg-[#3a3e3a]" : ""
-              }`}
-              title="Italic"
-            >
-              <Italic className="h-5 w-5 text-[#f4f4f4]" />
-            </button>
-
-            <div className="h-6 w-px bg-[#ededed]" />
-
-            <button
-              type="button"
-              onClick={() => editor?.chain().focus().toggleBulletList().run()}
-              className={`cursor-pointer rounded p-1 transition-colors hover:bg-[#3a3e3a] ${
-                editor?.isActive("bulletList") ? "bg-[#3a3e3a]" : ""
-              }`}
-              title="Bullet List"
-            >
-              <List className="h-5 w-5 text-[#f4f4f4]" />
-            </button>
-            <button
-              type="button"
-              onClick={() => editor?.chain().focus().toggleOrderedList().run()}
-              className={`cursor-pointer rounded p-1 transition-colors hover:bg-[#3a3e3a] ${
-                editor?.isActive("orderedList") ? "bg-[#3a3e3a]" : ""
-              }`}
-              title="Numbered List"
-            >
-              <ListOrdered className="h-5 w-5 text-[#f4f4f4]" />
-            </button>
+            />
           </div>
         </div>
       ) : null}
