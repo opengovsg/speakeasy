@@ -96,8 +96,7 @@ export const RichTextEditor = ({
               classes={{
                 select: "text-[#111827] hover:bg-[#f3f4f6]",
                 divider: "h-6 w-px bg-[#e5e7eb]",
-                button:
-                  "hover:bg-[#f3f4f6] [&_svg]:h-5 [&_svg]:w-5 [&_svg]:text-[#111827]",
+                button: "hover:bg-[#f3f4f6] [&_svg]:h-5 [&_svg]:w-5 [&_svg]:text-[#111827]",
                 buttonActive: "bg-[#e5e7eb]",
               }}
             />

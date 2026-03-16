@@ -1,8 +1,8 @@
-import { MobileBottomStrip } from "../components/MobileBottomStrip";
-import { Footer } from "../components/Footer";
-import { RichTextEditor } from "../components/RichTextEditor";
 import speakeasyImage1 from "../assets/speakeasy-image-1.png";
 import speakeasyImage2 from "../assets/speakeasy-image-2.png";
+import { Footer } from "../components/Footer";
+import { MobileBottomStrip } from "../components/MobileBottomStrip";
+import { RichTextEditor } from "../components/RichTextEditor";
 import { DEMO_TEXT } from "../constants/demoContent";
 import { cn } from "../lib/cn";
 import { useAppStore } from "../stores/appStore";
@@ -30,11 +30,11 @@ export const DefaultView = () => {
   return (
     <div className="mx-auto flex min-h-0 w-full max-w-[1369px] flex-1 flex-col px-3 pt-3 pb-0 sm:px-4 sm:pt-4 lg:p-6">
       {/* Main content area: height based on viewport minus footer; no own scrolling on desktop */}
-      <div className="flex min-h-0 flex-1 flex-col pb-[120px] lg:pb-0 lg:overflow-visible">
+      <div className="flex min-h-0 flex-1 flex-col pb-[120px] lg:overflow-visible lg:pb-0">
         {/* Content grid: on mobile/tablet, natural height + flow; on desktop (lg+), fixed height + scroll regions */}
-        <div className="flex grid-cols-12 flex-col-reverse gap-3 sm:gap-5 lg:grid lg:grid-cols-5 lg:h-[calc(100vh-222px)] lg:min-h-0 lg:flex-1 lg:flex-col lg:gap-0 rounded-[12px] border border-[#ddd] overflow-hidden">
+        <div className="flex grid-cols-12 flex-col-reverse gap-3 overflow-hidden rounded-[12px] border border-[#ddd] sm:gap-5 lg:grid lg:h-[calc(100vh-222px)] lg:min-h-0 lg:flex-1 lg:grid-cols-5 lg:flex-col lg:gap-0">
           {/* Left side (40%) */}
-          <div className="lg:col-span-2 flex shrink-0 flex-col lg:h-full lg:min-h-0 lg:overflow-y-auto">
+          <div className="flex shrink-0 flex-col lg:col-span-2 lg:h-full lg:min-h-0 lg:overflow-y-auto">
             {/* Left panel container */}
             <div className="flex h-full flex-col bg-[#fdfdfd] p-9 lg:border-r lg:border-[#ddd]">
               {/* Top section (A) */}
@@ -49,7 +49,7 @@ export const DefaultView = () => {
 
                 {/* A2: Heading */}
                 <div
-                  className="text-[32px] leading-[32px] sm:text-[40px] sm:leading-[40px] lg:text-[48px] lg:leading-[48px] text-[#1A201B]"
+                  className="text-[32px] leading-[32px] text-[#1A201B] sm:text-[40px] sm:leading-[40px] lg:text-[48px] lg:leading-[48px]"
                   style={{ fontFamily: "Instrument Serif" }}
                 >
                   Make your government writing readable.
@@ -57,10 +57,7 @@ export const DefaultView = () => {
 
                 {/* A3: Image 1 + DSS description (192 : 20 : 276 ratio, responsive) */}
                 <div className="flex items-start gap-5">
-                  <div
-                    className="shrink-0"
-                    style={{ flex: "0 0 39.34%", maxWidth: "192px" }}
-                  >
+                  <div className="shrink-0" style={{ flex: "0 0 39.34%", maxWidth: "192px" }}>
                     <img
                       src={speakeasyImage1}
                       alt="Example of reading level analysis"
@@ -82,10 +79,7 @@ export const DefaultView = () => {
 
                 {/* A4: Image 2 + WCAG description (192 : 20 : 276 ratio, responsive) */}
                 <div className="flex items-start gap-5">
-                  <div
-                    className="shrink-0"
-                    style={{ flex: "0 0 39.34%", maxWidth: "192px" }}
-                  >
+                  <div className="shrink-0" style={{ flex: "0 0 39.34%", maxWidth: "192px" }}>
                     <img
                       src={speakeasyImage2}
                       alt="Example of improved, clearer wording"
@@ -100,7 +94,8 @@ export const DefaultView = () => {
                     className="text-sm leading-snug text-[#1A201B]"
                     style={{ flex: "0 0 56.56%", maxWidth: "276px" }}
                   >
-                    Get an improved version that follows Web Content Accessibility Guidelines (WCAG).
+                    Get an improved version that follows Web Content Accessibility Guidelines
+                    (WCAG).
                   </p>
                 </div>
               </div>
@@ -112,13 +107,13 @@ export const DefaultView = () => {
                   <div className="flex flex-col gap-4">
                     <div className="flex flex-col gap-2">
                       <h2
-                        className="text-[18px] font-semibold leading-[27px] text-[#1A201B]"
+                        className="text-[18px] leading-[27px] font-semibold text-[#1A201B]"
                         style={{ fontFamily: "Plus Jakarta Sans" }}
                       >
                         See it in action
                       </h2>
                       <p
-                        className="text-[14px] font-medium leading-[21px] text-[#1A201B]"
+                        className="text-[14px] leading-[21px] font-medium text-[#1A201B]"
                         style={{ fontFamily: "Plus Jakarta Sans" }}
                       >
                         See how we can simplify guidelines on what to do if you’ve lost your
@@ -129,7 +124,7 @@ export const DefaultView = () => {
                     <button
                       type="button"
                       onClick={() => setText(DEMO_TEXT)}
-                      className="inline-flex items-center justify-center gap-[10px] self-start rounded-[6px] bg-[#39513B] px-4 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#2c3c2d] cursor-pointer"
+                      className="inline-flex cursor-pointer items-center justify-center gap-[10px] self-start rounded-[6px] bg-[#39513B] px-4 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#2c3c2d]"
                     >
                       View sample text
                     </button>
@@ -143,8 +138,8 @@ export const DefaultView = () => {
           </div>
 
           {/* Right side: Editor (60%) */}
-          <div className="lg:col-span-3 flex flex-col lg:h-full lg:min-h-0 lg:overflow-hidden bg-[rgba(100,123,105,1)]">
-            <div className="flex-1 min-h-0 lg:h-full lg:max-h-[calc(100vh-100px)] p-[36px]">
+          <div className="flex flex-col bg-[rgba(100,123,105,1)] lg:col-span-3 lg:h-full lg:min-h-0 lg:overflow-hidden">
+            <div className="min-h-0 flex-1 p-[36px] lg:h-full lg:max-h-[calc(100vh-100px)]">
               <div className="relative h-full">
                 <RichTextEditor
                   value={text}
@@ -152,7 +147,7 @@ export const DefaultView = () => {
                   placeholder="Paste in your content and we'll tell you how easy it is to read.\n\nPaste from clipboard, or just start typing."
                   minHeight="100%"
                   showToolbar={true}
-                  className="h-full min-h-0 border-0 rounded-[6px]"
+                  className="h-full min-h-0 rounded-[6px] border-0"
                 />
 
                 {/* Desktop-only Start analysis button, full-width, aligned to editor padding */}
@@ -179,7 +174,6 @@ export const DefaultView = () => {
             </div>
           </div>
         </div>
-
       </div>
 
       {!isEmpty && (
