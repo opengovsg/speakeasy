@@ -47,6 +47,11 @@ export const generateStructured = async <T>({
     });
     raw = response.object;
   } catch (error) {
+    // Preserve AbortError so upstream guardrail logic can detect and handle it
+    if (error instanceof Error && error.name === "AbortError") {
+      throw error;
+    }
+
     const errorMessage = error instanceof Error ? error.message : "Unknown error";
     throw new Error(`Failed to generate structured response: ${errorMessage}`);
   }
