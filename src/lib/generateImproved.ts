@@ -1,11 +1,7 @@
-import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
-import { generateObject } from "ai";
-import { z } from "zod";
-
 import type { GenerateImprovedRequest } from "./types";
 
-import { env } from "./env";
 import { getTargetLevelDescription } from "./gradeLevel";
+import { generateStructured } from "./pairFoundry";
 import { aiOutputSchema } from "./schemas";
 
 const buildSystemPrompt = (): string => {
@@ -70,45 +66,10 @@ Remember to:
  * Generate improved text and return the structured object.
  * The client computes achievedGradeLevel from the returned improvedText.
  */
-export const getImprovedText = async (request: GenerateImprovedRequest) => {
-  const systemPrompt = buildSystemPrompt();
-  const userPrompt = buildUserPrompt(request);
-
-  const openaiCompatible = createOpenAICompatible({
-    name: "pair-foundry",
-    baseURL: "https://engine.pair.gov.sg/",
-    apiKey: env.pairFoundry.apiKey,
-    supportsStructuredOutputs: true,
+export const getImprovedText = async (request: GenerateImprovedRequest) =>
+  generateStructured({
+    systemPrompt: buildSystemPrompt(),
+    userPrompt: buildUserPrompt(request),
+    schema: aiOutputSchema,
+    temperature: 0.7,
   });
-
-  let object: z.infer<typeof aiOutputSchema>;
-  try {
-    const response = await generateObject({
-      model: openaiCompatible.chatModel("gpt4o-mini:rsn"),
-      system: systemPrompt,
-      prompt: userPrompt,
-      schema: aiOutputSchema,
-      temperature: 0.7,
-    });
-    object = response.object as z.infer<typeof aiOutputSchema>;
-  } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
-    throw new Error(`Failed to generate improved text: ${errorMessage}`);
-  }
-
-  if (!object) {
-    throw new Error(
-      "Model response could not be parsed. The model may have refused to respond or the response format was invalid.",
-    );
-  }
-
-  const parsed = aiOutputSchema.safeParse(object);
-  if (!parsed.success) {
-    console.error("Schema validation failed: " + z.treeifyError(parsed.error));
-    throw new Error(
-      "Model response could not be parsed. The model may have refused to respond or the response format was invalid.",
-    );
-  }
-
-  return object;
-};

@@ -16,7 +16,7 @@ export const improveResponseSchema = z.object({
   simplificationNote: z.string().optional().default(""),
 });
 
-/** Same schema with .describe() for LLM structured output (used by openai.ts). */
+/** Same schema with .describe() for LLM structured output (used by pairFoundry). */
 export const aiOutputSchema = z.object({
   improvedText: z.string().describe("The improved text with HTML preserved if input was HTML"),
   changesMade: z.array(z.string()).describe("List of specific changes made"),
