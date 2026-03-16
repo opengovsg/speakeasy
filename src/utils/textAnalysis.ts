@@ -3,6 +3,7 @@ import sanitizeHtml from "sanitize-html";
 
 import { isAcronym } from "./acronyms";
 import { allWhitelistedWords } from "./allWhitelistedWords";
+import { getWords } from "./getWords";
 import { countSyllables, detectJargon } from "./jargon";
 
 /** Sentences with this many words or more are considered "long" for analysis. */
@@ -61,8 +62,27 @@ export const extractPlainTextFromHTML = (
 ): string => {
   // If DOM parser is provided (browser environment), use it
   if (domParser) {
+    // Sanitize before assigning to innerHTML to avoid executing scripts or event handlers
+    const safeHtml = sanitizeHtml(html, {
+      allowedTags: [
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+        "p",
+        "li",
+        "blockquote",
+        "div",
+        "ul",
+        "ol",
+        "br",
+      ],
+      allowedAttributes: {},
+    });
     const tempDiv = domParser.createElement("div");
-    tempDiv.innerHTML = html;
+    tempDiv.innerHTML = safeHtml;
 
     const extractTextFromNode = (node: ChildNode): string => {
       // If it's a text node, return its content
@@ -268,44 +288,7 @@ export const getSentences = (text: string): string[] => {
  * - Input: "Budget 2025"
  * - Output: ["Budget", "2025"] (includes year)
  */
-export const getWords = (text: string): string[] => {
-  // Words are separated by whitespace
-  const words = text
-    .split(/\s+/)
-    .filter((w) => w.length > 0)
-    .map((w) => {
-      // Strip trailing punctuation for word detection
-      // But keep hyphens, apostrophes, and periods in numbers (3.5)
-      return w.replace(/[.,!?;:]+$/, "");
-    })
-    .filter((w) => {
-      if (w.length === 0) return false;
-
-      // Filter out standalone punctuation
-      if (/^[.,!?;:]+$/.test(w)) return false;
-
-      // Filter out list markers: 1-3 digits or single letter followed by period
-      // This matches: "1.", "2.", "99." but NOT "2025", "2025" (after stripping period)
-      // We check the original pattern before stripping
-      if (/^(\d{1,3}|[a-z])$/i.test(w)) {
-        // Could be a list marker number, but we need context
-        // For now, keep all numbers
-        return true;
-      }
-
-      // Filter out bullet point symbols
-      if (/^[•\-*+]$/.test(w)) return false;
-
-      // Keep everything else, including:
-      // - Standalone numbers: 2025, 100, 3.5
-      // - Words: Budget, cost, living
-      // - Hyphenated words: cost-of-living
-      // - Acronyms: CPF, MRT
-      return true;
-    });
-
-  return words;
-};
+export { getWords } from "./getWords";
 
 /**
  * Calculate Flesch-Kincaid readability metrics for text.

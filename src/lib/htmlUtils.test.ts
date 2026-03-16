@@ -1,5 +1,8 @@
 import { describe, test, expect } from "bun:test";
 
+import { MIN_WORDS } from "../constants/validation";
+import { getWords } from "../utils/getWords";
+import { extractPlainTextFromHTML } from "../utils/textAnalysis";
 import { extractPlainText, convertTextToHTML } from "./htmlUtils";
 
 describe("extractPlainText", () => {
@@ -64,6 +67,21 @@ describe("extractPlainText", () => {
     expect(extractPlainText("<li>item1</li><li>item2</li><li>item3</li>")).toBe(
       "item1 item2 item3",
     );
+  });
+
+  test("extractPlainText (API) and extractPlainTextFromHTML (client) can disagree on word count for inline-tag-wrapped text", () => {
+    const exploitHtml =
+      "<b>a</b><b>b</b><b>c</b><b>d</b><b>e</b><b>f</b><b>g</b><b>h</b><b>i</b> real";
+    const serverPlain = extractPlainText(exploitHtml);
+    const clientPlain = extractPlainTextFromHTML(exploitHtml); // no DOM: sanitize strip, no space between tags
+    const serverWords = getWords(serverPlain).length;
+    const clientWords = getWords(clientPlain).length;
+    expect(serverPlain).toBe("a b c d e f g h i real");
+    expect(clientPlain).toBe("abcdefghi real");
+    expect(serverWords).toBe(10);
+    expect(clientWords).toBe(2);
+    expect(serverWords >= MIN_WORDS).toBe(true);
+    expect(clientWords >= MIN_WORDS).toBe(false);
   });
 });
 

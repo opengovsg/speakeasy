@@ -4,8 +4,10 @@ import { Suspense, useEffect, useState } from "react";
 import { useBoolean } from "usehooks-ts";
 
 import { AnalysisEditor } from "../components/AnalysisTextViewer";
+import { DisabledButtonPopover } from "../components/DisabledButtonPopover";
 import { LoadingOverlay } from "../components/LoadingOverlay";
 import { MobileBottomStrip } from "../components/MobileBottomStrip";
+import { MIN_WORDS } from "../constants/validation";
 import { lazyWithPreload } from "../lib/lazyWithPreload";
 
 const { Component: MethodologyModal, preload: preloadMethodologyModal } = lazyWithPreload(() =>
@@ -36,6 +38,9 @@ export const AnalyzedView = () => {
 
   const generateMutation = useGenerateImproved();
   const isGenerating = generateMutation.isPending;
+  const canGenerate = metrics && metrics.wordCount >= MIN_WORDS;
+  const generateDisabled = !canGenerate || isGenerating;
+  const generateDisabledDueToWords = !canGenerate && !isGenerating;
 
   const targetGradeLevel = getTargetGradeLevel();
   const detectedJargon = getDetectedJargon();
@@ -120,13 +125,23 @@ export const AnalyzedView = () => {
               <ArrowLeft className="h-4 w-4" />
               Edit text
             </button>
-            <button
-              onClick={generateImprovedVersion}
-              disabled={isGenerating}
-              className="cursor-pointer rounded-md bg-[#2c492e] px-4 py-2 text-[14px] font-medium text-white transition-colors hover:bg-[#1f3321] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#2c492e]"
+            <DisabledButtonPopover
+              disabled={generateDisabledDueToWords}
+              message={`Add at least ${MIN_WORDS} words to generate an improved version.`}
             >
-              {isGenerating ? "Generating..." : "Generate improved version"}
-            </button>
+              <button
+                onClick={generateImprovedVersion}
+                disabled={generateDisabled}
+                title={
+                  generateDisabledDueToWords
+                    ? `Add at least ${MIN_WORDS} words to generate an improved version.`
+                    : undefined
+                }
+                className="cursor-pointer rounded-md bg-[#2c492e] px-4 py-2 text-[14px] font-medium text-white transition-colors hover:bg-[#1f3321] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#2c492e]"
+              >
+                {isGenerating ? "Generating..." : "Generate improved version"}
+              </button>
+            </DisabledButtonPopover>
           </div>
         </div>
 
@@ -343,16 +358,26 @@ export const AnalyzedView = () => {
           <ArrowLeft className="h-4 w-4 shrink-0" />
           Edit text
         </button>
-        <button
-          onClick={generateImprovedVersion}
-          disabled={isGenerating}
-          className={cn(
-            "min-h-[44px] flex-1 rounded-md bg-[#2c492e] px-4 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#1f3321]",
-            isGenerating ? "cursor-not-allowed opacity-50" : "cursor-pointer",
-          )}
+        <DisabledButtonPopover
+          disabled={generateDisabledDueToWords}
+          message={`Add at least ${MIN_WORDS} words to generate an improved version.`}
         >
-          {isGenerating ? "Generating..." : "Generate improved version"}
-        </button>
+          <button
+            onClick={generateImprovedVersion}
+            disabled={generateDisabled}
+            title={
+              generateDisabledDueToWords
+                ? `Add at least ${MIN_WORDS} words to generate an improved version.`
+                : undefined
+            }
+            className={cn(
+              "min-h-[44px] flex-1 rounded-md bg-[#2c492e] px-4 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#1f3321]",
+              generateDisabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
+            )}
+          >
+            {isGenerating ? "Generating..." : "Generate improved version"}
+          </button>
+        </DisabledButtonPopover>
       </MobileBottomStrip>
 
       <LoadingOverlay

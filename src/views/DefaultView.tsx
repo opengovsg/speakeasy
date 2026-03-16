@@ -1,14 +1,16 @@
 import { motion } from "framer-motion";
 import { pick } from "lodash-es";
-import sanitizeHtml from "sanitize-html";
 
+import { DisabledButtonPopover } from "../components/DisabledButtonPopover";
 import { MobileBottomStrip } from "../components/MobileBottomStrip";
 import { RichTextEditor } from "../components/RichTextEditor";
 import { TargetAudienceOption } from "../components/TargetAudienceOption";
 import { DEMO_TEXT } from "../constants/demoContent";
 import { TARGET_OPTIONS } from "../constants/targetAudience";
+import { MIN_WORDS } from "../constants/validation";
 import { cn } from "../lib/cn";
 import { useAppStore } from "../stores/appStore";
+import { extractPlainTextFromHTML, getWords } from "../utils/textAnalysis";
 
 const TRY_SAMPLE_BUTTON_CLASS =
   "text-[13px] font-medium text-[#2c492e] bg-[#2c492e]/12 hover:bg-[#2c492e]/20 px-3 py-1.5 rounded-md border border-[#2c492e]/30 transition-colors cursor-pointer";
@@ -24,8 +26,9 @@ export const DefaultView = () => {
   const { text, setText, targetLevel, setTargetLevel, analyseText, setViewStep } = useAppStore();
 
   // Compute directly from `text` so React Compiler sees the dependency
-  const hasTextContent =
-    sanitizeHtml(text, { allowedTags: [], allowedAttributes: {} }).trim().length > 0;
+  const plainText = extractPlainTextFromHTML(text, document);
+  const wordCount = getWords(plainText).length;
+  const hasEnoughWords = wordCount >= MIN_WORDS;
 
   const handleStartAnalysis = () => {
     analyseText();
@@ -47,17 +50,25 @@ export const DefaultView = () => {
             </p>
           </div>
           <div className="hidden lg:flex lg:shrink-0 lg:items-center lg:gap-3">
-            <button
-              onClick={handleStartAnalysis}
-              disabled={!hasTextContent}
-              className={cn(
-                START_ANALYSIS_BUTTON_DESKTOP,
-                START_ANALYSIS_BUTTON_STYLE,
-                hasTextContent ? START_ANALYSIS_BUTTON_ENABLED : START_ANALYSIS_BUTTON_DISABLED,
-              )}
+            <DisabledButtonPopover
+              disabled={!hasEnoughWords}
+              message={`Add at least ${MIN_WORDS} words to start analysis.`}
             >
-              Start analysis
-            </button>
+              <button
+                onClick={handleStartAnalysis}
+                disabled={!hasEnoughWords}
+                title={
+                  !hasEnoughWords ? `Add at least ${MIN_WORDS} words to start analysis.` : undefined
+                }
+                className={cn(
+                  START_ANALYSIS_BUTTON_DESKTOP,
+                  START_ANALYSIS_BUTTON_STYLE,
+                  hasEnoughWords ? START_ANALYSIS_BUTTON_ENABLED : START_ANALYSIS_BUTTON_DISABLED,
+                )}
+              >
+                Start analysis
+              </button>
+            </DisabledButtonPopover>
           </div>
         </div>
 
@@ -138,17 +149,25 @@ export const DefaultView = () => {
       </div>
 
       <MobileBottomStrip actionRowClassName="flex justify-end">
-        <button
-          onClick={handleStartAnalysis}
-          disabled={!hasTextContent}
-          className={cn(
-            START_ANALYSIS_BUTTON_MOBILE,
-            START_ANALYSIS_BUTTON_STYLE,
-            hasTextContent ? START_ANALYSIS_BUTTON_ENABLED : START_ANALYSIS_BUTTON_DISABLED,
-          )}
+        <DisabledButtonPopover
+          disabled={!hasEnoughWords}
+          message={`Add at least ${MIN_WORDS} words to start analysis.`}
         >
-          Start analysis
-        </button>
+          <button
+            onClick={handleStartAnalysis}
+            disabled={!hasEnoughWords}
+            title={
+              !hasEnoughWords ? `Add at least ${MIN_WORDS} words to start analysis.` : undefined
+            }
+            className={cn(
+              START_ANALYSIS_BUTTON_MOBILE,
+              START_ANALYSIS_BUTTON_STYLE,
+              hasEnoughWords ? START_ANALYSIS_BUTTON_ENABLED : START_ANALYSIS_BUTTON_DISABLED,
+            )}
+          >
+            Start analysis
+          </button>
+        </DisabledButtonPopover>
       </MobileBottomStrip>
     </div>
   );
