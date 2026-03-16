@@ -7,8 +7,8 @@ import { z } from "zod";
 import { MIN_WORDS } from "../src/constants/validation";
 import { isAllowedOrigin } from "../src/lib/cors";
 import { env } from "../src/lib/env";
+import { getImprovedText } from "../src/lib/generateImproved";
 import { extractPlainText } from "../src/lib/htmlUtils";
-import { getImprovedText } from "../src/lib/openai";
 import { createStore } from "../src/lib/redis";
 import { getWords } from "../src/utils/getWords";
 
