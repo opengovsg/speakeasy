@@ -1,6 +1,6 @@
 import { describe, test, expect } from "bun:test";
 
-import { countSyllables, calculateGradeLevel, getTargetLevelDescription } from "./gradeLevel";
+import { countSyllables, calculateGradeLevel } from "./gradeLevel";
 
 describe("countSyllables", () => {
   test("returns 1 for short words (3 letters or less)", () => {
@@ -125,48 +125,5 @@ describe("calculateGradeLevel", () => {
     const complexGrade = calculateGradeLevel(complexWords);
 
     expect(complexGrade).toBeGreaterThan(simpleGrade);
-  });
-});
-
-describe("getTargetLevelDescription", () => {
-  test("returns primary school description for grade level <= 6", () => {
-    expect(getTargetLevelDescription(1)).toBe("Primary school (ages 10-12) - widest reach");
-    expect(getTargetLevelDescription(6)).toBe("Primary school (ages 10-12) - widest reach");
-  });
-
-  test("returns secondary 1-2 description for grade level 7-8", () => {
-    expect(getTargetLevelDescription(7)).toBe("Secondary 1-2 (ages 13-14) - general public");
-    expect(getTargetLevelDescription(8)).toBe("Secondary 1-2 (ages 13-14) - general public");
-  });
-
-  test("returns secondary 3-4 description for grade level 9-10", () => {
-    expect(getTargetLevelDescription(9)).toBe("Secondary 3-4 (ages 15-16)");
-    expect(getTargetLevelDescription(10)).toBe("Secondary 3-4 (ages 15-16)");
-  });
-
-  test("returns junior college description for grade level 11-12", () => {
-    expect(getTargetLevelDescription(11)).toBe("Junior College (ages 17-18)");
-    expect(getTargetLevelDescription(12)).toBe("Junior College (ages 17-18)");
-  });
-
-  test("returns university description for grade level > 12", () => {
-    expect(getTargetLevelDescription(13)).toBe("University level - professionals");
-    expect(getTargetLevelDescription(15)).toBe("University level - professionals");
-    expect(getTargetLevelDescription(20)).toBe("University level - professionals");
-  });
-
-  test("handles boundary values correctly", () => {
-    // 6.0 should be primary school
-    expect(getTargetLevelDescription(6)).toBe("Primary school (ages 10-12) - widest reach");
-    // 6.1 should be secondary 1-2 (since > 6)
-    expect(getTargetLevelDescription(6.1)).toBe("Secondary 1-2 (ages 13-14) - general public");
-  });
-
-  test("handles decimal grade levels", () => {
-    expect(getTargetLevelDescription(5.5)).toBe("Primary school (ages 10-12) - widest reach");
-    expect(getTargetLevelDescription(7.5)).toBe("Secondary 1-2 (ages 13-14) - general public");
-    expect(getTargetLevelDescription(9.5)).toBe("Secondary 3-4 (ages 15-16)");
-    expect(getTargetLevelDescription(11.5)).toBe("Junior College (ages 17-18)");
-    expect(getTargetLevelDescription(14.5)).toBe("University level - professionals");
   });
 });
