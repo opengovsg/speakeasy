@@ -1,11 +1,9 @@
-import { DisabledButtonPopover } from "../components/DisabledButtonPopover";
 import { MobileBottomStrip } from "../components/MobileBottomStrip";
 import { Footer } from "../components/Footer";
 import { RichTextEditor } from "../components/RichTextEditor";
 import speakeasyImage1 from "../assets/speakeasy-image-1.png";
 import speakeasyImage2 from "../assets/speakeasy-image-2.png";
 import { DEMO_TEXT } from "../constants/demoContent";
-import { MIN_WORDS } from "../constants/validation";
 import { cn } from "../lib/cn";
 import { useAppStore } from "../stores/appStore";
 import { extractPlainTextFromHTML, getWords } from "../utils/textAnalysis";
@@ -20,10 +18,9 @@ const START_ANALYSIS_BUTTON_ENABLED = "cursor-pointer";
 export const DefaultView = () => {
   const { text, setText, analyseText, setViewStep } = useAppStore();
 
-  // Compute directly from `text` so React Compiler sees the dependency
   const plainText = extractPlainTextFromHTML(text, document);
   const wordCount = getWords(plainText).length;
-  const hasEnoughWords = wordCount >= MIN_WORDS;
+  const isEmpty = wordCount === 0;
 
   const handleStartAnalysis = () => {
     analyseText();
@@ -159,35 +156,25 @@ export const DefaultView = () => {
                 />
 
                 {/* Desktop-only Start analysis button, full-width, aligned to editor padding */}
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden lg:flex lg:px-8 lg:pb-8">
-                  <div className="pointer-events-auto w-full">
-                    <DisabledButtonPopover
-                      disabled={!hasEnoughWords}
-                      message={`Add at least ${MIN_WORDS} words to start analysis.`}
-                      className="w-full"
-                    >
-                      <button
-                        onClick={handleStartAnalysis}
-                        disabled={!hasEnoughWords}
-                        title={
-                          !hasEnoughWords
-                            ? `Add at least ${MIN_WORDS} words to start analysis.`
-                            : undefined
-                        }
-                        className={cn(
-                          "w-full",
-                          START_ANALYSIS_BUTTON_DESKTOP,
-                          START_ANALYSIS_BUTTON_STYLE,
-                          hasEnoughWords
-                            ? START_ANALYSIS_BUTTON_ENABLED
-                            : START_ANALYSIS_BUTTON_DISABLED,
-                        )}
-                      >
-                        Start analysis →
-                      </button>
-                    </DisabledButtonPopover>
+                {!isEmpty && (
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden lg:flex lg:px-8 lg:pb-8">
+                    <div className="pointer-events-auto w-full">
+                      <div className="w-full">
+                        <button
+                          onClick={handleStartAnalysis}
+                          className={cn(
+                            "w-full",
+                            START_ANALYSIS_BUTTON_DESKTOP,
+                            START_ANALYSIS_BUTTON_STYLE,
+                            START_ANALYSIS_BUTTON_ENABLED,
+                          )}
+                        >
+                          Start analysis →
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
             </div>
           </div>
@@ -195,27 +182,20 @@ export const DefaultView = () => {
 
       </div>
 
-      <MobileBottomStrip actionRowClassName="flex justify-end">
-        <DisabledButtonPopover
-          disabled={!hasEnoughWords}
-          message={`Add at least ${MIN_WORDS} words to start analysis.`}
-        >
+      {!isEmpty && (
+        <MobileBottomStrip actionRowClassName="flex justify-end">
           <button
             onClick={handleStartAnalysis}
-            disabled={!hasEnoughWords}
-            title={
-              !hasEnoughWords ? `Add at least ${MIN_WORDS} words to start analysis.` : undefined
-            }
             className={cn(
               START_ANALYSIS_BUTTON_MOBILE,
               START_ANALYSIS_BUTTON_STYLE,
-              hasEnoughWords ? START_ANALYSIS_BUTTON_ENABLED : START_ANALYSIS_BUTTON_DISABLED,
+              START_ANALYSIS_BUTTON_ENABLED,
             )}
           >
             Start analysis
           </button>
-        </DisabledButtonPopover>
-      </MobileBottomStrip>
+        </MobileBottomStrip>
+      )}
     </div>
   );
 };
