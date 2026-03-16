@@ -5,7 +5,6 @@ import { useBoolean } from "usehooks-ts";
 
 import { AnalysisEditor } from "../components/AnalysisTextViewer";
 import { DisabledButtonPopover } from "../components/DisabledButtonPopover";
-import { Footer } from "../components/Footer";
 import { LoadingOverlay } from "../components/LoadingOverlay";
 import { MobileBottomStrip } from "../components/MobileBottomStrip";
 import { lazyWithPreload } from "../lib/lazyWithPreload";
@@ -336,11 +335,6 @@ export const AnalyzedView = () => {
                     </div>
                   </>
                 ) : null}
-              </div>
-
-              {/* Bottom section: footer */}
-              <div className="mt-auto flex flex-col gap-6 pt-6">
-                <Footer />
               </div>
             </div>
           </div>
