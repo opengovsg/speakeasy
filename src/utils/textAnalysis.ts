@@ -1,6 +1,7 @@
 import { decodeHTML } from "entities";
 import sanitizeHtml from "sanitize-html";
 
+import { SANITIZE_HTML_ANALYSIS_OPTIONS } from "../lib/sanitizeHtmlConfig";
 import { isAcronym } from "./acronyms";
 import { allWhitelistedWords } from "./allWhitelistedWords";
 import { getWords } from "./getWords";
@@ -63,24 +64,7 @@ export const extractPlainTextFromHTML = (
   // If DOM parser is provided (browser environment), use it
   if (domParser) {
     // Sanitize before assigning to innerHTML to avoid executing scripts or event handlers
-    const safeHtml = sanitizeHtml(html, {
-      allowedTags: [
-        "h1",
-        "h2",
-        "h3",
-        "h4",
-        "h5",
-        "h6",
-        "p",
-        "li",
-        "blockquote",
-        "div",
-        "ul",
-        "ol",
-        "br",
-      ],
-      allowedAttributes: {},
-    });
+    const safeHtml = sanitizeHtml(html, SANITIZE_HTML_ANALYSIS_OPTIONS);
     const tempDiv = domParser.createElement("div");
     tempDiv.innerHTML = safeHtml;
 

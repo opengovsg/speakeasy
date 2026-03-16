@@ -8,6 +8,7 @@
         "@ai-sdk/openai-compatible": "^2.0.35",
         "@hono-rate-limiter/redis": "^0.1.4",
         "@opengovsg/confetti": "^0.1.3",
+        "@promptshield/core": "^1.0.0",
         "@tanstack/react-query": "^5.90.21",
         "@tiptap/core": "^3.20.1",
         "@tiptap/extension-placeholder": "^3.20.1",
@@ -328,6 +329,8 @@
     "@oxlint/binding-win32-ia32-msvc": ["@oxlint/binding-win32-ia32-msvc@1.55.0", "", { "os": "win32", "cpu": "ia32" }, "sha512-gzkk4zE2zsE+WmRxFOiAZHpCpUNDFytEakqNXoNHW+PnYEOTPKDdW6nrzgSeTbGKVPXNAKQnRnMgrh7+n3Xueg=="],
 
     "@oxlint/binding-win32-x64-msvc": ["@oxlint/binding-win32-x64-msvc@1.55.0", "", { "os": "win32", "cpu": "x64" }, "sha512-ZFALNow2/og75gvYzNP7qe+rREQ5xunktwA+lgykoozHZ6hw9bqg4fn5j2UvG4gIn1FXqrZHkOAXuPf5+GOYTQ=="],
+
+    "@promptshield/core": ["@promptshield/core@1.0.0", "", {}, "sha512-4XPnj5xpb6r7Ud7ATlYI0tkcci3fHRNhFVocJ3fXtanTQzlZ2pId5ZTH5BfB8OhmDLdT9OsGlwKfEpkTJk6kgw=="],
 
     "@remirror/core-constants": ["@remirror/core-constants@3.0.0", "", {}, "sha512-42aWfPrimMfDKDi4YegyS7x+/0tlzaqwPQCULLanv3DMIlu96KTJR0fM5isWX2UViOqlGnX6YFgqWepcX+XMNg=="],
 

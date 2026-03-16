@@ -10,6 +10,7 @@ export interface GenerateStructuredOptions<T> {
   schema: z.ZodType<T>;
   model?: string;
   temperature?: number;
+  abortSignal?: AbortSignal;
 }
 
 const pairFoundryProvider = () =>
@@ -30,6 +31,7 @@ export const generateStructured = async <T>({
   schema,
   model = "gpt4o-mini:rsn",
   temperature = 0.7,
+  abortSignal,
 }: GenerateStructuredOptions<T>): Promise<T> => {
   const provider = pairFoundryProvider();
 
@@ -41,9 +43,15 @@ export const generateStructured = async <T>({
       prompt: userPrompt,
       schema,
       temperature,
+      abortSignal,
     });
     raw = response.object;
   } catch (error) {
+    // Preserve AbortError so upstream guardrail logic can detect and handle it
+    if (error instanceof Error && error.name === "AbortError") {
+      throw error;
+    }
+
     const errorMessage = error instanceof Error ? error.message : "Unknown error";
     throw new Error(`Failed to generate structured response: ${errorMessage}`);
   }

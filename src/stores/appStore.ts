@@ -5,6 +5,7 @@ import type { ImprovedVersionPayload, Replacement } from "../lib/types";
 
 import { type TargetLevel, TARGET_GRADE_MAP } from "../constants/targetAudience";
 import { convertTextToHTML } from "../lib/htmlUtils";
+import { SANITIZE_HTML_DISPLAY_OPTIONS } from "../lib/sanitizeHtmlConfig";
 import { type ReadabilityMetrics, calculateReadability, runAnalysis } from "../utils/textAnalysis";
 
 type ViewStep = "default" | "analyzed" | "improved";
@@ -114,9 +115,12 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
     if (!data.improvedText) return;
 
-    let improvedHTML = data.improvedText;
+    // Sanitize LLM output to prevent XSS from prompt-injection-manipulated content
+    const sanitizedImproved = sanitizeHtml(data.improvedText, SANITIZE_HTML_DISPLAY_OPTIONS);
+
+    let improvedHTML = sanitizedImproved;
     if (!improvedHTML.includes("<p>") && !improvedHTML.includes("<h")) {
-      improvedHTML = convertTextToHTML(data.improvedText);
+      improvedHTML = convertTextToHTML(sanitizedImproved);
     }
 
     const newMetrics = calculateReadability(improvedHTML, document);

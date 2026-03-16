@@ -1,3 +1,4 @@
+import { scan } from "@promptshield/core";
 import { Hono, type Context } from "hono";
 import { rateLimiter } from "hono-rate-limiter";
 import { cors } from "hono/cors";
@@ -7,8 +8,12 @@ import { z } from "zod";
 import { MIN_WORDS } from "../src/constants/validation";
 import { isAllowedOrigin } from "../src/lib/cors";
 import { env } from "../src/lib/env";
-import { getImprovedText } from "../src/lib/generateImproved";
+import { GuardrailBlockedError, runWithGuardrail } from "../src/lib/guardrailRunner";
 import { extractPlainText } from "../src/lib/htmlUtils";
+import {
+  containsBlocklistedPhrase,
+  containsInjectionPattern,
+} from "../src/lib/promptInjectionBlocklist";
 import { createStore } from "../src/lib/redis";
 import { getWords } from "../src/utils/getWords";
 
@@ -233,8 +238,55 @@ app.post("/generate-improved", async (c) => {
     }
 
     const body = parseResult.data;
-    const result = await getImprovedText(body);
-    return c.json(result);
+    const plainText = body.htmlText ? extractPlainText(body.htmlText) : body.text.trim();
+
+    // Reject obvious prompt-injection phrases
+    if (containsBlocklistedPhrase(plainText)) {
+      return c.json(
+        {
+          error: "Your text contains phrasing we can't process. Please rephrase and try again.",
+        },
+        400,
+      );
+    }
+
+    // Reject structural injection (e.g. breaking out of <user_text> wrapper)
+    if (containsInjectionPattern(plainText)) {
+      return c.json(
+        {
+          error: "Your text contains formatting we can't process. Please rephrase and try again.",
+        },
+        400,
+      );
+    }
+
+    // PromptShield – reject content with invisible chars, BIDI, homoglyphs, etc.
+    const shieldResult = scan(plainText, { stopOnFirstThreat: true });
+    if (!shieldResult.isClean) {
+      return c.json(
+        {
+          error:
+            "Your text contains characters we can't process. Please paste plain text only and remove any special or hidden characters, then try again.",
+        },
+        400,
+      );
+    }
+
+    try {
+      const result = await runWithGuardrail(body, plainText);
+      return c.json(result);
+    } catch (err) {
+      if (err instanceof GuardrailBlockedError) {
+        return c.json(
+          {
+            error:
+              "Your text appears to contain instructions we can't process. Please submit only the content you want simplified.",
+          },
+          400,
+        );
+      }
+      throw err;
+    }
   } catch (error) {
     // Log detailed error server-side for debugging (never expose to client)
     console.error("Error generating improved version:", error);
