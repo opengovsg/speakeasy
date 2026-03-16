@@ -2,7 +2,7 @@ import { difference } from "lodash-es";
 import { Plus, Copy, Check, ChevronRight, CircleHelp } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { sileo } from "sileo";
-import { useBoolean } from "usehooks-ts";
+import { useBoolean, useTimeout } from "usehooks-ts";
 
 import { AnalysisTextViewer } from "../components/AnalysisTextViewer";
 import { ImprovedVersionViewer } from "../components/ImprovedVersionViewer";
@@ -51,6 +51,8 @@ export const ImprovedView = () => {
 
   // Local UI state
   const [copiedImproved, setCopiedImproved] = useState(false);
+  useTimeout(() => setCopiedImproved(false), copiedImproved ? 2000 : null);
+
   const {
     value: isMethodologyModalOpen,
     setTrue: setIsMethodologyModalOpenTrue,
@@ -101,6 +103,8 @@ export const ImprovedView = () => {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isStartNewModalOpen, setIsStartNewModalOpenFalse]);
 
+  const showCopiedFeedback = () => setCopiedImproved(true);
+
   // Copy handler - copies HTML as-is so formatting (h1, h2, strong, etc.) is preserved when pasting
   const handleCopyImproved = async () => {
     try {
@@ -121,8 +125,7 @@ export const ImprovedView = () => {
           });
 
           await navigator.clipboard.write([clipboardItem]);
-          setCopiedImproved(true);
-          setTimeout(() => setCopiedImproved(false), 2000);
+          showCopiedFeedback();
           return;
         } catch {
           console.log("Clipboard API with HTML failed, trying fallback");
@@ -142,8 +145,7 @@ export const ImprovedView = () => {
       document.removeEventListener("copy", listener);
 
       if (successful) {
-        setCopiedImproved(true);
-        setTimeout(() => setCopiedImproved(false), 2000);
+        showCopiedFeedback();
       } else {
         console.error("Fallback copy method failed");
         sileo.error({
