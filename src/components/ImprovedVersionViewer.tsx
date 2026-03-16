@@ -5,12 +5,13 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { EditorContent } from "@tiptap/react";
 import { escapeRegExp, flatMap, times, compact, map } from "lodash-es";
-import { Bold, Italic, List, ListOrdered, Copy, Check, ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { useBoolean } from "usehooks-ts";
 
 import type { Replacement } from "../lib/types";
 
+import { EditorToolbar } from "./EditorToolbar";
 import { useBaseEditor } from "../hooks/useBaseEditor";
 import { cn } from "../lib/cn";
 
@@ -131,6 +132,7 @@ interface ImprovedVersionViewerProps {
   originalContent: string;
   replacements: Replacement[];
   onContentChange: (newContent: string) => void;
+  /** Optional; e.g. for Copy button next to toggle in ImprovedView. Copy is not shown in the toolbar. */
   onCopy?: () => void;
   copied?: boolean;
 }
@@ -241,77 +243,22 @@ export const ImprovedVersionViewer = ({
             <ChevronUp className="h-5 w-5 shrink-0 text-[#606060]" />
           )}
         </button>
-        {/* Toolbar controls — same layout as RichTextEditor: gap-2 p-2, pt-0 when collapsed row visible on mobile */}
+        {/* Toolbar controls — same as DefaultView/AnalyzedView (EditorToolbar), no Copy in toolbar */}
         <div
           className={cn(
             "flex flex-wrap items-center gap-2 p-2 pt-0 lg:pt-2",
             toolbarCollapsed && "hidden lg:flex",
           )}
         >
-          <button
-            type="button"
-            onClick={() => editor?.chain().focus().toggleBold().run()}
-            className={cn(
-              "cursor-pointer touch-manipulation rounded p-1 transition-colors hover:bg-[#f1f1f1]",
-              editor?.isActive("bold") ? "bg-[#e5e5e5]" : "",
-            )}
-            title="Bold"
-          >
-            <Bold className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => editor?.chain().focus().toggleItalic().run()}
-            className={cn(
-              "cursor-pointer touch-manipulation rounded p-1 transition-colors hover:bg-[#f1f1f1]",
-              editor?.isActive("italic") ? "bg-[#e5e5e5]" : "",
-            )}
-            title="Italic"
-          >
-            <Italic className="h-4 w-4" />
-          </button>
-          <div className="mx-0.5 h-6 w-px bg-[#ddd]" />
-          <button
-            type="button"
-            onClick={() => editor?.chain().focus().toggleBulletList().run()}
-            className={cn(
-              "cursor-pointer touch-manipulation rounded p-1 transition-colors hover:bg-[#f1f1f1]",
-              editor?.isActive("bulletList") ? "bg-[#e5e5e5]" : "",
-            )}
-            title="Bullet List"
-          >
-            <List className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => editor?.chain().focus().toggleOrderedList().run()}
-            className={cn(
-              "cursor-pointer touch-manipulation rounded p-1 transition-colors hover:bg-[#f1f1f1]",
-              editor?.isActive("orderedList") ? "bg-[#e5e5e5]" : "",
-            )}
-            title="Numbered List"
-          >
-            <ListOrdered className="h-4 w-4" />
-          </button>
-
-          {/* Copy button in toolbar — desktop only; on mobile Copy is shown in ImprovedView next to pills */}
-          <div className="hidden flex-1 lg:block" />
-          <button
-            onClick={onCopy}
-            className="hidden cursor-pointer items-center justify-center gap-1.5 rounded border border-[#2c492e] bg-white px-3 py-1.5 text-sm font-medium text-[#2c492e] transition-colors hover:bg-[#ebf1eb] lg:flex"
-          >
-            {copied ? (
-              <>
-                <Check className="h-4 w-4 shrink-0" />
-                Copied!
-              </>
-            ) : (
-              <>
-                <Copy className="h-4 w-4 shrink-0" />
-                Copy
-              </>
-            )}
-          </button>
+          <EditorToolbar
+            editor={editor}
+            classes={{
+              select: "text-[#333] hover:bg-[#f1f1f1] focus:ring-1 focus:ring-[#2c492e]",
+              divider: "h-6 w-px bg-[#ddd]",
+              button: "hover:bg-[#f1f1f1]",
+              buttonActive: "bg-[#e5e5e5]",
+            }}
+          />
         </div>
       </div>
 
