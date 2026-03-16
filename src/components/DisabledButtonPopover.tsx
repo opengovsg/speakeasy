@@ -8,6 +8,7 @@ interface DisabledButtonPopoverProps {
   disabled: boolean;
   message: string;
   children: ReactNode;
+  className?: string;
 }
 
 /**
@@ -19,6 +20,7 @@ export const DisabledButtonPopover = ({
   disabled,
   message,
   children,
+  className,
 }: DisabledButtonPopoverProps) => {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<{ bottom: number; left: number } | null>(null);
@@ -54,7 +56,7 @@ export const DisabledButtonPopover = ({
     <>
       <div
         ref={wrapperRef}
-        className={cn("relative inline-flex", disabled && "group")}
+        className={cn("relative inline-flex", className, disabled && "group")}
         onMouseEnter={() => disabled && setOpen(true)}
         onMouseLeave={() => setOpen(false)}
         onFocusCapture={(e) => {

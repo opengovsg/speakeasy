@@ -6,7 +6,6 @@ import { Toaster } from "sileo";
 import { useSessionStorage } from "usehooks-ts";
 
 import { EntryDisclaimerModal } from "./components/EntryDisclaimerModal.tsx";
-import { Footer } from "./components/Footer.tsx";
 import { StickyBanner } from "./components/StickyBanner.tsx";
 import { useAppStore } from "./stores/appStore.ts";
 import { HomeView } from "./views/HomeView.tsx";
@@ -32,7 +31,6 @@ const AppShell = () => {
   const viewStep = useAppStore((s) => s.viewStep);
   const [acknowledged, setAcknowledged] = useSessionStorage("speakeasy-disclaimer-ack", false);
   const isHome = location.pathname === "/";
-  const footerInView = isHome && (viewStep === "default" || viewStep === "analyzed");
 
   return (
     <div className="flex min-h-screen flex-col bg-[#f4f5f4] font-dm-sans">
@@ -41,13 +39,6 @@ const AppShell = () => {
       <div className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto">
         <Outlet />
       </div>
-      {footerInView ? (
-        <div className="hidden lg:block">
-          <Footer />
-        </div>
-      ) : (
-        <Footer />
-      )}
     </div>
   );
 };

@@ -52,12 +52,12 @@ export const RichTextEditor = ({
       className={`flex h-full flex-col overflow-hidden rounded-lg border border-[#ddd] bg-white ${className}`}
     >
       {showToolbar ? (
-        <div className="sticky top-0 z-10 flex shrink-0 flex-col border-b border-[#dfdfdf] bg-[#2a2e2a]">
+        <div className="sticky top-0 z-10 flex shrink-0 flex-col border-b border-[#dfdfdf] bg-white">
           {/* Mobile only: collapsible toggle */}
           <button
             type="button"
             onClick={toggleToolbar}
-            className="flex min-h-9 w-full cursor-pointer items-center justify-between gap-2 px-2 py-2 text-left text-sm leading-5 text-[#f4f4f4] transition-colors hover:bg-[#3a3e3a] lg:hidden"
+            className="flex min-h-9 w-full cursor-pointer items-center justify-between gap-2 px-2 py-2 text-left text-sm leading-5 text-[#111827] transition-colors hover:bg-[#f3f4f6] lg:hidden"
             aria-expanded={!toolbarCollapsed}
             aria-label={
               toolbarCollapsed ? "Expand formatting toolbar" : "Collapse formatting toolbar"
@@ -80,10 +80,11 @@ export const RichTextEditor = ({
             <EditorToolbar
               editor={editor}
               classes={{
-                select: "text-[#f4f4f4] hover:bg-[#3a3e3a]",
-                divider: "h-6 w-px bg-[#ededed]",
-                button: "hover:bg-[#3a3e3a] [&_svg]:h-5 [&_svg]:w-5 [&_svg]:text-[#f4f4f4]",
-                buttonActive: "bg-[#3a3e3a]",
+                select: "text-[#111827] hover:bg-[#f3f4f6]",
+                divider: "h-6 w-px bg-[#e5e7eb]",
+                button:
+                  "hover:bg-[#f3f4f6] [&_svg]:h-5 [&_svg]:w-5 [&_svg]:text-[#111827]",
+                buttonActive: "bg-[#e5e7eb]",
               }}
             />
           </div>

@@ -106,7 +106,7 @@ export const AnalyzedView = () => {
   }, [isAnalysisDetailsModalOpen]);
 
   return (
-    <div className="mx-auto flex min-h-0 w-full max-w-[1280px] flex-1 flex-col px-3 pt-3 pb-0 sm:px-4 sm:pt-4 lg:p-6">
+    <div className="mx-auto flex min-h-0 w-full max-w-[1369px] flex-1 flex-col px-3 pt-3 pb-0 sm:px-4 sm:pt-4 lg:p-6">
       {/* Scrollable area: header + content; pb on mobile for fixed CTA + footer */}
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-[120px] lg:pb-0">
         {/* Header: sticky so CTAs stay visible when scrolling */}
