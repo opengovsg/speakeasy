@@ -1,6 +1,7 @@
 import Placeholder from "@tiptap/extension-placeholder";
 import { EditorContent } from "@tiptap/react";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { useEffect, useState } from "react";
 import sanitizeHtml from "sanitize-html";
 import { useBoolean } from "usehooks-ts";
 
@@ -44,6 +45,19 @@ export const RichTextEditor = ({
   // Check for structural content like lists (even if they have no text yet)
   const hasStructuralContent = /<(ul|ol|li|h[1-6])\b/.test(value);
   const isEmpty = !hasTextContent && !hasStructuralContent && (editor?.isEmpty ?? true);
+
+  const [isFocused, setIsFocused] = useState(false);
+  useEffect(() => {
+    if (!editor) return;
+    const onFocus = () => setIsFocused(true);
+    const onBlur = () => setIsFocused(false);
+    editor.on("focus", onFocus);
+    editor.on("blur", onBlur);
+    return () => {
+      editor.off("focus", onFocus);
+      editor.off("blur", onBlur);
+    };
+  }, [editor]);
 
   const { value: toolbarCollapsed, toggle: toggleToolbar } = useBoolean(true);
 
@@ -94,8 +108,8 @@ export const RichTextEditor = ({
       <div className="relative min-h-0 flex-1 overflow-y-auto bg-[#fcfcfc]">
         <EditorContent editor={editor} className="min-h-full" />
 
-        {/* Custom placeholder overlay */}
-        {isEmpty ? (
+        {/* Custom placeholder overlay: hide when editor is focused */}
+        {isEmpty && !isFocused ? (
           <div className="pointer-events-none absolute top-0 left-0 max-w-[calc(100%-32px)] p-4 font-inter leading-[1.5] text-[#94a3b8] sm:max-w-[calc(100%-48px)] sm:p-6">
             <div className="mb-3 text-xl leading-[1.2] font-bold sm:mb-4 sm:text-[1.875rem]">
               Paste in your content and we'll tell you how easy it is to read.
