@@ -171,16 +171,17 @@ export const ImprovedView = () => {
           {/* Left side (40%): title, Start new, Reading level, Changes made — same order as AnalyzedView */}
           <div className="flex shrink-0 flex-col lg:col-span-2 lg:h-full lg:min-h-0 lg:overflow-y-auto">
             <div className="flex h-full flex-col bg-[#fdfdfd] p-9 lg:border-r lg:border-[#ddd]">
-              {/* Top section: title + desktop Start new */}
+              {/* Top section: title + Start new to the right of header */}
               <div className="flex flex-col gap-6">
-                <h1
-                  className="text-[24px] leading-[28px] text-[#1A201B] lg:text-[32px] lg:leading-[36px]"
-                  style={{ fontFamily: "Instrument Serif" }}
-                >
-                  Improved
-                </h1>
-                <div className="hidden lg:block">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h1
+                    className="text-[24px] leading-[28px] text-[#1A201B] lg:text-[32px] lg:leading-[36px]"
+                    style={{ fontFamily: "Instrument Serif" }}
+                  >
+                    Improved
+                  </h1>
                   <button
+                    type="button"
                     onClick={setIsStartNewModalOpenTrue}
                     onMouseEnter={preloadStartNewModal}
                     onFocus={preloadStartNewModal}

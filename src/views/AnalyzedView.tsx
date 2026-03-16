@@ -4,7 +4,6 @@ import { Suspense, useEffect, useState } from "react";
 import { useBoolean } from "usehooks-ts";
 
 import { AnalysisEditor } from "../components/AnalysisTextViewer";
-import { DisabledButtonPopover } from "../components/DisabledButtonPopover";
 import { LoadingOverlay } from "../components/LoadingOverlay";
 import { MobileBottomStrip } from "../components/MobileBottomStrip";
 import { lazyWithPreload } from "../lib/lazyWithPreload";
@@ -37,9 +36,7 @@ export const AnalyzedView = () => {
 
   const generateMutation = useGenerateImproved();
   const isGenerating = generateMutation.isPending;
-  const canGenerate = !!metrics;
-  const generateDisabled = !canGenerate || isGenerating;
-  const generateDisabledNoMetrics = !canGenerate && !isGenerating;
+  const generateDisabled = !metrics || isGenerating;
 
   const targetGradeLevel = getTargetGradeLevel();
   const detectedJargon = getDetectedJargon();
@@ -113,15 +110,15 @@ export const AnalyzedView = () => {
           {/* Left side (40%): Analysis title, CTAs, cards, footer */}
           <div className="flex shrink-0 flex-col lg:col-span-2 lg:h-full lg:min-h-0 lg:overflow-y-auto">
             <div className="flex h-full flex-col bg-[#fdfdfd] p-9 lg:border-r lg:border-[#ddd]">
-              {/* Top section: title + desktop CTAs */}
+              {/* Top section: title + Edit text to the right of header */}
               <div className="flex flex-col gap-6">
-                <h1
-                  className="text-[24px] leading-[28px] text-[#1A201B] lg:text-[32px] lg:leading-[36px]"
-                  style={{ fontFamily: "Instrument Serif" }}
-                >
-                  Analysis
-                </h1>
-                <div className="hidden lg:flex lg:flex-wrap lg:items-center lg:gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h1
+                    className="text-[24px] leading-[28px] text-[#1A201B] lg:text-[32px] lg:leading-[36px]"
+                    style={{ fontFamily: "Instrument Serif" }}
+                  >
+                    Analysis
+                  </h1>
                   <button
                     onClick={() => setViewStep("default")}
                     disabled={isGenerating}
@@ -130,23 +127,6 @@ export const AnalyzedView = () => {
                     <ArrowLeft className="h-4 w-4" />
                     Edit text
                   </button>
-                  <DisabledButtonPopover
-                    disabled={generateDisabledNoMetrics}
-                    message="Run analysis to generate an improved version."
-                  >
-                    <button
-                      onClick={generateImprovedVersion}
-                      disabled={generateDisabled}
-                      title={
-                        generateDisabledNoMetrics
-                          ? "Run analysis to generate an improved version."
-                          : undefined
-                      }
-                      className="cursor-pointer rounded-md bg-[#2c492e] px-4 py-2 text-[14px] font-medium text-white transition-colors hover:bg-[#1f3321] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#2c492e]"
-                    >
-                      {isGenerating ? "Generating..." : "Generate improved version"}
-                    </button>
-                  </DisabledButtonPopover>
                 </div>
               </div>
 
@@ -339,7 +319,7 @@ export const AnalyzedView = () => {
             </div>
           </div>
 
-          {/* Right side (60%): Analysis editor */}
+          {/* Right side (60%): Analysis editor + Generate improved version CTA (same UI as DefaultView "Start analysis") */}
           <div className="flex flex-col bg-[rgba(100,123,105,1)] lg:col-span-3 lg:h-full lg:min-h-0 lg:overflow-hidden">
             <div className="min-h-0 flex-1 p-[36px] lg:h-full lg:max-h-[calc(100vh-100px)]">
               <div className="relative h-full">
@@ -349,6 +329,19 @@ export const AnalyzedView = () => {
                   longSentences={detectedLongSentences}
                   acronyms={detectedAcronyms}
                 />
+                {/* Generate improved version — same placement as DefaultView "Start analysis" in rich text editor */}
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden lg:flex lg:px-8 lg:pb-8">
+                  <div className="pointer-events-auto w-full">
+                    <button
+                      type="button"
+                      onClick={generateImprovedVersion}
+                      disabled={generateDisabled}
+                      className="w-full cursor-pointer rounded-md bg-[#2c492e] px-4 py-2 text-[14px] font-medium text-white shadow-[0_10px_25px_rgba(0,0,0,0.12)] transition-colors hover:bg-[#1f3321] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#2c492e]"
+                    >
+                      {isGenerating ? "Generating..." : "Generate improved version"}
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -367,26 +360,17 @@ export const AnalyzedView = () => {
           <ArrowLeft className="h-4 w-4 shrink-0" />
           Edit text
         </button>
-        <DisabledButtonPopover
-          disabled={generateDisabledNoMetrics}
-          message="Run analysis to generate an improved version."
+        <button
+          type="button"
+          onClick={generateImprovedVersion}
+          disabled={generateDisabled}
+          className={cn(
+            "min-h-[44px] flex-1 rounded-md bg-[#2c492e] px-4 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#1f3321]",
+            generateDisabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
+          )}
         >
-          <button
-            onClick={generateImprovedVersion}
-            disabled={generateDisabled}
-            title={
-              generateDisabledNoMetrics
-                ? "Run analysis to generate an improved version."
-                : undefined
-            }
-            className={cn(
-              "min-h-[44px] flex-1 rounded-md bg-[#2c492e] px-4 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#1f3321]",
-              generateDisabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
-            )}
-          >
-            {isGenerating ? "Generating..." : "Generate improved version"}
-          </button>
-        </DisabledButtonPopover>
+          {isGenerating ? "Generating..." : "Generate improved version"}
+        </button>
       </MobileBottomStrip>
 
       <LoadingOverlay
