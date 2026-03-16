@@ -1,4 +1,3 @@
-import { difference } from "lodash-es";
 import { Plus, Copy, Check, ChevronRight, CircleHelp } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { sileo } from "sileo";
@@ -7,6 +6,7 @@ import { useBoolean, useTimeout } from "usehooks-ts";
 import { AnalysisTextViewer } from "../components/AnalysisTextViewer";
 import { ImprovedVersionViewer } from "../components/ImprovedVersionViewer";
 import { MobileBottomStrip } from "../components/MobileBottomStrip";
+import { CHANGE_TYPE_LABELS } from "../lib/changeTypes";
 import { cn } from "../lib/cn";
 import { lazyWithPreload } from "../lib/lazyWithPreload";
 import { useAppStore } from "../stores/appStore";
@@ -29,7 +29,6 @@ const { Component: Confetti } = lazyWithPreload(() =>
   import("../components/Confetti").then((m) => ({ default: m.Confetti })),
 );
 
-// Base = regular style; critical overrides merged via cn/twMerge
 const bulletBase = "shrink-0 text-[14px] leading-normal text-[#606060]";
 const textBase = "text-[14px] leading-normal wrap-break-word min-w-0 text-[#606060]";
 
@@ -42,7 +41,6 @@ export const ImprovedView = () => {
     detectedAcronyms,
     detectedLongSentences,
     changesMade,
-    criticalChanges,
     replacements,
     updateImprovedContent,
     resetAll,
@@ -162,13 +160,7 @@ export const ImprovedView = () => {
     }
   };
 
-  // Regular changes (excluding critical); React Compiler auto-optimizes
-  const regularChanges = difference(changesMade, criticalChanges);
-  const totalChangesCount = criticalChanges.length + regularChanges.length;
-  const allChangesWithType: { change: string; critical: boolean }[] = [
-    ...criticalChanges.map((change) => ({ change, critical: true })),
-    ...regularChanges.map((change) => ({ change, critical: false })),
-  ];
+  const totalChangesCount = changesMade.length;
 
   return (
     <div className="mx-auto flex min-h-0 w-full max-w-[1369px] flex-1 flex-col px-3 pt-3 pb-0 sm:px-4 sm:pt-4 lg:p-6">
@@ -354,7 +346,7 @@ export const ImprovedView = () => {
                     Changes made
                   </h3>
                   <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
-                    {criticalChanges.length === 0 && changesMade.length === 0 ? (
+                    {changesMade.length === 0 ? (
                       <div className="py-8 text-center">
                         <p className="text-[14px] text-[#94a3b8]">No changes detected</p>
                       </div>
@@ -367,21 +359,13 @@ export const ImprovedView = () => {
                           </p>
                         ) : null}
                         <ul className="space-y-3 sm:space-y-3">
-                          {allChangesWithType.map(({ change, critical }, index) => (
+                          {changesMade.map((change, index) => (
                             <li
-                              key={critical ? `critical-${index}` : `change-${index}`}
+                              key={`${change}-${index}`}
                               className="flex min-w-0 items-baseline gap-2"
                             >
-                              <span
-                                className={cn(bulletBase, critical && "font-bold text-[#2c492e]")}
-                              >
-                                •
-                              </span>
-                              <span
-                                className={cn(textBase, critical && "font-medium text-[#2c492e]")}
-                              >
-                                {change}
-                              </span>
+                              <span className={bulletBase}>•</span>
+                              <span className={textBase}>{CHANGE_TYPE_LABELS[change]}</span>
                             </li>
                           ))}
                         </ul>
@@ -572,7 +556,7 @@ export const ImprovedView = () => {
               >
                 Changes made
               </h3>
-              {criticalChanges.length === 0 && changesMade.length === 0 ? (
+              {changesMade.length === 0 ? (
                 <p className="text-[14px] text-[#94a3b8]">No changes detected</p>
               ) : (
                 <>
@@ -583,17 +567,13 @@ export const ImprovedView = () => {
                     </p>
                   ) : null}
                   <ul className="space-y-3">
-                    {allChangesWithType.map(({ change, critical }, index) => (
+                    {changesMade.map((change, index) => (
                       <li
-                        key={critical ? `modal-critical-${index}` : `modal-change-${index}`}
+                        key={`modal-${change}-${index}`}
                         className="flex min-w-0 items-baseline gap-2"
                       >
-                        <span className={cn(bulletBase, critical && "font-bold text-[#2c492e]")}>
-                          •
-                        </span>
-                        <span className={cn(textBase, critical && "font-medium text-[#2c492e]")}>
-                          {change}
-                        </span>
+                        <span className={bulletBase}>•</span>
+                        <span className={textBase}>{CHANGE_TYPE_LABELS[change]}</span>
                       </li>
                     ))}
                   </ul>

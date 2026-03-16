@@ -83,7 +83,7 @@ const createReplacementDecorations = (
       const tooltipText =
         range.replacement.type === "jargon"
           ? `Replaced "${range.replacement.original}"`
-          : range.replacement.reason || `Expanded from "${range.replacement.original}"`;
+          : `Expanded from "${range.replacement.original}"`;
       return Decoration.inline(fromDocPos, toDocPos + 1, {
         class: "replacement-highlight",
         "data-tooltip": tooltipText,

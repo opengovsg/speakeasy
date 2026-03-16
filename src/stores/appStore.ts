@@ -1,6 +1,7 @@
 import sanitizeHtml from "sanitize-html";
 import { create } from "zustand";
 
+import type { ChangeType } from "../lib/changeTypes";
 import type { ImprovedVersionPayload, Replacement } from "../lib/types";
 
 import { type TargetLevel, TARGET_GRADE_MAP } from "../constants/targetAudience";
@@ -27,8 +28,7 @@ interface AppStore {
   // Improved version state
   improvedVersion: string;
   improvedMetrics: ReadabilityMetrics | null;
-  changesMade: string[];
-  criticalChanges: string[];
+  changesMade: ChangeType[];
   replacements: Replacement[];
 
   // Target settings (could be App state and passed down; kept here to avoid prop drilling)
@@ -71,7 +71,6 @@ export const useAppStore = create<AppStore>((set, get) => ({
   improvedVersion: "",
   improvedMetrics: null,
   changesMade: [],
-  criticalChanges: [],
   replacements: [],
 
   // Initial state - Target settings
@@ -131,7 +130,6 @@ export const useAppStore = create<AppStore>((set, get) => ({
       improvedVersion: improvedHTML,
       improvedMetrics: newMetrics,
       changesMade: data.changesMade ?? [],
-      criticalChanges: data.criticalChanges ?? [],
       replacements: data.replacements ?? [],
     });
   },
@@ -161,7 +159,6 @@ export const useAppStore = create<AppStore>((set, get) => ({
       improvedVersion: "",
       improvedMetrics: null,
       changesMade: [],
-      criticalChanges: [],
       replacements: [],
       detectedAcronyms: [],
       detectedLongSentences: [],

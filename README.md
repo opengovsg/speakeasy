@@ -113,10 +113,12 @@ speakeasy/
 │   ├── hooks/                 # useBaseEditor, useGenerateImproved
 │   ├── lib/                   # Shared code (frontend & API)
 │   │   ├── pairFoundry.ts     # AI service (Pair Foundry via @ai-sdk/openai-compatible)
+│   │   ├── generateImproved.ts # Prompts + schema for improved-text generation
+│   │   ├── changeTypes.ts     # Change-type enums and labels (changesMade)
 │   │   ├── env.ts             # Env validation (Pair Foundry / Upstash)
 │   │   ├── cors.ts            # Allowed origins
 │   │   ├── redis.ts           # Upstash Redis client (rate limiting)
-│   │   ├── gradeLevel.ts      # Readability calculations
+│   │   ├── gradeLevel.ts     # Readability calculations
 │   │   ├── htmlUtils.ts       # HTML/plain text helpers
 │   │   ├── apiErrors.ts       # API error handling
 │   │   ├── schemas.ts         # Zod schemas for API requests
@@ -173,8 +175,7 @@ Generates an improved version of text with simplified language.
 ```json
 {
   "improvedText": "Simplified HTML content",
-  "changesMade": ["Replaced 'utilise' with 'use'"],
-  "criticalChanges": [],
+  "changesMade": ["simpler_words", "acronyms_expanded"],
   "replacements": [
     {
       "type": "jargon",
@@ -185,6 +186,10 @@ Generates an improved version of text with simplified language.
   "achievedGradeLevel": 7.2
 }
 ```
+
+- `achievedGradeLevel` is computed by the client from the returned text.
+- `changesMade` is an array of change-type codes; see `src/lib/changeTypes.ts` for allowed values.
+- `replacements` list jargon/acronym substitutions (`type`, `original`, `replacement` only).
 
 The API is rate-limited (per-IP and global, per minute and per hour) using Upstash Redis.
 

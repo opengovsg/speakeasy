@@ -1,3 +1,5 @@
+import type { ChangeType } from "./changeTypes";
+
 // Request payload for generate-improved endpoint
 export interface GenerateImprovedRequest {
   text: string; // Plain text content
@@ -19,8 +21,7 @@ export interface GenerateImprovedRequest {
 // Response payload from generate-improved endpoint
 export interface GenerateImprovedResponse {
   improvedText: string; // HTML or plain text
-  changesMade: string[]; // List of changes made
-  criticalChanges: string[]; // Important changes to highlight
+  changesMade: ChangeType[];
   replacements: Replacement[];
   achievedGradeLevel: number;
 }
@@ -29,11 +30,10 @@ export interface Replacement {
   type: "jargon" | "acronym";
   original: string;
   replacement: string;
-  reason: string;
 }
 
 /** Payload the store accepts when setting improved version (subset of API response). */
 export type ImprovedVersionPayload = Pick<
   GenerateImprovedResponse,
-  "improvedText" | "changesMade" | "criticalChanges" | "replacements"
+  "improvedText" | "changesMade" | "replacements"
 >;

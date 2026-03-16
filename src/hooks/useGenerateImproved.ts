@@ -4,20 +4,19 @@ import { z } from "zod";
 import type { GenerateImprovedRequest, GenerateImprovedResponse } from "../lib/types";
 
 import { handleApiError, type ApiError } from "../lib/apiErrors";
+import { CHANGE_TYPE_VALUES } from "../lib/changeTypes";
 import { calculateGradeLevel } from "../lib/gradeLevel";
 import { extractPlainText } from "../lib/htmlUtils";
 
 /** Schema for the /generate-improved API response (AI object only; client adds achievedGradeLevel). */
 const improveResponseSchema = z.object({
   improvedText: z.string(),
-  changesMade: z.array(z.string()),
-  criticalChanges: z.array(z.string()),
+  changesMade: z.array(z.enum(CHANGE_TYPE_VALUES)),
   replacements: z.array(
     z.object({
       type: z.enum(["jargon", "acronym"]),
       original: z.string(),
       replacement: z.string(),
-      reason: z.string(),
     }),
   ),
 });
@@ -56,7 +55,6 @@ const generateImprovedText = async (
   return {
     improvedText: output.improvedText,
     changesMade: output.changesMade,
-    criticalChanges: output.criticalChanges,
     replacements: output.replacements,
     achievedGradeLevel,
   };

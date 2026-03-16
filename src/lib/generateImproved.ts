@@ -2,22 +2,21 @@ import { z } from "zod";
 
 import type { GenerateImprovedRequest } from "./types";
 
+import { CHANGE_TYPE_VALUES } from "./changeTypes";
 import { generateStructured } from "./pairFoundry";
 
 /** Schema with .describe() for LLM structured output (pairFoundry). */
 const aiOutputSchema = z.object({
   improvedText: z.string().describe("The improved text with HTML preserved if input was HTML"),
-  changesMade: z.array(z.string()).describe("List of specific changes made"),
-  criticalChanges: z
-    .array(z.string())
-    .describe("Important changes that significantly alter meaning"),
+  changesMade: z
+    .array(z.enum(CHANGE_TYPE_VALUES))
+    .describe("Change types applied (each at most once)."),
   replacements: z
     .array(
       z.object({
         type: z.enum(["jargon", "acronym"] as const),
         original: z.string(),
         replacement: z.string(),
-        reason: z.string().describe("Brief explanation for the replacement"),
       }),
     )
     .describe("Jargon and acronym replacements"),
@@ -64,7 +63,9 @@ Structure and tone:
 14. If HTML is provided, preserve the full HTML in your output: structure (headings, lists, paragraphs) and inline formatting (e.g. bold, italic, links). Do not strip tags like <strong>, <em>, <a>.
 
 Pointers and signposting (improves scannability and cognitive load):
-15. Prefer pointers over long paragraphs: use signposting (e.g. "First", "Second", "In summary", "To apply"), transition phrases ("However", "Therefore", "For example", "In addition"), and short lead-in sentences that tell the reader what follows. When a section has several ideas or steps, start with a brief pointer sentence then develop in short chunks rather than one large paragraph. This clarifies logical relationships and helps readers—especially those using assistive tech or with cognitive disabilities—follow and retain the content.`;
+15. Prefer pointers over long paragraphs: use signposting (e.g. "First", "Second", "In summary", "To apply"), transition phrases ("However", "Therefore", "For example", "In addition"), and short lead-in sentences that tell the reader what follows. When a section has several ideas or steps, start with a brief pointer sentence then develop in short chunks rather than one large paragraph. This clarifies logical relationships and helps readers—especially those using assistive tech or with cognitive disabilities—follow and retain the content.
+
+OUTPUT: For "changesMade", output only the change-type codes you actually applied from the allowed schema; list each type at most once.`;
 };
 
 const buildUserPrompt = (request: GenerateImprovedRequest): string => {
