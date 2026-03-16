@@ -1,13 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Routes, Route, Outlet, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Outlet } from "react-router-dom";
 import { Toaster } from "sileo";
 import { useSessionStorage } from "usehooks-ts";
 
 import { EntryDisclaimerModal } from "./components/EntryDisclaimerModal.tsx";
 import { StickyBanner } from "./components/StickyBanner.tsx";
-import { useAppStore } from "./stores/appStore.ts";
 import { HomeView } from "./views/HomeView.tsx";
 import "./index.css";
 
@@ -27,10 +26,7 @@ const queryClient = new QueryClient({
 });
 
 const AppShell = () => {
-  const location = useLocation();
-  const viewStep = useAppStore((s) => s.viewStep);
   const [acknowledged, setAcknowledged] = useSessionStorage("speakeasy-disclaimer-ack", false);
-  const isHome = location.pathname === "/";
 
   return (
     <div className="flex min-h-screen flex-col bg-[#f4f5f4] font-dm-sans">

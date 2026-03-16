@@ -12,7 +12,6 @@ const START_ANALYSIS_BUTTON_STYLE =
   "text-[14px] font-medium text-white rounded-md transition-colors bg-[#2c492e] shadow-[0_10px_25px_rgba(0,0,0,0.12)]";
 const START_ANALYSIS_BUTTON_DESKTOP = "px-4 py-2";
 const START_ANALYSIS_BUTTON_MOBILE = "w-full min-h-[44px] px-4 py-2.5";
-const START_ANALYSIS_BUTTON_DISABLED = "opacity-50 cursor-not-allowed";
 const START_ANALYSIS_BUTTON_ENABLED = "cursor-pointer";
 
 export const DefaultView = () => {
