@@ -193,13 +193,20 @@ export const ImprovedView = () => {
 
               {/* Mobile only: Reading level (before/after) + trigger to open Changes in modal */}
               <div className="mt-6 lg:hidden">
-                <button
-                  type="button"
+                <div
+                  role="button"
+                  tabIndex={0}
                   onClick={setIsResultsModalOpenTrue}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setIsResultsModalOpenTrue();
+                    }
+                  }}
                   onMouseEnter={preloadAnimatedModal}
                   onFocus={preloadAnimatedModal}
                   onTouchStart={preloadAnimatedModal}
-                  className="w-full touch-manipulation overflow-hidden rounded-md border border-[#ddd] bg-white text-left transition-colors hover:bg-[#f8f8f8] active:bg-[#f0f0f0]"
+                  className="w-full touch-manipulation overflow-hidden rounded-md border border-[#ddd] bg-white text-left transition-colors hover:bg-[#f8f8f8] active:bg-[#f0f0f0] cursor-pointer"
                 >
                   <div className="flex flex-col gap-2 p-3">
                     <div className="mb-2">
@@ -270,7 +277,7 @@ export const ImprovedView = () => {
                     </span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-[#999]" aria-hidden />
                   </div>
-                </button>
+                </div>
               </div>
 
               {/* Desktop: Reading level card */}
