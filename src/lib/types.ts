@@ -1,22 +1,17 @@
 import type { ChangeType } from "./changeTypes";
 
-// Request payload for generate-improved endpoint
-export interface GenerateImprovedRequest {
-  text: string; // Plain text content
-  htmlText: string; // HTML version
+/** Payload sent by the client. Content can be HTML or plain text; backend handles both. */
+export interface GenerateImprovedApiRequest {
+  htmlText: string;
+}
+
+/** Internal request: API payload + metrics derived on the backend. Passed to the LLM prompt. */
+export interface GenerateImprovedRequest extends GenerateImprovedApiRequest {
   metrics: {
-    readingEaseScore: number;
-    avgWordsPerSentence: number;
-    avgSyllablesPerWord: number;
-    jargonCount: number;
-    jargonPercentage: number;
     jargonWords: string[];
     acronyms: { acronym: string }[];
     longSentences: number;
   };
-  readingLevel: string;
-  educationLevel: string;
-  targetGradeLevel: number;
 }
 
 // Response payload from generate-improved endpoint

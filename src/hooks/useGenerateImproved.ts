@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { z } from "zod";
 
-import type { GenerateImprovedRequest, GenerateImprovedResponse } from "../lib/types";
+import type { GenerateImprovedApiRequest, GenerateImprovedResponse } from "../lib/types";
 
 import { handleApiError, type ApiError } from "../lib/apiErrors";
 import { CHANGE_TYPE_VALUES } from "../lib/changeTypes";
@@ -22,7 +22,7 @@ const improveResponseSchema = z.object({
 });
 
 const generateImprovedText = async (
-  request: GenerateImprovedRequest,
+  request: GenerateImprovedApiRequest,
 ): Promise<GenerateImprovedResponse> => {
   const response = await fetch("/api/generate-improved", {
     method: "POST",

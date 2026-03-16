@@ -11,7 +11,7 @@ import { cn } from "../lib/cn";
 import { lazyWithPreload } from "../lib/lazyWithPreload";
 import { useAppStore } from "../stores/appStore";
 import { plural } from "../utils/plural";
-import { getEducationLevel, getTargetLevelName } from "../utils/textAnalysis";
+import { getEducationLevel } from "../utils/textAnalysis";
 
 const { Component: MethodologyModal, preload: preloadMethodologyModal } = lazyWithPreload(() =>
   import("../components/MethodologyModal").then((m) => ({ default: m.MethodologyModal })),
@@ -44,7 +44,6 @@ export const ImprovedView = () => {
     replacements,
     updateImprovedContent,
     resetAll,
-    getTargetGradeLevel,
   } = useAppStore();
 
   // Local UI state
@@ -79,8 +78,6 @@ export const ImprovedView = () => {
   }, [isResultsModalOpen]);
 
   const [textTab, setTextTab] = useState<"original" | "improved">("improved");
-
-  const targetGradeLevel = getTargetGradeLevel();
 
   const startNewCancelRef = useRef<HTMLButtonElement>(null);
 
@@ -227,7 +224,7 @@ export const ImprovedView = () => {
                         </button>
                       </div>
                       <p className="text-[11px] text-[#606060] sm:text-[12px]">
-                        Target: {getTargetLevelName(targetGradeLevel)}.
+                        Target: Secondary 1-2.
                       </p>
                     </div>
                     <div className="flex gap-2">
@@ -297,8 +294,7 @@ export const ImprovedView = () => {
                       </button>
                     </div>
                     <p className="text-[11px] text-[#606060] sm:text-[12px] lg:text-[14px]">
-                      Recommended target is Secondary 1-2. You're aiming for{" "}
-                      {getTargetLevelName(targetGradeLevel)}.
+                      Recommended target: Secondary 1-2.
                     </p>
                   </div>
                   <div className="flex gap-3 sm:gap-4">
@@ -510,7 +506,7 @@ export const ImprovedView = () => {
                 Reading level
               </h3>
               <p className="mb-2 text-[11px] text-[#606060] sm:text-[12px] lg:text-[14px]">
-                Target: {getTargetLevelName(targetGradeLevel)}.
+                Target: Secondary 1-2.
               </p>
               <div className="flex gap-3 sm:gap-4">
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#f8f8f8] p-2.5 sm:p-3">

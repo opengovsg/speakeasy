@@ -5,6 +5,8 @@ import { cors } from "hono/cors";
 import { handle } from "hono/vercel";
 import { z } from "zod";
 
+import type { GenerateImprovedRequest } from "../src/lib/types";
+
 import { isAllowedOrigin } from "../src/lib/cors";
 import { env } from "../src/lib/env";
 import { GuardrailBlockedError, runWithGuardrail } from "../src/lib/guardrailRunner";
@@ -14,60 +16,38 @@ import {
   containsInjectionPattern,
 } from "../src/lib/promptInjectionBlocklist";
 import { createStore } from "../src/lib/redis";
+import { runAnalysis } from "../src/utils/textAnalysis";
 
 const MIN_CONTENT_LENGTH = 10;
 const MAX_CONTENT_LENGTH = 50_000; // 50KB max text length to prevent abuse
 const MAX_BODY_SIZE = 100_000; // 100KB max request body size
-const MIN_GRADE_LEVEL = 1;
-const MAX_GRADE_LEVEL = 20;
 
-// Zod schema for metrics validation
-const metricsSchema = z.object({
-  readingEaseScore: z.number(),
-  avgWordsPerSentence: z.number(),
-  avgSyllablesPerWord: z.number(),
-  jargonCount: z.number(),
-  jargonPercentage: z.number(),
-  jargonWords: z.array(z.string()),
-  acronyms: z.array(z.object({ acronym: z.string() })),
-  longSentences: z.number(),
-});
-
-// Zod schema for request validation
+// Single required field: content (HTML or plain text). Backend derives metrics and uses fixed target level.
 const generateImprovedRequestSchema = z
   .object({
-    text: z
-      .string()
-      .max(MAX_CONTENT_LENGTH, `Text must not exceed ${MAX_CONTENT_LENGTH} characters`),
     htmlText: z
       .string()
-      .max(MAX_CONTENT_LENGTH, `HTML text must not exceed ${MAX_CONTENT_LENGTH} characters`),
-    metrics: metricsSchema,
-    readingLevel: z.string(),
-    educationLevel: z.string(),
-    targetGradeLevel: z
-      .number()
-      .int("targetGradeLevel must be an integer")
-      .min(MIN_GRADE_LEVEL, `targetGradeLevel must be at least ${MIN_GRADE_LEVEL}`)
-      .max(MAX_GRADE_LEVEL, `targetGradeLevel must be at most ${MAX_GRADE_LEVEL}`),
+      .max(MAX_CONTENT_LENGTH, `Content must not exceed ${MAX_CONTENT_LENGTH} characters`),
   })
-  .refine((data) => data.text || data.htmlText, {
-    message: "Either text or htmlText must be provided",
-  })
-  .refine(
-    (data) => {
-      const content = data.htmlText ? extractPlainText(data.htmlText) : data.text.trim();
-      return content.length > 0;
+  .refine((data) => data.htmlText.trim().length >= MIN_CONTENT_LENGTH, {
+    message: `Content must be at least ${MIN_CONTENT_LENGTH} characters (after trimming whitespace)`,
+  });
+
+/** Build request for LLM from API payload. Only includes fields used in the prompt. */
+function buildFullRequest(
+  slim: z.infer<typeof generateImprovedRequestSchema>,
+): GenerateImprovedRequest {
+  const content = slim.htmlText;
+  const { metrics, detectedAcronyms } = runAnalysis(content);
+  return {
+    htmlText: content,
+    metrics: {
+      jargonWords: metrics.jargonWords,
+      acronyms: detectedAcronyms.map((acronym) => ({ acronym })),
+      longSentences: metrics.longSentences,
     },
-    { message: "Text content cannot be empty or whitespace-only" },
-  )
-  .refine(
-    (data) => {
-      const content = data.htmlText ? extractPlainText(data.htmlText) : data.text.trim();
-      return content.length >= MIN_CONTENT_LENGTH;
-    },
-    { message: `Text content must be at least ${MIN_CONTENT_LENGTH} characters` },
-  );
+  };
+}
 
 const app = new Hono().basePath("/api");
 
@@ -222,15 +202,16 @@ app.post("/generate-improved", async (c) => {
       return c.json({ error: "Invalid JSON" }, 400);
     }
 
-    // Validate request body with Zod
+    // Validate request body with Zod (slim payload: content only; backend derives metrics and uses fixed target level)
     const parseResult = generateImprovedRequestSchema.safeParse(rawBody);
     if (!parseResult.success) {
       const firstIssue = parseResult.error.issues[0];
       return c.json({ error: firstIssue?.message ?? "Invalid request" }, 400);
     }
 
-    const body = parseResult.data;
-    const plainText = body.htmlText ? extractPlainText(body.htmlText) : body.text.trim();
+    const slimBody = parseResult.data;
+    const fullRequest = buildFullRequest(slimBody);
+    const plainText = extractPlainText(fullRequest.htmlText);
 
     // Reject obvious prompt-injection phrases
     if (containsBlocklistedPhrase(plainText)) {
@@ -265,7 +246,7 @@ app.post("/generate-improved", async (c) => {
     }
 
     try {
-      const result = await runWithGuardrail(body, plainText);
+      const result = await runWithGuardrail(fullRequest, plainText);
       return c.json(result);
     } catch (err) {
       if (err instanceof GuardrailBlockedError) {

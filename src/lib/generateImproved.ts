@@ -85,7 +85,7 @@ const buildUserPrompt = (request: GenerateImprovedRequest): string => {
       ? `The text contains ${request.metrics.longSentences} long sentence(s) (${LONG_SENTENCE_WORD_THRESHOLD}+ words each). Break each into shorter sentences.\n`
       : undefined;
 
-  const userContent = request.htmlText || request.text;
+  const userContent = request.htmlText;
   return `Please improve the following text to Secondary 1-2 (ages 13-14) - general public reading level.
 ${jargonLine}${acronymLine}${longSentenceLine}
 <user_text>

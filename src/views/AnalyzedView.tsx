@@ -1,4 +1,4 @@
-import { isEmpty, map } from "lodash-es";
+import { isEmpty } from "lodash-es";
 import { ArrowLeft, ChevronRight, CircleHelp } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
 import { useBoolean } from "usehooks-ts";
@@ -19,7 +19,7 @@ import { useGenerateImproved } from "../hooks/useGenerateImproved";
 import { cn } from "../lib/cn";
 import { useAppStore } from "../stores/appStore";
 import { plural } from "../utils/plural";
-import { getEducationLevel, getTargetLevelName } from "../utils/textAnalysis";
+import { getEducationLevel } from "../utils/textAnalysis";
 
 export const AnalyzedView = () => {
   const {
@@ -29,8 +29,6 @@ export const AnalyzedView = () => {
     detectedLongSentences,
     analyseText,
     setImprovedFromAPIResponse,
-    getTargetGradeLevel,
-    getDetectedJargon,
     setViewStep,
   } = useAppStore();
 
@@ -38,8 +36,6 @@ export const AnalyzedView = () => {
   const isGenerating = generateMutation.isPending;
   const generateDisabled = !metrics || isGenerating;
 
-  const targetGradeLevel = getTargetGradeLevel();
-  const detectedJargon = getDetectedJargon();
   const educationLevel = metrics ? getEducationLevel(metrics.gradeLevel) : null;
 
   useEffect(() => {
@@ -49,29 +45,9 @@ export const AnalyzedView = () => {
 
   const generateImprovedVersion = () => {
     if (!text || !metrics) return;
-
-    const tempDiv = document.createElement("div");
-    tempDiv.innerHTML = text;
-    const plainText = tempDiv.textContent || tempDiv.innerText || "";
-
-    const edu = getEducationLevel(metrics.gradeLevel);
     generateMutation.mutate(
       {
-        text: plainText,
         htmlText: text,
-        metrics: {
-          readingEaseScore: metrics.readingEase,
-          avgWordsPerSentence: metrics.avgWordsPerSentence,
-          avgSyllablesPerWord: metrics.avgSyllablesPerWord,
-          jargonCount: detectedJargon.length,
-          jargonPercentage: (detectedJargon.length / (metrics.wordCount || 1)) * 100,
-          jargonWords: detectedJargon,
-          acronyms: map(detectedAcronyms, (acronym) => ({ acronym })),
-          longSentences: metrics.longSentences,
-        },
-        readingLevel: edu.level,
-        educationLevel: `${edu.level} (ages ${edu.ageRange})`,
-        targetGradeLevel,
       },
       {
         onSuccess: (data) => {
@@ -153,7 +129,7 @@ export const AnalyzedView = () => {
                         </button>
                       </div>
                       <p className="text-[11px] text-[#606060] sm:text-[12px]">
-                        Target: {getTargetLevelName(targetGradeLevel)}.
+                        Target: Secondary 1-2.
                       </p>
                     </div>
                     {!metrics ? (
@@ -227,8 +203,7 @@ export const AnalyzedView = () => {
                       </button>
                     </div>
                     <p className="text-[11px] text-[#606060] sm:text-[12px] lg:text-[14px]">
-                      Recommended target is Secondary 1-2. You're aiming for{" "}
-                      {getTargetLevelName(targetGradeLevel)}.
+                      Recommended target: Secondary 1-2.
                     </p>
                   </div>
                   {!metrics ? (
