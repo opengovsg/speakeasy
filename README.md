@@ -49,7 +49,6 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 
 - ✅ **Zod** - Runtime validation for API requests and env
 - 🧹 **sanitize-html** - HTML sanitization for editor and display
-- 📐 **diff** - Text diffing for improved-version comparison
 - 🔤 **entities** - HTML entity encoding/decoding
 - 📎 **tailwind-merge** - Merge Tailwind classes in components
 
@@ -110,10 +109,10 @@ speakeasy/
 │   └── generate-improved.ts   # AI text improvement endpoint (Hono, Edge Runtime)
 ├── src/
 │   ├── components/            # React UI (editor, modals, viewer, footer, banner, etc.)
-│   ├── constants/             # Demo content, target audience options
+│   ├── constants/             # Target level and grade mapping
 │   ├── hooks/                 # useBaseEditor, useGenerateImproved
 │   ├── lib/                   # Shared code (frontend & API)
-│   │   ├── openai.ts          # AI service (Pair Foundry via @ai-sdk/openai-compatible)
+│   │   ├── pairFoundry.ts     # AI service (Pair Foundry via @ai-sdk/openai-compatible)
 │   │   ├── env.ts             # Env validation (Pair Foundry / Upstash)
 │   │   ├── cors.ts            # Allowed origins
 │   │   ├── redis.ts           # Upstash Redis client (rate limiting)

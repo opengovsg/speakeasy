@@ -1,7 +1,7 @@
 import type { Editor } from "@tiptap/react";
 
 export const BLOCK_TAGS = ["p", "h1", "h2", "h3"] as const;
-export type BlockTag = (typeof BLOCK_TAGS)[number];
+type BlockTag = (typeof BLOCK_TAGS)[number];
 
 /** Current block format at selection (paragraph or heading level). */
 export function getBlockFormatFromEditor(editor: Editor | null): BlockTag {

@@ -10,7 +10,7 @@ import {
   getBlockOptionLabel,
 } from "../lib/editorBlockFormat";
 
-export interface EditorToolbarClasses {
+interface EditorToolbarClasses {
   select?: string;
   selectOption?: string;
   divider?: string;

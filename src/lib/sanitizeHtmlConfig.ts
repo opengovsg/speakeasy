@@ -4,7 +4,7 @@ import type { IOptions } from "sanitize-html";
  * Single source of truth for allowed HTML across the app.
  * Used when sanitizing LLM output for display and when parsing HTML for readability analysis.
  */
-export const ALLOWED_TAGS = [
+const ALLOWED_TAGS = [
   "p",
   "h1",
   "h2",
