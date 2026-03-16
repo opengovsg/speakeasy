@@ -33,22 +33,3 @@ export const calculateGradeLevel = (text: string): number => {
 
   return Math.max(0, Math.round(gradeLevel * 10) / 10);
 };
-
-/**
- * Get a human-readable description for a target grade level.
- * @param gradeLevel - The target grade level
- * @returns A description string
- */
-export const getTargetLevelDescription = (gradeLevel: number): string => {
-  if (gradeLevel <= 6) {
-    return "Primary school (ages 10-12) - widest reach";
-  } else if (gradeLevel <= 8) {
-    return "Secondary 1-2 (ages 13-14) - general public";
-  } else if (gradeLevel <= 10) {
-    return "Secondary 3-4 (ages 15-16)";
-  } else if (gradeLevel <= 12) {
-    return "Junior College (ages 17-18)";
-  } else {
-    return "University level - professionals";
-  }
-};
