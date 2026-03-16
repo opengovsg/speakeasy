@@ -483,8 +483,6 @@ export const ImprovedView = () => {
                     originalContent={originalText}
                     replacements={replacements}
                     onContentChange={updateImprovedContent}
-                    onCopy={handleCopyImproved}
-                    copied={copiedImproved}
                   />
                 ) : null}
               </div>

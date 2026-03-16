@@ -132,9 +132,6 @@ interface ImprovedVersionViewerProps {
   originalContent: string;
   replacements: Replacement[];
   onContentChange: (newContent: string) => void;
-  /** Optional; e.g. for Copy button next to toggle in ImprovedView. Copy is not shown in the toolbar. */
-  onCopy?: () => void;
-  copied?: boolean;
 }
 
 export const ImprovedVersionViewer = ({
@@ -142,8 +139,6 @@ export const ImprovedVersionViewer = ({
   originalContent,
   replacements,
   onContentChange,
-  onCopy,
-  copied = false,
 }: ImprovedVersionViewerProps) => {
   const [tooltipContent, setTooltipContent] = useState<string | null>(null);
   const [tooltipPosition, setTooltipPosition] = useState({ x: 0, y: 0 });
