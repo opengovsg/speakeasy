@@ -1,8 +1,8 @@
+import { handle } from "@hono/node-server/vercel";
 import { scan } from "@promptshield/core";
 import { Hono, type Context } from "hono";
 import { rateLimiter } from "hono-rate-limiter";
 import { cors } from "hono/cors";
-import { handle } from "hono/vercel";
 import { z } from "zod";
 
 import type { GenerateImprovedRequest } from "../src/lib/types";
@@ -182,10 +182,30 @@ app.use(
   bodySizeLimiter,
 );
 
+/** Node request (from @hono/node-server). Vercel may set req.body when NODEJS_HELPERS is on. */
+type NodeIncoming = { body?: unknown };
+
 app.post("/generate-improved", async (c) => {
   try {
     // Read raw body text first to validate actual size (defense against spoofed Content-Length)
-    const rawText = await c.req.text();
+    let rawText = await c.req.text();
+    // Fallback: when Vercel Node helpers are enabled they consume the stream and set req.body; adapter then sees empty body
+    if (
+      (!rawText || !rawText.trim()) &&
+      (c.env as { incoming?: NodeIncoming })?.incoming?.body != null
+    ) {
+      const body = (c.env as { incoming: NodeIncoming }).incoming.body;
+      rawText = typeof body === "string" ? body : JSON.stringify(body);
+    }
+    if (!rawText || !rawText.trim()) {
+      return c.json(
+        {
+          error:
+            'Request body is required. Send a POST request with Content-Type: application/json and a JSON body containing htmlText (e.g. {"htmlText": "Your content here"}).',
+        },
+        400,
+      );
+    }
     const bodySize = new TextEncoder().encode(rawText).length;
     if (bodySize > MAX_BODY_SIZE) {
       return c.json(
@@ -199,7 +219,13 @@ app.post("/generate-improved", async (c) => {
     try {
       rawBody = JSON.parse(rawText);
     } catch {
-      return c.json({ error: "Invalid JSON" }, 400);
+      return c.json(
+        {
+          error:
+            'Invalid JSON. Request body must be valid JSON with an htmlText field (e.g. {"htmlText": "Your content here"}).',
+        },
+        400,
+      );
     }
 
     // Validate request body with Zod (slim payload: content only; backend derives metrics and uses fixed target level)
