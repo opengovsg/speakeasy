@@ -279,7 +279,7 @@ app.get("/health", (c) => {
 });
 
 export const config = {
-  runtime: "edge",
+  runtime: "nodejs",
 };
 
 export default handle(app);
