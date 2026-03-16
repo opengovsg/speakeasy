@@ -206,7 +206,7 @@ export const ImprovedView = () => {
                   onMouseEnter={preloadAnimatedModal}
                   onFocus={preloadAnimatedModal}
                   onTouchStart={preloadAnimatedModal}
-                  className="w-full touch-manipulation overflow-hidden rounded-md border border-[#ddd] bg-white text-left transition-colors hover:bg-[#f8f8f8] active:bg-[#f0f0f0] cursor-pointer"
+                  className="w-full cursor-pointer touch-manipulation overflow-hidden rounded-md border border-[#ddd] bg-white text-left transition-colors hover:bg-[#f8f8f8] active:bg-[#f0f0f0]"
                 >
                   <div className="flex flex-col gap-2 p-3">
                     <div className="mb-2">
