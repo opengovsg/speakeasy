@@ -21,7 +21,6 @@ const aiOutputSchema = z.object({
       }),
     )
     .describe("Jargon and acronym replacements"),
-  simplificationNote: z.string().describe("Brief note about the simplification approach"),
 });
 
 const buildSystemPrompt = (): string => {

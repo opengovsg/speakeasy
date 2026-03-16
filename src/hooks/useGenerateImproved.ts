@@ -20,7 +20,6 @@ const improveResponseSchema = z.object({
       reason: z.string(),
     }),
   ),
-  simplificationNote: z.string().optional().default(""),
 });
 
 const generateImprovedText = async (
@@ -60,7 +59,6 @@ const generateImprovedText = async (
     criticalChanges: output.criticalChanges,
     replacements: output.replacements,
     achievedGradeLevel,
-    simplificationNote: output.simplificationNote,
   };
 };
 

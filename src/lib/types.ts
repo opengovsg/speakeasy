@@ -23,7 +23,6 @@ export interface GenerateImprovedResponse {
   criticalChanges: string[]; // Important changes to highlight
   replacements: Replacement[];
   achievedGradeLevel: number;
-  simplificationNote?: string;
 }
 
 export interface Replacement {

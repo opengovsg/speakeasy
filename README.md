@@ -182,8 +182,7 @@ Generates an improved version of text with simplified language.
       "replacement": "use"
     }
   ],
-  "achievedGradeLevel": 7.2,
-  "simplificationNote": "Optional note from the model"
+  "achievedGradeLevel": 7.2
 }
 ```
 
