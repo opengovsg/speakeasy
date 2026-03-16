@@ -1,3 +1,4 @@
+import { scan } from "@promptshield/core";
 import { Hono, type Context } from "hono";
 import { rateLimiter } from "hono-rate-limiter";
 import { cors } from "hono/cors";
@@ -9,6 +10,7 @@ import { isAllowedOrigin } from "../src/lib/cors";
 import { env } from "../src/lib/env";
 import { getImprovedText } from "../src/lib/generateImproved";
 import { extractPlainText } from "../src/lib/htmlUtils";
+import { containsBlocklistedPhrase } from "../src/lib/promptInjectionBlocklist";
 import { createStore } from "../src/lib/redis";
 import { getWords } from "../src/utils/getWords";
 
@@ -233,6 +235,30 @@ app.post("/generate-improved", async (c) => {
     }
 
     const body = parseResult.data;
+    const plainText = body.htmlText ? extractPlainText(body.htmlText) : body.text.trim();
+
+    // Reject obvious prompt-injection phrases
+    if (containsBlocklistedPhrase(plainText)) {
+      return c.json(
+        {
+          error: "Your text contains phrasing we can't process. Please rephrase and try again.",
+        },
+        400,
+      );
+    }
+
+    // PromptShield – reject content with invisible chars, BIDI, homoglyphs, etc.
+    const shieldResult = scan(plainText, { stopOnFirstThreat: true });
+    if (!shieldResult.isClean) {
+      return c.json(
+        {
+          error:
+            "Your text contains characters we can't process. Please paste plain text only and remove any special or hidden characters, then try again.",
+        },
+        400,
+      );
+    }
+
     const result = await getImprovedText(body);
     return c.json(result);
   } catch (error) {
