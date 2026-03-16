@@ -1,6 +1,5 @@
 import type { GenerateImprovedRequest } from "./types";
 
-import { getTargetLevelDescription } from "./gradeLevel";
 import { generateStructured } from "./pairFoundry";
 import { aiOutputSchema } from "./schemas";
 
@@ -13,7 +12,7 @@ Readability:
 1. Simplify complex sentences without losing meaning. Prefer Subject–Verb–Object and the simplest sentence form that fits the purpose.
 2. Break long sentences into shorter ones (aim for under 20 words per sentence).
 3. Use active voice instead of passive voice where possible.
-4. Use one topic or subtopic per paragraph. Use no more than two conjunctions per sentence where possible.
+4. Use one topic or subtopic per paragraph. Use no more than two conjunctions per sentence where possible. Prefer short paragraphs (e.g. 2–4 sentences); break up long blocks with a pointer or subheading rather than leaving dense paragraphs.
 5. Use bulleted or numbered lists instead of long comma-separated series within paragraphs.
 6. Use names and labels consistently; use verb tenses consistently; keep pronoun references clear.
 
@@ -32,12 +31,10 @@ Structure and tone:
 14. If HTML is provided, preserve the full HTML in your output: structure (headings, lists, paragraphs) and inline formatting (e.g. bold, italic, links). Do not strip tags like <strong>, <em>, <a>.
 
 Pointers and signposting (improves scannability and cognitive load):
-15. Use pointers whenever relevant: signposting (e.g. "First", "Second", "In summary", "To apply"), transition phrases ("However", "Therefore", "For example", "In addition"), and short lead-in sentences that tell the reader what follows. This clarifies logical relationships and helps readers—especially those using assistive tech or with cognitive disabilities—follow and retain the content.`;
+15. Prefer pointers over long paragraphs: use signposting (e.g. "First", "Second", "In summary", "To apply"), transition phrases ("However", "Therefore", "For example", "In addition"), and short lead-in sentences that tell the reader what follows. When a section has several ideas or steps, start with a brief pointer sentence then develop in short chunks rather than one large paragraph. This clarifies logical relationships and helps readers—especially those using assistive tech or with cognitive disabilities—follow and retain the content.`;
 };
 
 const buildUserPrompt = (request: GenerateImprovedRequest): string => {
-  const targetLevelDescription = getTargetLevelDescription(request.targetGradeLevel);
-
   const jargonLine =
     request.metrics.jargonWords.length > 0
       ? `Jargon to replace or explain: ${request.metrics.jargonWords.join(", ")}\n`
@@ -48,17 +45,17 @@ const buildUserPrompt = (request: GenerateImprovedRequest): string => {
       ? `Acronyms to expand on first use: ${request.metrics.acronyms.map((a) => a.acronym).join(", ")}\n`
       : undefined;
 
-  return `Please improve the following text to achieve a ${targetLevelDescription} reading level (grade ${request.targetGradeLevel}).
+  return `Please improve the following text to Secondary 1-2 (ages 13-14) - general public reading level.
 ${jargonLine}${acronymLine}
 TEXT TO IMPROVE:
 ${request.htmlText || request.text}
 
 Remember to:
-1. Simplify to reach the target grade level
+1. Simplify to Secondary 1-2 (ages 13-14) - general public reading level
 2. Replace or explain the jargon words listed above
 3. Expand acronyms on first use: full form then (ABBR)
 4. Rephrase or explain any idioms or figurative language
-5. Use pointers where relevant (signposting, transitions, lead-in sentences) to guide the reader
+5. Use pointers often: add signposting, transitions, and short lead-in sentences; break up long paragraphs with pointers rather than leaving large blocks of text
 6. Preserve all HTML if present (structure and inline formatting such as bold, italic, links)`;
 };
 
