@@ -1,6 +1,6 @@
 # SpeakEasy
 
-A text readability analysis tool that helps make government and public communications more accessible. Paste or type content, run a readability analysis (Flesch-Kincaid), then generate a simplified version with optional target grade level.
+A text readability analysis tool that helps make government and public communications more accessible. Paste or type content, run a readability analysis (Flesch-Kincaid), then generate a simplified version aimed at Secondary 1-2 (ages 13-14) reading level.
 
 ## Features
 
@@ -109,7 +109,7 @@ speakeasy/
 │   └── generate-improved.ts   # AI text improvement endpoint (Hono, Edge Runtime)
 ├── src/
 │   ├── components/            # React UI (editor, modals, viewer, footer, banner, etc.)
-│   ├── constants/             # Target level and grade mapping
+│   ├── constants/             # App constants (e.g. demo content)
 │   ├── hooks/                 # useBaseEditor, useGenerateImproved
 │   ├── lib/                   # Shared code (frontend & API)
 │   │   ├── pairFoundry.ts     # AI service (Pair Foundry via @ai-sdk/openai-compatible)
@@ -147,28 +147,17 @@ speakeasy/
 
 ### POST /api/generate-improved
 
-Generates an improved version of text with simplified language.
+Generates an improved version of text with simplified language. The backend derives readability metrics from the content and uses a fixed target level (Secondary 1-2, ages 13-14).
 
 **Request:**
 
 ```json
 {
-  "text": "Plain text content",
-  "htmlText": "HTML content",
-  "metrics": {
-    "readingEaseScore": 45,
-    "avgWordsPerSentence": 22,
-    "avgSyllablesPerWord": 1.8,
-    "jargonCount": 2,
-    "jargonPercentage": 5,
-    "jargonWords": ["utilise", "facilitate"],
-    "acronyms": [{ "acronym": "CPF" }]
-  },
-  "readingLevel": "Grade 10",
-  "educationLevel": "Secondary",
-  "targetGradeLevel": 8
+  "htmlText": "HTML or plain text content to improve"
 }
 ```
+
+- `htmlText` is required (min length 10 characters after trimming). Content can be HTML or plain text; the API runs analysis (jargon, acronyms, long sentences) server-side.
 
 **Response:**
 
@@ -187,9 +176,9 @@ Generates an improved version of text with simplified language.
 }
 ```
 
-- `achievedGradeLevel` is computed by the client from the returned text.
+- `achievedGradeLevel` is computed by the client from the returned improved text.
 - `changesMade` is an array of change-type codes; see `src/lib/changeTypes.ts` for allowed values.
-- `replacements` list jargon/acronym substitutions (`type`, `original`, `replacement` only).
+- `replacements` lists jargon and acronym substitutions (`type`, `original`, `replacement`).
 
 The API is rate-limited (per-IP and global, per minute and per hour) using Upstash Redis.
 
