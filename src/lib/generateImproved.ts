@@ -1,7 +1,28 @@
+import { z } from "zod";
+
 import type { GenerateImprovedRequest } from "./types";
 
 import { generateStructured } from "./pairFoundry";
-import { aiOutputSchema } from "./schemas";
+
+/** Schema with .describe() for LLM structured output (pairFoundry). */
+const aiOutputSchema = z.object({
+  improvedText: z.string().describe("The improved text with HTML preserved if input was HTML"),
+  changesMade: z.array(z.string()).describe("List of specific changes made"),
+  criticalChanges: z
+    .array(z.string())
+    .describe("Important changes that significantly alter meaning"),
+  replacements: z
+    .array(
+      z.object({
+        type: z.enum(["jargon", "acronym"] as const),
+        original: z.string(),
+        replacement: z.string(),
+        reason: z.string().describe("Brief explanation for the replacement"),
+      }),
+    )
+    .describe("Jargon and acronym replacements"),
+  simplificationNote: z.string().describe("Brief note about the simplification approach"),
+});
 
 const buildSystemPrompt = (): string => {
   return `You are an expert writing assistant specializing in improving text readability for government and public communications. Your goal is to make text more accessible while maintaining its meaning, accuracy, and professional tone. Content should be understandable for people with cognitive, language, and reading disabilities (e.g. dyslexia, screen reader users).

@@ -1,11 +1,27 @@
 import { useMutation } from "@tanstack/react-query";
+import { z } from "zod";
 
 import type { GenerateImprovedRequest, GenerateImprovedResponse } from "../lib/types";
 
 import { handleApiError, type ApiError } from "../lib/apiErrors";
 import { calculateGradeLevel } from "../lib/gradeLevel";
 import { extractPlainText } from "../lib/htmlUtils";
-import { improveResponseSchema } from "../lib/schemas";
+
+/** Schema for the /generate-improved API response (AI object only; client adds achievedGradeLevel). */
+const improveResponseSchema = z.object({
+  improvedText: z.string(),
+  changesMade: z.array(z.string()),
+  criticalChanges: z.array(z.string()),
+  replacements: z.array(
+    z.object({
+      type: z.enum(["jargon", "acronym"]),
+      original: z.string(),
+      replacement: z.string(),
+      reason: z.string(),
+    }),
+  ),
+  simplificationNote: z.string().optional().default(""),
+});
 
 const generateImprovedText = async (
   request: GenerateImprovedRequest,
