@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import type { GenerateImprovedRequest } from "./types";
 
+import { LONG_SENTENCE_WORD_THRESHOLD } from "../utils/textAnalysis";
 import { CHANGE_TYPE_VALUES } from "./changeTypes";
 import { generateStructured } from "./pairFoundry";
 
@@ -42,7 +43,7 @@ IMPORTANT GUIDELINES:
 
 Readability:
 1. Simplify complex sentences without losing meaning. Prefer Subject–Verb–Object and the simplest sentence form that fits the purpose.
-2. Break long sentences into shorter ones (aim for under 20 words per sentence).
+2. Long sentences (${LONG_SENTENCE_WORD_THRESHOLD} or more words) hurt readability—pay special attention to them. Break every long sentence into two or more shorter sentences (aim for under ${LONG_SENTENCE_WORD_THRESHOLD} words per sentence). This is a priority.
 3. Use active voice instead of passive voice where possible.
 4. Use one topic or subtopic per paragraph. Use no more than two conjunctions per sentence where possible. Prefer short paragraphs (e.g. 2–4 sentences); break up long blocks with a pointer or subheading rather than leaving dense paragraphs.
 5. Use bulleted or numbered lists instead of long comma-separated series within paragraphs.
@@ -79,9 +80,14 @@ const buildUserPrompt = (request: GenerateImprovedRequest): string => {
       ? `Acronyms to expand on first use: ${request.metrics.acronyms.map((a) => a.acronym).join(", ")}\n`
       : undefined;
 
+  const longSentenceLine =
+    request.metrics.longSentences > 0
+      ? `The text contains ${request.metrics.longSentences} long sentence(s) (${LONG_SENTENCE_WORD_THRESHOLD}+ words each). Break each into shorter sentences.\n`
+      : undefined;
+
   const userContent = request.htmlText || request.text;
   return `Please improve the following text to Secondary 1-2 (ages 13-14) - general public reading level.
-${jargonLine}${acronymLine}
+${jargonLine}${acronymLine}${longSentenceLine}
 <user_text>
 ${userContent}
 </user_text>
@@ -93,8 +99,9 @@ Remember to:
 2. Replace or explain the jargon words listed above
 3. Expand acronyms on first use: full form then (ABBR)
 4. Rephrase or explain any idioms or figurative language
-5. Use pointers often: add signposting, transitions, and short lead-in sentences; break up long paragraphs with pointers rather than leaving large blocks of text
-6. Preserve all HTML if present (structure and inline formatting such as bold, italic, links)`;
+5. Break long sentences (${LONG_SENTENCE_WORD_THRESHOLD}+ words) into shorter ones—this is a priority when the text has long sentences
+6. Use pointers often: add signposting, transitions, and short lead-in sentences; break up long paragraphs with pointers rather than leaving large blocks of text
+7. Preserve all HTML if present (structure and inline formatting such as bold, italic, links)`;
 };
 
 /**

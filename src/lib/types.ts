@@ -12,6 +12,7 @@ export interface GenerateImprovedRequest {
     jargonPercentage: number;
     jargonWords: string[];
     acronyms: { acronym: string }[];
+    longSentences: number;
   };
   readingLevel: string;
   educationLevel: string;

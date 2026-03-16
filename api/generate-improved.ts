@@ -30,6 +30,7 @@ const metricsSchema = z.object({
   jargonPercentage: z.number(),
   jargonWords: z.array(z.string()),
   acronyms: z.array(z.object({ acronym: z.string() })),
+  longSentences: z.number(),
 });
 
 // Zod schema for request validation

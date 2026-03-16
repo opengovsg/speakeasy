@@ -67,6 +67,7 @@ export const AnalyzedView = () => {
           jargonPercentage: (detectedJargon.length / (metrics.wordCount || 1)) * 100,
           jargonWords: detectedJargon,
           acronyms: map(detectedAcronyms, (acronym) => ({ acronym })),
+          longSentences: metrics.longSentences,
         },
         readingLevel: edu.level,
         educationLevel: `${edu.level} (ages ${edu.ageRange})`,
