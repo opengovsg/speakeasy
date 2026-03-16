@@ -360,8 +360,8 @@ export const ImprovedView = () => {
                       <>
                         {metrics ? (
                           <p className="mb-4 text-[14px] wrap-break-word text-[#606060]">
-                            Your original text was at a {getEducationLevel(metrics.gradeLevel).level}{" "}
-                            level.
+                            Your original text was at a{" "}
+                            {getEducationLevel(metrics.gradeLevel).level} level.
                           </p>
                         ) : null}
                         <ul className="space-y-3 sm:space-y-3">
@@ -370,10 +370,14 @@ export const ImprovedView = () => {
                               key={critical ? `critical-${index}` : `change-${index}`}
                               className="flex min-w-0 items-baseline gap-2"
                             >
-                              <span className={cn(bulletBase, critical && "font-bold text-[#2c492e]")}>
+                              <span
+                                className={cn(bulletBase, critical && "font-bold text-[#2c492e]")}
+                              >
                                 •
                               </span>
-                              <span className={cn(textBase, critical && "font-medium text-[#2c492e]")}>
+                              <span
+                                className={cn(textBase, critical && "font-medium text-[#2c492e]")}
+                              >
                                 {change}
                               </span>
                             </li>
@@ -389,7 +393,7 @@ export const ImprovedView = () => {
 
           {/* Right side (60%): Original + Improved — before/after editor, same as AnalyzedView */}
           <div className="flex flex-col bg-[rgba(100,123,105,1)] lg:col-span-3 lg:h-full lg:min-h-0 lg:overflow-hidden">
-            <div className="flex min-h-[300px] flex-1 flex-col p-[36px] lg:min-h-0 lg:h-full lg:max-h-[calc(100vh-100px)]">
+            <div className="flex min-h-[300px] flex-1 flex-col p-[36px] lg:h-full lg:max-h-[calc(100vh-100px)] lg:min-h-0">
               {/* Toggle: Original / Improved (mobile + desktop) */}
               <div className="mb-3 flex w-full shrink-0 items-center justify-between gap-3">
                 <div
@@ -405,7 +409,7 @@ export const ImprovedView = () => {
                     aria-controls="original-panel"
                     onClick={() => setTextTab("original")}
                     className={cn(
-                      "cursor-pointer touch-manipulation rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c492e] focus-visible:ring-offset-2 lg:text-[14px] lg:px-4 lg:py-2",
+                      "cursor-pointer touch-manipulation rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c492e] focus-visible:ring-offset-2 lg:px-4 lg:py-2 lg:text-[14px]",
                       textTab === "original"
                         ? "bg-white text-[#2c492e] shadow-sm"
                         : "text-[#606060] hover:text-[#333]",
@@ -421,7 +425,7 @@ export const ImprovedView = () => {
                     aria-controls="improved-panel"
                     onClick={() => setTextTab("improved")}
                     className={cn(
-                      "cursor-pointer touch-manipulation rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c492e] focus-visible:ring-offset-2 lg:text-[14px] lg:px-4 lg:py-2",
+                      "cursor-pointer touch-manipulation rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c492e] focus-visible:ring-offset-2 lg:px-4 lg:py-2 lg:text-[14px]",
                       textTab === "improved"
                         ? "bg-white text-[#2c492e] shadow-sm"
                         : "text-[#606060] hover:text-[#333]",

@@ -11,9 +11,9 @@ import { useBoolean } from "usehooks-ts";
 
 import type { Replacement } from "../lib/types";
 
-import { EditorToolbar } from "./EditorToolbar";
 import { useBaseEditor } from "../hooks/useBaseEditor";
 import { cn } from "../lib/cn";
+import { EditorToolbar } from "./EditorToolbar";
 
 interface ReplacementHighlightData {
   replacements: Replacement[];

@@ -286,8 +286,8 @@ export const AnalyzedView = () => {
                           Long sentences
                         </h3>
                         <p className="text-[11px] text-[#606060] sm:text-[12px] lg:text-[14px]">
-                          Sentences with 20+ words are harder to read. Try breaking them into shorter
-                          ones.
+                          Sentences with 20+ words are harder to read. Try breaking them into
+                          shorter ones.
                         </p>
                       </div>
                       <div className="flex items-start gap-4">
@@ -310,8 +310,8 @@ export const AnalyzedView = () => {
                           Acronyms
                         </h3>
                         <p className="text-[11px] text-[#606060] sm:text-[12px] lg:text-[14px]">
-                          Acronyms should be explained the first time they appear to ensure clarity for
-                          all readers.
+                          Acronyms should be explained the first time they appear to ensure clarity
+                          for all readers.
                         </p>
                       </div>
                       {!isEmpty(detectedAcronyms) ? (
