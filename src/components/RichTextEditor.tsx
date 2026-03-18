@@ -41,6 +41,8 @@ export const RichTextEditor = ({
     },
   });
 
+  const hasFloatingBottom = Boolean(floatingBottom);
+
   // Check both editor state and value prop to handle external content updates (matches appStore)
   const hasTextContent =
     sanitizeHtml(value, { allowedTags: [], allowedAttributes: {} }).trim().length > 0;
@@ -85,7 +87,7 @@ export const RichTextEditor = ({
       <div
         className={cn(
           "relative min-h-0 flex-1 overflow-y-auto bg-[#fcfcfc]",
-          floatingBottom && "pb-24",
+          hasFloatingBottom ? "pb-24" : undefined,
         )}
       >
         <EditorContent
@@ -106,7 +108,7 @@ export const RichTextEditor = ({
         ) : null}
       </div>
 
-      {floatingBottom ? (
+      {hasFloatingBottom ? (
         <div className="pointer-events-none absolute inset-x-4 bottom-4">
           <div className="pointer-events-auto">{floatingBottom}</div>
         </div>

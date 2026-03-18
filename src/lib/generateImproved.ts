@@ -4,7 +4,6 @@ import type { GenerateImprovedRequest } from "./types";
 
 import { LONG_SENTENCE_WORD_THRESHOLD } from "../utils/textAnalysis";
 import { CHANGE_TYPE_VALUES } from "./changeTypes";
-import { generateStructured } from "./pairFoundry";
 
 /** Target: Secondary 1-2 = grade 7-8. Flesch Reading Ease 60+ (higher = easier). */
 const TARGET_AVG_WORDS_PER_SENTENCE = 15;
@@ -26,6 +25,8 @@ const aiOutputSchema = z.object({
     )
     .describe("Jargon and acronym replacements"),
 });
+
+type AiOutput = z.infer<typeof aiOutputSchema>;
 
 const buildSystemPrompt = (): string => {
   return `You are an expert writing assistant specializing in improving text readability for government and public communications. Your goal is to make text more accessible while maintaining its meaning, accuracy, and professional tone. Content should be understandable for people with cognitive, language, and reading disabilities (e.g. dyslexia, screen reader users).
@@ -77,21 +78,21 @@ Pointers and lists (required when there are multiple points):
 OUTPUT: For "changesMade", output only the change-type codes you actually applied from the allowed schema; list each type at most once.`;
 };
 
-const buildUserPrompt = (request: GenerateImprovedRequest): string => {
+export const buildUserPrompt = (request: GenerateImprovedRequest): string => {
   const jargonLine =
     request.metrics.jargonWords.length > 0
       ? `Jargon to replace or explain: ${request.metrics.jargonWords.join(", ")}\n`
-      : undefined;
+      : "";
 
   const acronymLine =
     request.metrics.acronyms.length > 0
       ? `Acronyms to expand on first use: ${request.metrics.acronyms.map((a) => a.acronym).join(", ")}\n`
-      : undefined;
+      : "";
 
   const longSentenceLine =
     request.metrics.longSentences > 0
       ? `The text contains ${request.metrics.longSentences} long sentence(s) (${LONG_SENTENCE_WORD_THRESHOLD}+ words). Break each into shorter sentences.\n`
-      : undefined;
+      : "";
 
   const userContent = request.htmlText;
   const checklist = `\nBefore returning, ensure: (1) Sections with 2+ steps, options, or points to note have a pointer sentence and a bullet/numbered list (<ul> or <ol>), not dense paragraphs packing multiple points. (2) No sentence exceeds ${LONG_SENTENCE_WORD_THRESHOLD} words. (3) Average sentence length is under ${TARGET_AVG_WORDS_PER_SENTENCE} words.`;
@@ -122,11 +123,14 @@ You MUST:
 export const getImprovedText = async (
   request: GenerateImprovedRequest,
   options?: { abortSignal?: AbortSignal },
-) =>
-  generateStructured({
+): Promise<AiOutput> => {
+  // Lazy import so prompt-builder unit tests don't require env vars.
+  const { generateStructured } = await import("./pairFoundry");
+  return generateStructured({
     systemPrompt: buildSystemPrompt(),
     userPrompt: buildUserPrompt(request),
     schema: aiOutputSchema,
     temperature: 0.7,
     abortSignal: options?.abortSignal,
   });
+};

@@ -97,7 +97,7 @@ export const AnalyzedView = () => {
               <button
                 onClick={() => setViewStep("default")}
                 disabled={isGenerating}
-                className="flex cursor-pointer touch-manipulation items-center gap-2 rounded-md bg-[#2c492e] px-4 py-2 text-[14px] font-medium text-white transition-colors hover:bg-[#1f3321] disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex cursor-pointer touch-manipulation items-center gap-2 rounded-md px-4 py-2 text-[14px] font-medium text-[#2c492e] transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <ArrowLeft className="h-4 w-4" />
                 Edit text

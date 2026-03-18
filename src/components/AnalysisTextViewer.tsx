@@ -232,6 +232,8 @@ export const AnalysisEditor = ({
     },
   });
 
+  const hasFloatingBottom = Boolean(floatingBottom);
+
   useEffect(() => {
     if (!editor) return;
 
@@ -268,11 +270,16 @@ export const AnalysisEditor = ({
         </div>
       ) : null}
 
-      <div className={cn("min-h-0 flex-1 overflow-y-auto bg-[#fcfcfc]", floatingBottom && "pb-24")}>
+      <div
+        className={cn(
+          "min-h-0 flex-1 overflow-y-auto bg-[#fcfcfc]",
+          hasFloatingBottom ? "pb-24" : undefined,
+        )}
+      >
         <EditorContent editor={editor} className="min-h-full" />
       </div>
 
-      {floatingBottom ? (
+      {hasFloatingBottom ? (
         <div className="pointer-events-none absolute inset-x-4 bottom-4">
           <div className="pointer-events-auto">{floatingBottom}</div>
         </div>
