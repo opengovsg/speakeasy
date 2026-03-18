@@ -1,11 +1,12 @@
+import { handle } from "@hono/node-server/vercel";
 import { scan } from "@promptshield/core";
 import { Hono, type Context } from "hono";
 import { rateLimiter } from "hono-rate-limiter";
 import { cors } from "hono/cors";
-import { handle } from "hono/vercel";
 import { z } from "zod";
 
-import { MIN_WORDS } from "../src/constants/validation";
+import type { GenerateImprovedRequest } from "../src/lib/types";
+
 import { isAllowedOrigin } from "../src/lib/cors";
 import { env } from "../src/lib/env";
 import { GuardrailBlockedError, runWithGuardrail } from "../src/lib/guardrailRunner";
@@ -15,67 +16,147 @@ import {
   containsInjectionPattern,
 } from "../src/lib/promptInjectionBlocklist";
 import { createStore } from "../src/lib/redis";
-import { getWords } from "../src/utils/getWords";
+import { runAnalysis } from "../src/utils/textAnalysis";
 
 const MIN_CONTENT_LENGTH = 10;
 const MAX_CONTENT_LENGTH = 50_000; // 50KB max text length to prevent abuse
 const MAX_BODY_SIZE = 100_000; // 100KB max request body size
-const MIN_GRADE_LEVEL = 1;
-const MAX_GRADE_LEVEL = 20;
 
-// Zod schema for metrics validation
-const metricsSchema = z.object({
-  readingEaseScore: z.number(),
-  avgWordsPerSentence: z.number(),
-  avgSyllablesPerWord: z.number(),
-  jargonCount: z.number(),
-  jargonPercentage: z.number(),
-  jargonWords: z.array(z.string()),
-  acronyms: z.array(z.object({ acronym: z.string() })),
-});
-
-// Zod schema for request validation
+// Single required field: content (HTML or plain text). Backend derives metrics and uses fixed target level.
 const generateImprovedRequestSchema = z
   .object({
-    text: z
-      .string()
-      .max(MAX_CONTENT_LENGTH, `Text must not exceed ${MAX_CONTENT_LENGTH} characters`),
     htmlText: z
       .string()
-      .max(MAX_CONTENT_LENGTH, `HTML text must not exceed ${MAX_CONTENT_LENGTH} characters`),
-    metrics: metricsSchema,
-    readingLevel: z.string(),
-    educationLevel: z.string(),
-    targetGradeLevel: z
-      .number()
-      .int("targetGradeLevel must be an integer")
-      .min(MIN_GRADE_LEVEL, `targetGradeLevel must be at least ${MIN_GRADE_LEVEL}`)
-      .max(MAX_GRADE_LEVEL, `targetGradeLevel must be at most ${MAX_GRADE_LEVEL}`),
+      .max(MAX_CONTENT_LENGTH, `Content must not exceed ${MAX_CONTENT_LENGTH} characters`),
   })
-  .refine((data) => data.text || data.htmlText, {
-    message: "Either text or htmlText must be provided",
-  })
-  .refine(
-    (data) => {
-      const content = data.htmlText ? extractPlainText(data.htmlText) : data.text.trim();
-      return content.length > 0;
+  .refine((data) => data.htmlText.trim().length >= MIN_CONTENT_LENGTH, {
+    message: `Content must be at least ${MIN_CONTENT_LENGTH} characters (after trimming whitespace)`,
+  });
+
+type SlimGenerateImprovedRequest = z.infer<typeof generateImprovedRequestSchema>;
+
+class HttpError extends Error {
+  constructor(
+    public status: 400 | 413,
+    message: string,
+  ) {
+    super(message);
+    this.name = "HttpError";
+  }
+}
+
+/** Build request for LLM from API payload. Only includes fields used in the prompt. */
+function buildFullRequestFromHtmlText(htmlText: string): GenerateImprovedRequest {
+  const { metrics, detectedAcronyms } = runAnalysis(htmlText);
+  return {
+    htmlText,
+    metrics: {
+      jargonWords: metrics.jargonWords,
+      acronyms: detectedAcronyms.map((acronym) => ({ acronym })),
+      longSentences: metrics.longSentences,
     },
-    { message: "Text content cannot be empty or whitespace-only" },
-  )
-  .refine(
-    (data) => {
-      const content = data.htmlText ? extractPlainText(data.htmlText) : data.text.trim();
-      return content.length >= MIN_CONTENT_LENGTH;
-    },
-    { message: `Text content must be at least ${MIN_CONTENT_LENGTH} characters` },
-  )
-  .refine(
-    (data) => {
-      const content = data.htmlText ? extractPlainText(data.htmlText) : data.text.trim();
-      return getWords(content).length >= MIN_WORDS;
-    },
-    { message: `Text must contain at least ${MIN_WORDS} words.` },
-  );
+  };
+}
+
+/** Node request (from @hono/node-server). Vercel may set req.body when NODEJS_HELPERS is on. */
+type NodeIncoming = { body?: unknown };
+
+async function readRequestBodyText(c: Context): Promise<string> {
+  // Read raw body text first to validate actual size (defense against spoofed Content-Length)
+  let rawText = await c.req.text();
+  // Fallback: when Vercel Node helpers are enabled they consume the stream and set req.body;
+  // adapter then sees empty body.
+  if (
+    (!rawText || !rawText.trim()) &&
+    (c.env as { incoming?: NodeIncoming })?.incoming?.body != null
+  ) {
+    const body = (c.env as { incoming: NodeIncoming }).incoming.body;
+    rawText = typeof body === "string" ? body : JSON.stringify(body);
+  }
+  return rawText;
+}
+
+function assertNonEmptyBody(rawText: string): void {
+  if (!rawText || !rawText.trim()) {
+    throw new HttpError(
+      400,
+      'Request body is required. Send a POST request with Content-Type: application/json and a JSON body containing htmlText (e.g. {"htmlText": "Your content here"}).',
+    );
+  }
+}
+
+function assertBodySize(rawText: string): void {
+  const bodySize = new TextEncoder().encode(rawText).length;
+  if (bodySize > MAX_BODY_SIZE) {
+    throw new HttpError(413, `Request body too large. Maximum size is ${MAX_BODY_SIZE} bytes.`);
+  }
+}
+
+function parseJsonBody(rawText: string): unknown {
+  try {
+    return JSON.parse(rawText);
+  } catch {
+    throw new HttpError(
+      400,
+      'Invalid JSON. Request body must be valid JSON with an htmlText field (e.g. {"htmlText": "Your content here"}).',
+    );
+  }
+}
+
+function parseGenerateImprovedBody(rawBody: unknown): SlimGenerateImprovedRequest {
+  // Validate request body with Zod (slim payload: content only; backend derives metrics and uses fixed target level)
+  const parseResult = generateImprovedRequestSchema.safeParse(rawBody);
+  if (!parseResult.success) {
+    const firstIssue = parseResult.error.issues[0];
+    throw new HttpError(400, firstIssue?.message ?? "Invalid request");
+  }
+  return parseResult.data;
+}
+
+function computePlainTextForSecurity(htmlText: string): string {
+  return extractPlainText(htmlText);
+}
+
+function runSecurityPreflight(plainText: string): string | null {
+  // Reject obvious prompt-injection phrases
+  if (containsBlocklistedPhrase(plainText)) {
+    return "Your text contains phrasing we can't process. Please rephrase and try again.";
+  }
+
+  // Reject structural injection (e.g. breaking out of <user_text> wrapper)
+  if (containsInjectionPattern(plainText)) {
+    return "Your text contains formatting we can't process. Please rephrase and try again.";
+  }
+
+  // PromptShield – reject content with invisible chars, BIDI, homoglyphs, etc.
+  const shieldResult = scan(plainText, { stopOnFirstThreat: true });
+  if (!shieldResult.isClean) {
+    return "Your text contains characters we can't process. Please paste plain text only and remove any special or hidden characters, then try again.";
+  }
+
+  return null;
+}
+
+async function prepareGenerateImprovedInput(
+  c: Context,
+): Promise<{ fullRequest: GenerateImprovedRequest; plainText: string }> {
+  const rawText = await readRequestBodyText(c);
+  assertNonEmptyBody(rawText);
+  assertBodySize(rawText);
+
+  const rawBody = parseJsonBody(rawText);
+  const slimBody = parseGenerateImprovedBody(rawBody);
+
+  const fullRequest = buildFullRequestFromHtmlText(slimBody.htmlText);
+  const plainText = computePlainTextForSecurity(slimBody.htmlText);
+
+  const securityError = runSecurityPreflight(plainText);
+  if (securityError) {
+    throw new HttpError(400, securityError);
+  }
+
+  return { fullRequest, plainText };
+}
 
 const app = new Hono().basePath("/api");
 
@@ -212,68 +293,9 @@ app.use(
 
 app.post("/generate-improved", async (c) => {
   try {
-    // Read raw body text first to validate actual size (defense against spoofed Content-Length)
-    const rawText = await c.req.text();
-    const bodySize = new TextEncoder().encode(rawText).length;
-    if (bodySize > MAX_BODY_SIZE) {
-      return c.json(
-        { error: `Request body too large. Maximum size is ${MAX_BODY_SIZE} bytes.` },
-        413,
-      );
-    }
-
-    // Parse JSON from validated text
-    let rawBody: unknown;
+    const { fullRequest, plainText } = await prepareGenerateImprovedInput(c);
     try {
-      rawBody = JSON.parse(rawText);
-    } catch {
-      return c.json({ error: "Invalid JSON" }, 400);
-    }
-
-    // Validate request body with Zod
-    const parseResult = generateImprovedRequestSchema.safeParse(rawBody);
-    if (!parseResult.success) {
-      const firstIssue = parseResult.error.issues[0];
-      return c.json({ error: firstIssue?.message ?? "Invalid request" }, 400);
-    }
-
-    const body = parseResult.data;
-    const plainText = body.htmlText ? extractPlainText(body.htmlText) : body.text.trim();
-
-    // Reject obvious prompt-injection phrases
-    if (containsBlocklistedPhrase(plainText)) {
-      return c.json(
-        {
-          error: "Your text contains phrasing we can't process. Please rephrase and try again.",
-        },
-        400,
-      );
-    }
-
-    // Reject structural injection (e.g. breaking out of <user_text> wrapper)
-    if (containsInjectionPattern(plainText)) {
-      return c.json(
-        {
-          error: "Your text contains formatting we can't process. Please rephrase and try again.",
-        },
-        400,
-      );
-    }
-
-    // PromptShield – reject content with invisible chars, BIDI, homoglyphs, etc.
-    const shieldResult = scan(plainText, { stopOnFirstThreat: true });
-    if (!shieldResult.isClean) {
-      return c.json(
-        {
-          error:
-            "Your text contains characters we can't process. Please paste plain text only and remove any special or hidden characters, then try again.",
-        },
-        400,
-      );
-    }
-
-    try {
-      const result = await runWithGuardrail(body, plainText);
+      const result = await runWithGuardrail(fullRequest, plainText);
       return c.json(result);
     } catch (err) {
       if (err instanceof GuardrailBlockedError) {
@@ -288,6 +310,9 @@ app.post("/generate-improved", async (c) => {
       throw err;
     }
   } catch (error) {
+    if (error instanceof HttpError) {
+      return c.json({ error: error.message }, error.status);
+    }
     // Log detailed error server-side for debugging (never expose to client)
     console.error("Error generating improved version:", error);
 
@@ -306,7 +331,7 @@ app.get("/health", (c) => {
 });
 
 export const config = {
-  runtime: "edge",
+  runtime: "nodejs",
 };
 
 export default handle(app);

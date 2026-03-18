@@ -1,14 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Routes, Route, Outlet, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Outlet } from "react-router-dom";
 import { Toaster } from "sileo";
 import { useSessionStorage } from "usehooks-ts";
 
 import { EntryDisclaimerModal } from "./components/EntryDisclaimerModal.tsx";
-import { Footer } from "./components/Footer.tsx";
 import { StickyBanner } from "./components/StickyBanner.tsx";
-import { useAppStore } from "./stores/appStore.ts";
 import { HomeView } from "./views/HomeView.tsx";
 import "./index.css";
 
@@ -28,26 +26,15 @@ const queryClient = new QueryClient({
 });
 
 const AppShell = () => {
-  const location = useLocation();
-  const viewStep = useAppStore((s) => s.viewStep);
   const [acknowledged, setAcknowledged] = useSessionStorage("speakeasy-disclaimer-ack", false);
-  const isHome = location.pathname === "/";
-  const footerInView = isHome && (viewStep === "default" || viewStep === "analyzed");
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#f4f5f4] font-dm-sans">
+    <div className="flex h-dvh flex-col overflow-hidden bg-[#f4f5f4] font-dm-sans">
       <EntryDisclaimerModal isOpen={!acknowledged} onAcknowledge={() => setAcknowledged(true)} />
       <StickyBanner />
-      <div className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto">
+      <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
         <Outlet />
       </div>
-      {footerInView ? (
-        <div className="hidden lg:block">
-          <Footer />
-        </div>
-      ) : (
-        <Footer />
-      )}
     </div>
   );
 };

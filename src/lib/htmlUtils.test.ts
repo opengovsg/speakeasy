@@ -1,6 +1,5 @@
 import { describe, test, expect } from "bun:test";
 
-import { MIN_WORDS } from "../constants/validation";
 import { getWords } from "../utils/getWords";
 import { extractPlainTextFromHTML } from "../utils/textAnalysis";
 import { extractPlainText, convertTextToHTML } from "./htmlUtils";
@@ -80,8 +79,6 @@ describe("extractPlainText", () => {
     expect(clientPlain).toBe("abcdefghi real");
     expect(serverWords).toBe(10);
     expect(clientWords).toBe(2);
-    expect(serverWords >= MIN_WORDS).toBe(true);
-    expect(clientWords >= MIN_WORDS).toBe(false);
   });
 });
 

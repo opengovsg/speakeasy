@@ -1,6 +1,6 @@
 # SpeakEasy
 
-A text readability analysis tool that helps make government and public communications more accessible. Paste or type content, run a readability analysis (Flesch-Kincaid), then generate a simplified version with optional target grade level.
+A text readability analysis tool that helps make government and public communications more accessible. Paste or type content, run a readability analysis (Flesch-Kincaid), then generate a simplified version aimed at Secondary 1-2 (ages 13-14) reading level.
 
 ## Features
 
@@ -49,7 +49,6 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 
 - ✅ **Zod** - Runtime validation for API requests and env
 - 🧹 **sanitize-html** - HTML sanitization for editor and display
-- 📐 **diff** - Text diffing for improved-version comparison
 - 🔤 **entities** - HTML entity encoding/decoding
 - 📎 **tailwind-merge** - Merge Tailwind classes in components
 
@@ -110,14 +109,16 @@ speakeasy/
 │   └── generate-improved.ts   # AI text improvement endpoint (Hono, Edge Runtime)
 ├── src/
 │   ├── components/            # React UI (editor, modals, viewer, footer, banner, etc.)
-│   ├── constants/             # Demo content, target audience options
+│   ├── constants/             # App constants (e.g. demo content)
 │   ├── hooks/                 # useBaseEditor, useGenerateImproved
 │   ├── lib/                   # Shared code (frontend & API)
-│   │   ├── openai.ts          # AI service (Pair Foundry via @ai-sdk/openai-compatible)
+│   │   ├── pairFoundry.ts     # AI service (Pair Foundry via @ai-sdk/openai-compatible)
+│   │   ├── generateImproved.ts # Prompts + schema for improved-text generation
+│   │   ├── changeTypes.ts     # Change-type enums and labels (changesMade)
 │   │   ├── env.ts             # Env validation (Pair Foundry / Upstash)
 │   │   ├── cors.ts            # Allowed origins
 │   │   ├── redis.ts           # Upstash Redis client (rate limiting)
-│   │   ├── gradeLevel.ts      # Readability calculations
+│   │   ├── gradeLevel.ts     # Readability calculations
 │   │   ├── htmlUtils.ts       # HTML/plain text helpers
 │   │   ├── apiErrors.ts       # API error handling
 │   │   ├── schemas.ts         # Zod schemas for API requests
@@ -146,36 +147,24 @@ speakeasy/
 
 ### POST /api/generate-improved
 
-Generates an improved version of text with simplified language.
+Generates an improved version of text with simplified language. The backend derives readability metrics from the content and uses a fixed target level (Secondary 1-2, ages 13-14).
 
 **Request:**
 
 ```json
 {
-  "text": "Plain text content",
-  "htmlText": "HTML content",
-  "metrics": {
-    "readingEaseScore": 45,
-    "avgWordsPerSentence": 22,
-    "avgSyllablesPerWord": 1.8,
-    "jargonCount": 2,
-    "jargonPercentage": 5,
-    "jargonWords": ["utilise", "facilitate"],
-    "acronyms": [{ "acronym": "CPF" }]
-  },
-  "readingLevel": "Grade 10",
-  "educationLevel": "Secondary",
-  "targetGradeLevel": 8
+  "htmlText": "HTML or plain text content to improve"
 }
 ```
+
+- `htmlText` is required (min length 10 characters after trimming). Content can be HTML or plain text; the API runs analysis (jargon, acronyms, long sentences) server-side.
 
 **Response:**
 
 ```json
 {
   "improvedText": "Simplified HTML content",
-  "changesMade": ["Replaced 'utilise' with 'use'"],
-  "criticalChanges": [],
+  "changesMade": ["simpler_words", "acronyms_expanded"],
   "replacements": [
     {
       "type": "jargon",
@@ -183,10 +172,13 @@ Generates an improved version of text with simplified language.
       "replacement": "use"
     }
   ],
-  "achievedGradeLevel": 7.2,
-  "simplificationNote": "Optional note from the model"
+  "achievedGradeLevel": 7.2
 }
 ```
+
+- `achievedGradeLevel` is computed by the client from the returned improved text.
+- `changesMade` is an array of change-type codes; see `src/lib/changeTypes.ts` for allowed values.
+- `replacements` lists jargon and acronym substitutions (`type`, `original`, `replacement`).
 
 The API is rate-limited (per-IP and global, per minute and per hour) using Upstash Redis.
 

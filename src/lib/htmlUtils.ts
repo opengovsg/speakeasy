@@ -1,6 +1,6 @@
 /**
  * Extracts plain text from HTML by stripping all tags and normalizing whitespace.
- * Use this for: API/Edge (no DOM), validation, and grade-level calculation.
+ * Use this for: security preflight checks, validation, and `calculateGradeLevel` (plain-text only).
  * For readability analysis with block-structure preservation, use
  * textAnalysis.extractPlainTextFromHTML instead.
  */

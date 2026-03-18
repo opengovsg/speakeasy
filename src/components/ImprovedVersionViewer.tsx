@@ -5,21 +5,30 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { EditorContent } from "@tiptap/react";
 import { escapeRegExp, flatMap, times, compact, map } from "lodash-es";
-import { Bold, Italic, List, ListOrdered, Copy, Check, ChevronDown, ChevronUp } from "lucide-react";
+import { Check, Copy, ChevronDown, ChevronUp } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
-import { useBoolean } from "usehooks-ts";
+import { useBoolean, useResizeObserver } from "usehooks-ts";
 
 import type { Replacement } from "../lib/types";
 
 import { useBaseEditor } from "../hooks/useBaseEditor";
 import { cn } from "../lib/cn";
+import { EditorToolbar } from "./EditorToolbar";
 
 interface ReplacementHighlightData {
   replacements: Replacement[];
   originalContent: string;
 }
 
-const replacementHighlightPluginKey = new PluginKey<DecorationSet>("replacementHighlights");
+interface ReplacementHighlightState {
+  decorations: DecorationSet;
+  replacements: Replacement[];
+  originalContent: string;
+}
+
+const replacementHighlightPluginKey = new PluginKey<ReplacementHighlightState>(
+  "replacementHighlights",
+);
 
 // Create decorations by walking through the document
 const createReplacementDecorations = (
@@ -82,7 +91,7 @@ const createReplacementDecorations = (
       const tooltipText =
         range.replacement.type === "jargon"
           ? `Replaced "${range.replacement.original}"`
-          : range.replacement.reason || `Expanded from "${range.replacement.original}"`;
+          : `Expanded from "${range.replacement.original}"`;
       return Decoration.inline(fromDocPos, toDocPos + 1, {
         class: "replacement-highlight",
         "data-tooltip": tooltipText,
@@ -103,22 +112,46 @@ const ReplacementHighlights = Extension.create({
         key: replacementHighlightPluginKey,
         state: {
           init() {
-            return DecorationSet.empty;
+            return {
+              decorations: DecorationSet.empty,
+              replacements: [] as Replacement[],
+              originalContent: "",
+            };
           },
           apply(tr, oldState) {
-            const meta = tr.getMeta(replacementHighlightPluginKey);
+            const meta = tr.getMeta(replacementHighlightPluginKey) as
+              | ReplacementHighlightData
+              | undefined;
+
+            // When we receive replacements/originalContent via React, fully recompute.
             if (meta) {
-              return createReplacementDecorations(tr.doc, meta);
+              return {
+                decorations: createReplacementDecorations(tr.doc, meta),
+                replacements: meta.replacements,
+                originalContent: meta.originalContent,
+              };
             }
+
+            // When the user edits, recompute so text-based highlight ranges stay accurate
+            // without requiring React to dispatch on every keystroke.
             if (tr.docChanged) {
-              return oldState.map(tr.mapping, tr.doc);
+              return {
+                ...oldState,
+                decorations: createReplacementDecorations(tr.doc, {
+                  replacements: oldState.replacements,
+                  originalContent: oldState.originalContent,
+                }),
+              };
             }
+
             return oldState;
           },
         },
         props: {
           decorations(state) {
-            return replacementHighlightPluginKey.getState(state) ?? DecorationSet.empty;
+            return (
+              replacementHighlightPluginKey.getState(state)?.decorations ?? DecorationSet.empty
+            );
           },
         },
       }),
@@ -133,6 +166,7 @@ interface ImprovedVersionViewerProps {
   onContentChange: (newContent: string) => void;
   onCopy?: () => void;
   copied?: boolean;
+  showToolbar?: boolean;
 }
 
 export const ImprovedVersionViewer = ({
@@ -141,39 +175,61 @@ export const ImprovedVersionViewer = ({
   replacements,
   onContentChange,
   onCopy,
-  copied = false,
+  copied,
+  showToolbar = true,
 }: ImprovedVersionViewerProps) => {
   const [tooltipContent, setTooltipContent] = useState<string | null>(null);
   const [tooltipPosition, setTooltipPosition] = useState({ x: 0, y: 0 });
   const { value: toolbarCollapsed, toggle: toggleToolbar } = useBoolean(true);
-  const editorContainerRef = useRef<HTMLDivElement>(null);
+  const editorContainerRef = useRef<HTMLDivElement>(null!);
+  const [isVisible, setIsVisible] = useState(false);
+
+  const updateVisibility = () => {
+    const el = editorContainerRef.current;
+    if (!el) return;
+
+    const rects = el.getClientRects();
+    if (rects.length === 0) {
+      setIsVisible(false);
+      return;
+    }
+
+    const computed = window.getComputedStyle(el);
+    setIsVisible(computed.display !== "none" && computed.visibility !== "hidden");
+  };
+
+  // Observes size changes while visible; breakpoint changes are mainly handled
+  // by the window `resize` listener below (since `display:none` won't emit resize).
+  useResizeObserver<HTMLDivElement>({
+    ref: editorContainerRef,
+    onResize: () => updateVisibility(),
+  });
+
+  useEffect(() => {
+    updateVisibility();
+    window.addEventListener("resize", updateVisibility, { passive: true });
+    return () => window.removeEventListener("resize", updateVisibility);
+  }, []);
 
   const editor = useBaseEditor({
     content,
     editable: true,
     extensions: [ReplacementHighlights],
+    syncContent: isVisible,
     onUpdate: (ed) => {
       onContentChange(ed.getHTML());
     },
   });
 
-  // Update decorations when highlight data or content changes
+  // Update decorations when highlight data changes (NOT on every keystroke).
   useEffect(() => {
+    if (!isVisible) return;
     if (!editor || editor.isDestroyed) return;
 
-    const applyDecorations = () => {
-      if (!editor || editor.isDestroyed) return;
-      const state = editor.state;
-      const tr = state.tr;
-      tr.setMeta(replacementHighlightPluginKey, { replacements, originalContent });
-      editor.view.dispatch(tr);
-    };
-
-    applyDecorations();
-    // Re-apply after content may have synced from useBaseEditor (setContent)
-    const t = setTimeout(applyDecorations, 50);
-    return () => clearTimeout(t);
-  }, [replacements, originalContent, editor, content]);
+    const tr = editor.state.tr;
+    tr.setMeta(replacementHighlightPluginKey, { replacements, originalContent });
+    editor.view.dispatch(tr);
+  }, [replacements, originalContent, editor, isVisible]);
 
   // Handle tooltip events (React Compiler auto-memoizes these callbacks)
   const handleMouseOver = (e: MouseEvent) => {
@@ -212,111 +268,80 @@ export const ImprovedVersionViewer = ({
   }, [handleMouseOver, handleMouseOut]);
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-lg border border-[#ddd] bg-white">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-[#ddd] bg-white">
       {/* Legend — responsive padding (AnalysisTextViewer-style) */}
-      <div className="flex shrink-0 items-center justify-between border-b border-[#ddd] bg-[#f8f9fa] p-2 sm:p-3">
-        <div className="flex items-center gap-2 text-[11px] sm:gap-4 sm:text-xs">
+      <div className="flex shrink-0 items-center gap-4 border-b border-[#ddd] bg-[#f8f9fa] p-3 text-xs">
+        <div className="flex items-center gap-2 text-xs">
           <div className="flex items-center gap-1">
-            <mark className="replacement-highlight">Improvements</mark>
+            <mark className="replacement-highlight replacement-legend-highlight">Improvements</mark>
           </div>
         </div>
       </div>
 
       {/* Toolbar — collapsible on mobile (RichTextEditor-style), compact bar and options */}
-      <div className="sticky top-0 z-10 flex shrink-0 flex-col border-b border-[#ddd] bg-white">
-        {/* Mobile only: collapsible toggle — same proportions as RichTextEditor */}
-        <button
-          type="button"
-          onClick={toggleToolbar}
-          className="flex min-h-9 w-full cursor-pointer touch-manipulation items-center justify-between gap-2 px-2 py-2 text-left text-sm leading-5 text-[#333] transition-colors hover:bg-[#f8f9fa] active:bg-[#f1f1f1] lg:hidden"
-          aria-expanded={!toolbarCollapsed}
-          aria-label={
-            toolbarCollapsed ? "Expand formatting toolbar" : "Collapse formatting toolbar"
-          }
-        >
-          <span className="pl-1 leading-5">Format</span>
-          {toolbarCollapsed ? (
-            <ChevronDown className="h-5 w-5 shrink-0 text-[#606060]" />
-          ) : (
-            <ChevronUp className="h-5 w-5 shrink-0 text-[#606060]" />
-          )}
-        </button>
-        {/* Toolbar controls — same layout as RichTextEditor: gap-2 p-2, pt-0 when collapsed row visible on mobile */}
-        <div
-          className={cn(
-            "flex flex-wrap items-center gap-2 p-2 pt-0 lg:pt-2",
-            toolbarCollapsed && "hidden lg:flex",
-          )}
-        >
+      {showToolbar ? (
+        <div className="sticky top-0 z-10 flex shrink-0 flex-col border-b border-[#ddd] bg-white">
+          {/* Mobile only: collapsible toggle — same proportions as RichTextEditor */}
           <button
             type="button"
-            onClick={() => editor?.chain().focus().toggleBold().run()}
-            className={cn(
-              "cursor-pointer touch-manipulation rounded p-1 transition-colors hover:bg-[#f1f1f1]",
-              editor?.isActive("bold") ? "bg-[#e5e5e5]" : "",
-            )}
-            title="Bold"
+            onClick={toggleToolbar}
+            className="flex min-h-9 w-full cursor-pointer touch-manipulation items-center justify-between gap-2 px-2 py-2 text-left text-sm leading-5 text-[#333] transition-colors hover:bg-[#f8f9fa] active:bg-[#f1f1f1] lg:hidden"
+            aria-expanded={!toolbarCollapsed}
+            aria-label={
+              toolbarCollapsed ? "Expand formatting toolbar" : "Collapse formatting toolbar"
+            }
           >
-            <Bold className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => editor?.chain().focus().toggleItalic().run()}
-            className={cn(
-              "cursor-pointer touch-manipulation rounded p-1 transition-colors hover:bg-[#f1f1f1]",
-              editor?.isActive("italic") ? "bg-[#e5e5e5]" : "",
-            )}
-            title="Italic"
-          >
-            <Italic className="h-4 w-4" />
-          </button>
-          <div className="mx-0.5 h-6 w-px bg-[#ddd]" />
-          <button
-            type="button"
-            onClick={() => editor?.chain().focus().toggleBulletList().run()}
-            className={cn(
-              "cursor-pointer touch-manipulation rounded p-1 transition-colors hover:bg-[#f1f1f1]",
-              editor?.isActive("bulletList") ? "bg-[#e5e5e5]" : "",
-            )}
-            title="Bullet List"
-          >
-            <List className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => editor?.chain().focus().toggleOrderedList().run()}
-            className={cn(
-              "cursor-pointer touch-manipulation rounded p-1 transition-colors hover:bg-[#f1f1f1]",
-              editor?.isActive("orderedList") ? "bg-[#e5e5e5]" : "",
-            )}
-            title="Numbered List"
-          >
-            <ListOrdered className="h-4 w-4" />
-          </button>
-
-          {/* Copy button in toolbar — desktop only; on mobile Copy is shown in ImprovedView next to pills */}
-          <div className="hidden flex-1 lg:block" />
-          <button
-            onClick={onCopy}
-            className="hidden cursor-pointer items-center justify-center gap-1.5 rounded border border-[#2c492e] bg-white px-3 py-1.5 text-sm font-medium text-[#2c492e] transition-colors hover:bg-[#ebf1eb] lg:flex"
-          >
-            {copied ? (
-              <>
-                <Check className="h-4 w-4 shrink-0" />
-                Copied!
-              </>
+            <span className="pl-1 leading-5">Format</span>
+            {toolbarCollapsed ? (
+              <ChevronDown className="h-5 w-5 shrink-0 text-[#606060]" />
             ) : (
-              <>
-                <Copy className="h-4 w-4 shrink-0" />
-                Copy
-              </>
+              <ChevronUp className="h-5 w-5 shrink-0 text-[#606060]" />
             )}
           </button>
+          {/* Toolbar controls — same as DefaultView/AnalyzedView (EditorToolbar), no Copy in toolbar */}
+          <div
+            className={cn(
+              "flex flex-wrap items-center justify-between gap-2 p-2 pt-0 lg:pt-2",
+              toolbarCollapsed && "hidden lg:flex",
+            )}
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <EditorToolbar
+                editor={editor}
+                showBlockFormat={false}
+                classes={{
+                  select: "text-[#333] hover:bg-[#f1f1f1] focus:ring-1 focus:ring-[#2c492e]",
+                  divider: "h-6 w-px bg-[#ddd]",
+                  button: "hover:bg-[#f1f1f1]",
+                  buttonActive: "bg-[#e5e5e5]",
+                }}
+              />
+            </div>
+            {onCopy ? (
+              <button
+                type="button"
+                onClick={onCopy}
+                className="flex min-h-[32px] shrink-0 cursor-pointer touch-manipulation items-center gap-1.5 rounded-md border border-[#2c492e] bg-white px-3 py-1 text-[12px] font-medium text-[#2c492e] transition-colors hover:bg-[#ebf1eb]"
+              >
+                {copied ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 shrink-0" />
+                    Copied!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5 shrink-0" />
+                    Copy
+                  </>
+                )}
+              </button>
+            ) : null}
+          </div>
         </div>
-      </div>
+      ) : null}
 
       {/* Editor */}
-      <div ref={editorContainerRef} className="min-h-0 flex-1 overflow-y-auto bg-[#fcfcfc]">
+      <div ref={editorContainerRef} className="min-h-0 flex-1 overflow-y-auto bg-white">
         <EditorContent editor={editor} className="min-h-full" />
       </div>
 
@@ -341,6 +366,12 @@ export const ImprovedVersionViewer = ({
           padding: 0 2px;
           cursor: pointer;
           transition: all 0.2s;
+        }
+
+        /* Legend styling: avoid extra border-bottom that changes bar height. */
+        .replacement-highlight.replacement-legend-highlight {
+          border-bottom-width: 0;
+          cursor: default;
         }
 
         .replacement-highlight:hover {

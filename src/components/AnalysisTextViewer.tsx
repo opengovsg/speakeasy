@@ -4,9 +4,7 @@ import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { EditorContent } from "@tiptap/react";
-import { ChevronDown, ChevronUp } from "lucide-react";
-import { useEffect, useRef } from "react";
-import { useBoolean } from "usehooks-ts";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import { useBaseEditor } from "../hooks/useBaseEditor";
 import { cn } from "../lib/cn";
@@ -190,7 +188,7 @@ export const AnalysisTextViewer = ({
   }, [longSentences, acronyms, editor, content]);
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-lg border border-[#ddd] bg-white">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-[#ddd] bg-white">
       {/* Legend */}
       <div className="flex shrink-0 items-center gap-4 border-b border-[#ddd] bg-[#f8f9fa] p-3 text-xs">
         <div className="flex items-center gap-1">
@@ -213,6 +211,8 @@ interface AnalysisEditorProps {
   onChange: (value: string) => void;
   longSentences: string[];
   acronyms: string[];
+  floatingBottom?: ReactNode;
+  showToolbar?: boolean;
 }
 
 export const AnalysisEditor = ({
@@ -220,9 +220,9 @@ export const AnalysisEditor = ({
   onChange,
   longSentences,
   acronyms,
+  floatingBottom,
+  showToolbar = true,
 }: AnalysisEditorProps) => {
-  const { value: toolbarCollapsed, toggle: toggleToolbar } = useBoolean(true);
-
   const editor = useBaseEditor({
     content: value,
     editable: true,
@@ -231,6 +231,8 @@ export const AnalysisEditor = ({
       onChange(ed.getHTML());
     },
   });
+
+  const hasFloatingBottom = Boolean(floatingBottom);
 
   useEffect(() => {
     if (!editor) return;
@@ -241,7 +243,7 @@ export const AnalysisEditor = ({
   }, [longSentences, acronyms, editor, value]);
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-lg border border-[#ddd] bg-white">
+    <div className="relative flex h-full flex-col overflow-hidden rounded-lg border border-[#ddd] bg-white">
       {/* Legend */}
       <div className="flex shrink-0 items-center gap-4 border-b border-[#ddd] bg-[#f8f9fa] p-3 text-xs">
         <div className="flex items-center gap-1">
@@ -252,45 +254,36 @@ export const AnalysisEditor = ({
         </div>
       </div>
 
-      {/* Toolbar — collapsible on mobile (matches ImprovedVersionViewer style) */}
-      <div className="sticky top-0 z-10 flex shrink-0 flex-col border-b border-[#ddd] bg-white">
-        <button
-          type="button"
-          onClick={toggleToolbar}
-          className="flex min-h-9 w-full cursor-pointer touch-manipulation items-center justify-between gap-2 px-2 py-2 text-left text-sm leading-5 text-[#333] transition-colors hover:bg-[#f8f9fa] active:bg-[#f1f1f1] lg:hidden"
-          aria-expanded={!toolbarCollapsed}
-          aria-label={
-            toolbarCollapsed ? "Expand formatting toolbar" : "Collapse formatting toolbar"
-          }
-        >
-          <span className="pl-1 leading-5">Format</span>
-          {toolbarCollapsed ? (
-            <ChevronDown className="h-5 w-5 shrink-0 text-[#606060]" />
-          ) : (
-            <ChevronUp className="h-5 w-5 shrink-0 text-[#606060]" />
-          )}
-        </button>
-        <div
-          className={cn(
-            "flex flex-wrap items-center gap-2 p-2 pt-0 lg:pt-2",
-            toolbarCollapsed && "hidden lg:flex",
-          )}
-        >
-          <EditorToolbar
-            editor={editor}
-            classes={{
-              select: "text-[#333] hover:bg-[#f1f1f1] focus:ring-1 focus:ring-[#2c492e]",
-              divider: "h-6 w-px bg-[#ddd]",
-              button: "hover:bg-[#f1f1f1]",
-              buttonActive: "bg-[#e5e5e5]",
-            }}
-          />
+      {showToolbar ? (
+        <div className="sticky top-0 z-10 flex shrink-0 flex-col border-b border-[#ddd] bg-white">
+          <div className="flex flex-wrap items-center gap-2 p-2 pt-2">
+            <EditorToolbar
+              editor={editor}
+              classes={{
+                select: "text-[#333] hover:bg-[#f1f1f1] focus:ring-1 focus:ring-[#2c492e]",
+                divider: "h-6 w-px bg-[#ddd]",
+                button: "hover:bg-[#f1f1f1]",
+                buttonActive: "bg-[#e5e5e5]",
+              }}
+            />
+          </div>
         </div>
-      </div>
+      ) : null}
 
-      <div className="min-h-0 flex-1 overflow-y-auto bg-[#fcfcfc]">
+      <div
+        className={cn(
+          "min-h-0 flex-1 overflow-y-auto bg-[#fcfcfc]",
+          hasFloatingBottom ? "pb-24" : undefined,
+        )}
+      >
         <EditorContent editor={editor} className="min-h-full" />
       </div>
+
+      {hasFloatingBottom ? (
+        <div className="pointer-events-none absolute inset-x-4 bottom-4">
+          <div className="pointer-events-auto">{floatingBottom}</div>
+        </div>
+      ) : null}
     </div>
   );
 };
