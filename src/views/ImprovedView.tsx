@@ -6,7 +6,6 @@ import { useBoolean, useTimeout } from "usehooks-ts";
 import { AnalysisTextViewer } from "../components/AnalysisTextViewer";
 import { Footer } from "../components/Footer";
 import { ImprovedVersionViewer } from "../components/ImprovedVersionViewer";
-import { useScreen } from "../hooks/useScreen";
 import { CHANGE_TYPE_LABELS } from "../lib/changeTypes";
 import { cn } from "../lib/cn";
 import { lazyWithPreload } from "../lib/lazyWithPreload";
@@ -46,8 +45,6 @@ export const ImprovedView = () => {
     updateImprovedContent,
     resetAll,
   } = useAppStore();
-
-  const { isDesktop } = useScreen();
 
   // Local UI state
   const [copiedImproved, setCopiedImproved] = useState(false);
@@ -162,10 +159,10 @@ export const ImprovedView = () => {
 
   const totalChangesCount = changesMade.length;
 
-  const MobileView = () => (
+  const mobileView = (
     <>
       {/* Tablet and below: 3 sections within the view (hero, editor, sticky footer) */}
-      <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
+      <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden lg:hidden">
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden border border-[#ddd]">
           {/* Hero */}
           <div className="shrink-0 bg-[#fdfdfd] p-6">
@@ -391,10 +388,10 @@ export const ImprovedView = () => {
   {
     /* Desktop (lg+): keep existing layout */
   }
-  const DesktopView = () => (
+  const desktopView = (
     <>
       {/* Desktop (lg+): keep existing layout */}
-      <div className="mx-auto min-h-0 w-full max-w-[1369px] flex-1 flex-col px-3 pt-3 pb-0 sm:px-4 sm:pt-4 lg:flex lg:p-6">
+      <div className="hidden mx-auto min-h-0 w-full max-w-[1369px] flex-1 flex-col px-3 pt-3 pb-0 sm:px-4 sm:pt-4 lg:flex lg:p-6">
         {/* Main content area: height based on viewport minus footer; no own scrolling on desktop */}
         <div className="flex min-h-0 flex-1 flex-col pb-[120px] lg:overflow-visible lg:pb-0">
           {/* Main container: header + 3-column grid */}
@@ -573,7 +570,8 @@ export const ImprovedView = () => {
 
   return (
     <>
-      {isDesktop ? <DesktopView /> : <MobileView />}
+      {mobileView}
+      {desktopView}
 
       {/* Reading level & changes modal */}
       {hasEverOpenedResultsModal ? (

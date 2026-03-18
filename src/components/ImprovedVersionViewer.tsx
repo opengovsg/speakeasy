@@ -7,7 +7,7 @@ import { EditorContent } from "@tiptap/react";
 import { escapeRegExp, flatMap, times, compact, map } from "lodash-es";
 import { Check, Copy, ChevronDown, ChevronUp } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
-import { useBoolean } from "usehooks-ts";
+import { useBoolean, useResizeObserver } from "usehooks-ts";
 
 import type { Replacement } from "../lib/types";
 
@@ -20,7 +20,13 @@ interface ReplacementHighlightData {
   originalContent: string;
 }
 
-const replacementHighlightPluginKey = new PluginKey<DecorationSet>("replacementHighlights");
+interface ReplacementHighlightState {
+  decorations: DecorationSet;
+  replacements: Replacement[];
+  originalContent: string;
+}
+
+const replacementHighlightPluginKey = new PluginKey<ReplacementHighlightState>("replacementHighlights");
 
 // Create decorations by walking through the document
 const createReplacementDecorations = (
@@ -104,22 +110,42 @@ const ReplacementHighlights = Extension.create({
         key: replacementHighlightPluginKey,
         state: {
           init() {
-            return DecorationSet.empty;
+            return {
+              decorations: DecorationSet.empty,
+              replacements: [] as Replacement[],
+              originalContent: "",
+            };
           },
           apply(tr, oldState) {
-            const meta = tr.getMeta(replacementHighlightPluginKey);
+            const meta = tr.getMeta(replacementHighlightPluginKey) as ReplacementHighlightData | undefined;
+
+            // When we receive replacements/originalContent via React, fully recompute.
             if (meta) {
-              return createReplacementDecorations(tr.doc, meta);
+              return {
+                decorations: createReplacementDecorations(tr.doc, meta),
+                replacements: meta.replacements,
+                originalContent: meta.originalContent,
+              };
             }
+
+            // When the user edits, recompute so text-based highlight ranges stay accurate
+            // without requiring React to dispatch on every keystroke.
             if (tr.docChanged) {
-              return oldState.map(tr.mapping, tr.doc);
+              return {
+                ...oldState,
+                decorations: createReplacementDecorations(tr.doc, {
+                  replacements: oldState.replacements,
+                  originalContent: oldState.originalContent,
+                }),
+              };
             }
+
             return oldState;
           },
         },
         props: {
           decorations(state) {
-            return replacementHighlightPluginKey.getState(state) ?? DecorationSet.empty;
+            return replacementHighlightPluginKey.getState(state)?.decorations ?? DecorationSet.empty;
           },
         },
       }),
@@ -149,34 +175,55 @@ export const ImprovedVersionViewer = ({
   const [tooltipContent, setTooltipContent] = useState<string | null>(null);
   const [tooltipPosition, setTooltipPosition] = useState({ x: 0, y: 0 });
   const { value: toolbarCollapsed, toggle: toggleToolbar } = useBoolean(true);
-  const editorContainerRef = useRef<HTMLDivElement>(null);
+  const editorContainerRef = useRef<HTMLDivElement>(null!);
+  const [isVisible, setIsVisible] = useState(false);
+
+  const updateVisibility = () => {
+    const el = editorContainerRef.current;
+    if (!el) return;
+
+    const rects = el.getClientRects();
+    if (rects.length === 0) {
+      setIsVisible(false);
+      return;
+    }
+
+    const computed = window.getComputedStyle(el);
+    setIsVisible(computed.display !== "none" && computed.visibility !== "hidden");
+  };
+
+  // Observes size changes while visible; breakpoint changes are mainly handled
+  // by the window `resize` listener below (since `display:none` won't emit resize).
+  useResizeObserver<HTMLDivElement>({
+    ref: editorContainerRef,
+    onResize: () => updateVisibility(),
+  });
+
+  useEffect(() => {
+    updateVisibility();
+    window.addEventListener("resize", updateVisibility, { passive: true });
+    return () => window.removeEventListener("resize", updateVisibility);
+  }, []);
 
   const editor = useBaseEditor({
     content,
     editable: true,
     extensions: [ReplacementHighlights],
+    syncContent: isVisible,
     onUpdate: (ed) => {
       onContentChange(ed.getHTML());
     },
   });
 
-  // Update decorations when highlight data or content changes
+  // Update decorations when highlight data changes (NOT on every keystroke).
   useEffect(() => {
+    if (!isVisible) return;
     if (!editor || editor.isDestroyed) return;
 
-    const applyDecorations = () => {
-      if (!editor || editor.isDestroyed) return;
-      const state = editor.state;
-      const tr = state.tr;
-      tr.setMeta(replacementHighlightPluginKey, { replacements, originalContent });
-      editor.view.dispatch(tr);
-    };
-
-    applyDecorations();
-    // Re-apply after content may have synced from useBaseEditor (setContent)
-    const t = setTimeout(applyDecorations, 50);
-    return () => clearTimeout(t);
-  }, [replacements, originalContent, editor, content]);
+    const tr = editor.state.tr;
+    tr.setMeta(replacementHighlightPluginKey, { replacements, originalContent });
+    editor.view.dispatch(tr);
+  }, [replacements, originalContent, editor, isVisible]);
 
   // Handle tooltip events (React Compiler auto-memoizes these callbacks)
   const handleMouseOver = (e: MouseEvent) => {
