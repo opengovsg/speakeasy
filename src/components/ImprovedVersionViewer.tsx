@@ -26,7 +26,9 @@ interface ReplacementHighlightState {
   originalContent: string;
 }
 
-const replacementHighlightPluginKey = new PluginKey<ReplacementHighlightState>("replacementHighlights");
+const replacementHighlightPluginKey = new PluginKey<ReplacementHighlightState>(
+  "replacementHighlights",
+);
 
 // Create decorations by walking through the document
 const createReplacementDecorations = (
@@ -117,7 +119,9 @@ const ReplacementHighlights = Extension.create({
             };
           },
           apply(tr, oldState) {
-            const meta = tr.getMeta(replacementHighlightPluginKey) as ReplacementHighlightData | undefined;
+            const meta = tr.getMeta(replacementHighlightPluginKey) as
+              | ReplacementHighlightData
+              | undefined;
 
             // When we receive replacements/originalContent via React, fully recompute.
             if (meta) {
@@ -145,7 +149,9 @@ const ReplacementHighlights = Extension.create({
         },
         props: {
           decorations(state) {
-            return replacementHighlightPluginKey.getState(state)?.decorations ?? DecorationSet.empty;
+            return (
+              replacementHighlightPluginKey.getState(state)?.decorations ?? DecorationSet.empty
+            );
           },
         },
       }),

@@ -391,7 +391,7 @@ export const ImprovedView = () => {
   const desktopView = (
     <>
       {/* Desktop (lg+): keep existing layout */}
-      <div className="hidden mx-auto min-h-0 w-full max-w-[1369px] flex-1 flex-col px-3 pt-3 pb-0 sm:px-4 sm:pt-4 lg:flex lg:p-6">
+      <div className="mx-auto hidden min-h-0 w-full max-w-[1369px] flex-1 flex-col px-3 pt-3 pb-0 sm:px-4 sm:pt-4 lg:flex lg:p-6">
         {/* Main content area: height based on viewport minus footer; no own scrolling on desktop */}
         <div className="flex min-h-0 flex-1 flex-col pb-[120px] lg:overflow-visible lg:pb-0">
           {/* Main container: header + 3-column grid */}

@@ -46,8 +46,8 @@ export const DefaultView = () => {
                 style={{ fontFamily: "Plus Jakarta Sans" }}
               >
                 <p className="text-[12px] leading-[18px] font-medium">
-                  ✷ Understand your writing’s reading level to comply with Digital Service
-                  Standards (DSS).
+                  ✷ Understand your writing’s reading level to comply with Digital Service Standards
+                  (DSS).
                 </p>
                 <p className="text-[12px] leading-[18px] font-medium">
                   ✷ Get an improved version that follows Web Content Accessibility Guidelines
@@ -81,7 +81,7 @@ export const DefaultView = () => {
                   !isEmpty ? (
                     <button
                       onClick={handleStartAnalysis}
-                      className="flex w-full items-start justify-center gap-5 rounded-[6px] bg-[#39513B] px-6 py-3 text-[14px] font-medium text-white shadow-[0_4px_5.4px_rgba(24,34,24,0.46)] cursor-pointer"
+                      className="flex w-full cursor-pointer items-start justify-center gap-5 rounded-[6px] bg-[#39513B] px-6 py-3 text-[14px] font-medium text-white shadow-[0_4px_5.4px_rgba(24,34,24,0.46)]"
                     >
                       Start analysis →
                     </button>
@@ -92,7 +92,7 @@ export const DefaultView = () => {
           </div>
 
           {/* Footer (sticky bottom within the view) */}
-          <div className="shrink-0 border-t border-[#e5e5e5] bg-[#f4f5f4] flex items-start justify-center gap-5 self-stretch px-6 py-3 rounded-none">
+          <div className="flex shrink-0 items-start justify-center gap-5 self-stretch rounded-none border-t border-[#e5e5e5] bg-[#f4f5f4] px-6 py-3">
             <Footer />
           </div>
         </div>
@@ -217,7 +217,7 @@ export const DefaultView = () => {
                         <div className="w-full">
                           <button
                             onClick={handleStartAnalysis}
-                            className="w-full px-4 py-2 text-[14px] font-medium text-white rounded-md transition-colors bg-[#2c492e] shadow-[0_10px_25px_rgba(0,0,0,0.12)] cursor-pointer"
+                            className="w-full cursor-pointer rounded-md bg-[#2c492e] px-4 py-2 text-[14px] font-medium text-white shadow-[0_10px_25px_rgba(0,0,0,0.12)] transition-colors"
                           >
                             Start analysis →
                           </button>
