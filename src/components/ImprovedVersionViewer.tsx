@@ -5,7 +5,7 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { EditorContent } from "@tiptap/react";
 import { escapeRegExp, flatMap, times, compact, map } from "lodash-es";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { Check, Copy, ChevronDown, ChevronUp } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { useBoolean } from "usehooks-ts";
 
@@ -132,6 +132,8 @@ interface ImprovedVersionViewerProps {
   originalContent: string;
   replacements: Replacement[];
   onContentChange: (newContent: string) => void;
+  onCopy?: () => void;
+  copied?: boolean;
 }
 
 export const ImprovedVersionViewer = ({
@@ -139,6 +141,8 @@ export const ImprovedVersionViewer = ({
   originalContent,
   replacements,
   onContentChange,
+  onCopy,
+  copied,
 }: ImprovedVersionViewerProps) => {
   const [tooltipContent, setTooltipContent] = useState<string | null>(null);
   const [tooltipPosition, setTooltipPosition] = useState({ x: 0, y: 0 });
@@ -209,9 +213,9 @@ export const ImprovedVersionViewer = ({
   }, [handleMouseOver, handleMouseOut]);
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-lg border border-[#ddd] bg-white">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-[#ddd] bg-white">
       {/* Legend — responsive padding (AnalysisTextViewer-style) */}
-      <div className="flex shrink-0 items-center justify-between border-b border-[#ddd] bg-[#f8f9fa] p-2 sm:p-3">
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#ddd] bg-[#f8f9fa] p-2 sm:p-3">
         <div className="flex items-center gap-2 text-[11px] sm:gap-4 sm:text-xs">
           <div className="flex items-center gap-1">
             <mark className="replacement-highlight">Improvements</mark>
@@ -241,24 +245,46 @@ export const ImprovedVersionViewer = ({
         {/* Toolbar controls — same as DefaultView/AnalyzedView (EditorToolbar), no Copy in toolbar */}
         <div
           className={cn(
-            "flex flex-wrap items-center gap-2 p-2 pt-0 lg:pt-2",
+            "flex flex-wrap items-center justify-between gap-2 p-2 pt-0 lg:pt-2",
             toolbarCollapsed && "hidden lg:flex",
           )}
         >
-          <EditorToolbar
-            editor={editor}
-            classes={{
-              select: "text-[#333] hover:bg-[#f1f1f1] focus:ring-1 focus:ring-[#2c492e]",
-              divider: "h-6 w-px bg-[#ddd]",
-              button: "hover:bg-[#f1f1f1]",
-              buttonActive: "bg-[#e5e5e5]",
-            }}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <EditorToolbar
+              editor={editor}
+              showBlockFormat={false}
+              classes={{
+                select: "text-[#333] hover:bg-[#f1f1f1] focus:ring-1 focus:ring-[#2c492e]",
+                divider: "h-6 w-px bg-[#ddd]",
+                button: "hover:bg-[#f1f1f1]",
+                buttonActive: "bg-[#e5e5e5]",
+              }}
+            />
+          </div>
+          {onCopy ? (
+            <button
+              type="button"
+              onClick={onCopy}
+              className="flex min-h-[32px] shrink-0 cursor-pointer touch-manipulation items-center gap-1.5 rounded-md border border-[#2c492e] bg-white px-3 py-1 text-[12px] font-medium text-[#2c492e] transition-colors hover:bg-[#ebf1eb]"
+            >
+              {copied ? (
+                <>
+                  <Check className="h-3.5 w-3.5 shrink-0" />
+                  Copied!
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5 shrink-0" />
+                  Copy
+                </>
+              )}
+            </button>
+          ) : null}
         </div>
       </div>
 
       {/* Editor */}
-      <div ref={editorContainerRef} className="min-h-0 flex-1 overflow-y-auto bg-[#fcfcfc]">
+      <div ref={editorContainerRef} className="min-h-0 flex-1 overflow-y-auto bg-white">
         <EditorContent editor={editor} className="min-h-full" />
       </div>
 

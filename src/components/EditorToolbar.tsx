@@ -29,6 +29,8 @@ interface EditorToolbarProps {
   editor: Editor | null;
   /** Styling only; structure and behavior are fixed. */
   classes?: EditorToolbarClasses;
+  /** Hide the block format select (paragraph/headings). */
+  showBlockFormat?: boolean;
 }
 
 /**
@@ -36,7 +38,11 @@ interface EditorToolbarProps {
  * bold, italic, bullet list, ordered list. Styling is passed via `classes`;
  * both DefaultView (dark) and AnalyzedView (light) use this with different styles.
  */
-export function EditorToolbar({ editor, classes: custom = {} }: EditorToolbarProps) {
+export function EditorToolbar({
+  editor,
+  classes: custom = {},
+  showBlockFormat = true,
+}: EditorToolbarProps) {
   const blockValue = getBlockFormatFromEditor(editor);
   const selectClassName = cn(defaultClasses.select, custom.select);
   const dividerClassName = cn(defaultClasses.divider, custom.divider);
@@ -46,22 +52,26 @@ export function EditorToolbar({ editor, classes: custom = {} }: EditorToolbarPro
 
   return (
     <>
-      <select
-        aria-label="Block format"
-        value={blockValue}
-        onChange={(e) => {
-          const val = e.target.value as (typeof BLOCK_TAGS)[number];
-          if (BLOCK_TAGS.includes(val)) applyBlockFormat(editor, val);
-        }}
-        className={selectClassName}
-      >
-        {BLOCK_TAGS.map((tag) => (
-          <option key={tag} value={tag} className={selectOptionClassName}>
-            {getBlockOptionLabel(tag)}
-          </option>
-        ))}
-      </select>
-      <div className={dividerClassName} aria-hidden />
+      {showBlockFormat ? (
+        <>
+          <select
+            aria-label="Block format"
+            value={blockValue}
+            onChange={(e) => {
+              const val = e.target.value as (typeof BLOCK_TAGS)[number];
+              if (BLOCK_TAGS.includes(val)) applyBlockFormat(editor, val);
+            }}
+            className={selectClassName}
+          >
+            {BLOCK_TAGS.map((tag) => (
+              <option key={tag} value={tag} className={selectOptionClassName}>
+                {getBlockOptionLabel(tag)}
+              </option>
+            ))}
+          </select>
+          <div className={dividerClassName} aria-hidden />
+        </>
+      ) : null}
       <button
         type="button"
         onClick={() => editor?.chain().focus().toggleBold().run()}

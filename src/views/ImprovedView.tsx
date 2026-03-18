@@ -163,64 +163,128 @@ export const ImprovedView = () => {
     <div className="mx-auto flex min-h-0 w-full max-w-[1369px] flex-1 flex-col px-3 pt-3 pb-0 sm:px-4 sm:pt-4 lg:p-6">
       {/* Main content area: height based on viewport minus footer; no own scrolling on desktop */}
       <div className="flex min-h-0 flex-1 flex-col pb-[120px] lg:overflow-visible lg:pb-0">
-        {/* Content grid: on mobile/tablet, natural height + flow; on desktop (lg+), fixed height + scroll regions */}
-        <div className="flex grid-cols-12 flex-col-reverse gap-3 overflow-hidden rounded-[12px] border border-[#ddd] sm:gap-5 lg:grid lg:h-[calc(100vh-222px)] lg:min-h-0 lg:flex-1 lg:grid-cols-5 lg:flex-col lg:gap-0">
-          {/* Left side (40%): title, Start new, Reading level, Changes made — same order as AnalyzedView */}
-          <div className="flex shrink-0 flex-col lg:col-span-2 lg:h-full lg:min-h-0 lg:overflow-y-auto">
-            <div className="flex h-full flex-col bg-[#fdfdfd] p-9 lg:border-r lg:border-[#ddd]">
-              {/* Top section: title + Start new to the right of header */}
-              <div className="flex flex-col gap-6">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h1
-                    className="text-[24px] leading-[28px] text-[#1A201B] lg:text-[32px] lg:leading-[36px]"
-                    style={{ fontFamily: "Instrument Serif" }}
-                  >
-                    Improved
-                  </h1>
-                  <button
-                    type="button"
-                    onClick={setIsStartNewModalOpenTrue}
-                    onMouseEnter={preloadStartNewModal}
-                    onFocus={preloadStartNewModal}
-                    onTouchStart={preloadStartNewModal}
-                    className="flex cursor-pointer touch-manipulation items-center gap-2 rounded-md bg-[#2c492e] px-4 py-2 text-[14px] font-medium text-white transition-colors hover:bg-[#1f3321]"
-                  >
-                    <Plus className="h-4 w-4" />
-                    <span>Start new</span>
-                  </button>
-                </div>
-              </div>
+        {/* Main container: header + 3-column grid */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[12px] border border-[#ddd] bg-white lg:h-[calc(100vh-222px)] lg:min-h-0">
+          {/* Header row: title + Start new (inside container) */}
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 p-5">
+            <h1
+              className="text-[24px] leading-[28px] text-[#1A201B] lg:text-[32px] lg:leading-[36px]"
+              style={{ fontFamily: "Instrument Serif" }}
+            >
+              Improved version
+            </h1>
+            <button
+              type="button"
+              onClick={setIsStartNewModalOpenTrue}
+              onMouseEnter={preloadStartNewModal}
+              onFocus={preloadStartNewModal}
+              onTouchStart={preloadStartNewModal}
+              className="flex cursor-pointer touch-manipulation items-center gap-2 rounded-md bg-[#2c492e] px-4 py-2 text-[14px] font-medium text-white transition-colors hover:bg-[#1f3321]"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Start new</span>
+            </button>
+          </div>
 
-              {/* Mobile only: Reading level (before/after) + trigger to open Changes in modal */}
-              <div className="mt-6 lg:hidden">
-                <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={setIsResultsModalOpenTrue}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      setIsResultsModalOpenTrue();
-                    }
-                  }}
-                  onMouseEnter={preloadAnimatedModal}
-                  onFocus={preloadAnimatedModal}
-                  onTouchStart={preloadAnimatedModal}
-                  className="w-full cursor-pointer touch-manipulation overflow-hidden rounded-md border border-[#ddd] bg-white text-left transition-colors hover:bg-[#f8f8f8] active:bg-[#f0f0f0]"
-                >
-                  <div className="flex flex-col gap-2 p-3">
-                    <div className="mb-2">
+          {/* Content grid: on mobile/tablet, natural height + flow; on desktop (lg+), fixed height + scroll regions */}
+          <div className="flex min-h-0 flex-1 grid-cols-12 flex-col-reverse gap-3 overflow-hidden px-3 pt-0 pb-3 sm:gap-5 sm:px-5 sm:pt-0 sm:pb-5 lg:grid lg:h-0 lg:grid-cols-[minmax(0,30fr)_minmax(0,35fr)_minmax(0,35fr)] lg:flex-col lg:gap-5 lg:px-5 lg:pt-0 lg:pb-5">
+            {/* Left side (40%): title, Start new, Reading level, Changes made — same order as AnalyzedView */}
+            <div className="flex shrink-0 flex-col lg:col-span-1 lg:h-full lg:min-h-0 lg:overflow-y-auto">
+              <div className="flex h-full flex-col bg-[#fdfdfd] p-9 lg:p-0">
+                {/* Mobile only: Reading level (before/after) + trigger to open Changes in modal */}
+                <div className="lg:hidden">
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={setIsResultsModalOpenTrue}
+                      onMouseEnter={preloadAnimatedModal}
+                      onFocus={preloadAnimatedModal}
+                      onTouchStart={preloadAnimatedModal}
+                      className="w-full cursor-pointer touch-manipulation overflow-hidden rounded-md border border-[#ddd] bg-white text-left transition-colors hover:bg-[#f8f8f8] active:bg-[#f0f0f0]"
+                    >
+                      <div className="flex flex-col gap-2 p-3">
+                        <div className="mb-2">
+                          <div className="mb-0.5 flex items-center gap-2 sm:mb-1">
+                            <h3 className="text-[15px] font-semibold text-[#333] sm:text-[16px]">
+                              Reading level
+                            </h3>
+                          </div>
+                          <p className="text-[11px] text-[#606060] sm:text-[12px]">
+                            Target: Secondary 1-2.
+                          </p>
+                        </div>
+                        <div className="flex gap-2">
+                          <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#f8f8f8] p-2">
+                            <span className="text-[11px] tracking-wide text-[#606060] uppercase">
+                              Before
+                            </span>
+                            <span className="flex flex-col gap-0.5 text-[13px] leading-tight font-medium wrap-break-word text-[#606060]">
+                              {metrics ? (
+                                <>
+                                  <span>{getEducationLevel(metrics.gradeLevel).level}</span>
+                                  <span className="text-[12px] text-[#606060]">
+                                    Reading ease: {Math.round(metrics.readingEase)}/100
+                                  </span>
+                                </>
+                              ) : (
+                                "N/A"
+                              )}
+                            </span>
+                          </div>
+                          <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#ebf1eb] p-2">
+                            <span className="text-[11px] tracking-wide text-[#606060] uppercase">
+                              After
+                            </span>
+                            <span className="flex flex-col gap-0.5 text-[13px] leading-tight font-semibold wrap-break-word text-[#2c492e]">
+                              {improvedMetrics ? (
+                                <>
+                                  <span>{getEducationLevel(improvedMetrics.gradeLevel).level}</span>
+                                  <span className="text-[12px] text-[#2c492e]">
+                                    Reading ease: {Math.round(improvedMetrics.readingEase)}/100
+                                  </span>
+                                </>
+                              ) : (
+                                "N/A"
+                              )}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 border-t border-[#eee] px-3 py-2.5">
+                        <span className="text-[13px] text-[#606060]">
+                          {totalChangesCount} change{plural(totalChangesCount)} made
+                        </span>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-[#999]" aria-hidden />
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setIsMethodologyModalOpenTrue();
+                      }}
+                      onMouseEnter={preloadMethodologyModal}
+                      onFocus={preloadMethodologyModal}
+                      onTouchStart={preloadMethodologyModal}
+                      className="absolute top-[12px] right-[12px] cursor-pointer touch-manipulation rounded-md p-1 text-[#2c492e] hover:text-[#1f3321]"
+                      aria-label="How we calculate reading level"
+                    >
+                      <CircleHelp className="h-4 w-4 sm:h-5 sm:w-5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Desktop: Reading level card */}
+                <div className="hidden shrink-0 lg:block">
+                  <div className="rounded-md border border-[#ddd] bg-white p-5">
+                    <div className="mb-2 sm:mb-3 lg:mb-6">
                       <div className="mb-0.5 flex items-center gap-2 sm:mb-1">
-                        <h3 className="text-[15px] font-semibold text-[#333] sm:text-[16px]">
+                        <h3 className="text-[17px] font-semibold text-[#333] sm:text-[20px]">
                           Reading level
                         </h3>
                         <button
                           type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            e.preventDefault();
-                            setIsMethodologyModalOpenTrue();
-                          }}
+                          onClick={setIsMethodologyModalOpenTrue}
                           onMouseEnter={preloadMethodologyModal}
                           onFocus={preloadMethodologyModal}
                           onTouchStart={preloadMethodologyModal}
@@ -230,20 +294,20 @@ export const ImprovedView = () => {
                           <CircleHelp className="h-4 w-4 sm:h-5 sm:w-5" />
                         </button>
                       </div>
-                      <p className="text-[11px] text-[#606060] sm:text-[12px]">
-                        Target: Secondary 1-2.
+                      <p className="text-[11px] text-[#606060] sm:text-[12px] lg:text-[14px]">
+                        Recommended target: Secondary 1-2.
                       </p>
                     </div>
-                    <div className="flex gap-2">
-                      <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#f8f8f8] p-2">
-                        <span className="text-[11px] tracking-wide text-[#606060] uppercase">
+                    <div className="flex gap-3 sm:gap-4">
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#f8f8f8] p-2.5 sm:p-3">
+                        <span className="text-[12px] tracking-wide text-[#606060] uppercase sm:text-[14px]">
                           Before
                         </span>
-                        <span className="flex flex-col gap-0.5 text-[13px] leading-tight font-medium wrap-break-word text-[#606060]">
+                        <span className="flex flex-col gap-0.5 text-[14px] font-medium wrap-break-word text-[#606060]">
                           {metrics ? (
                             <>
                               <span>{getEducationLevel(metrics.gradeLevel).level}</span>
-                              <span className="text-[12px] text-[#606060]">
+                              <span className="text-[12px] text-[#606060] sm:text-[13px]">
                                 Reading ease: {Math.round(metrics.readingEase)}/100
                               </span>
                             </>
@@ -252,15 +316,15 @@ export const ImprovedView = () => {
                           )}
                         </span>
                       </div>
-                      <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#ebf1eb] p-2">
-                        <span className="text-[11px] tracking-wide text-[#606060] uppercase">
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#ebf1eb] p-2.5 sm:p-3">
+                        <span className="text-[12px] tracking-wide text-[#606060] uppercase sm:text-[14px]">
                           After
                         </span>
-                        <span className="flex flex-col gap-0.5 text-[13px] leading-tight font-semibold wrap-break-word text-[#2c492e]">
+                        <span className="flex flex-col gap-0.5 text-[14px] font-semibold wrap-break-word text-[#2c492e]">
                           {improvedMetrics ? (
                             <>
                               <span>{getEducationLevel(improvedMetrics.gradeLevel).level}</span>
-                              <span className="text-[12px] text-[#2c492e]">
+                              <span className="text-[12px] text-[#2c492e] sm:text-[13px]">
                                 Reading ease: {Math.round(improvedMetrics.readingEase)}/100
                               </span>
                             </>
@@ -271,210 +335,176 @@ export const ImprovedView = () => {
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center justify-between gap-2 border-t border-[#eee] px-3 py-2.5">
-                    <span className="text-[13px] text-[#606060]">
-                      {totalChangesCount} change{plural(totalChangesCount)} made
-                    </span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-[#999]" aria-hidden />
-                  </div>
                 </div>
-              </div>
 
-              {/* Desktop: Reading level card */}
-              <div className="mt-6 hidden shrink-0 lg:block">
-                <div className="rounded-md border border-[#ddd] bg-white p-5">
-                  <div className="mb-2 sm:mb-3 lg:mb-6">
-                    <div className="mb-0.5 flex items-center gap-2 sm:mb-1">
-                      <h3 className="text-[17px] font-semibold text-[#333] sm:text-[20px]">
-                        Reading level
-                      </h3>
-                      <button
-                        type="button"
-                        onClick={setIsMethodologyModalOpenTrue}
-                        onMouseEnter={preloadMethodologyModal}
-                        onFocus={preloadMethodologyModal}
-                        onTouchStart={preloadMethodologyModal}
-                        className="cursor-pointer touch-manipulation text-[#2c492e] hover:text-[#1f3321]"
-                        aria-label="How we calculate reading level"
-                      >
-                        <CircleHelp className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </button>
+                {/* Desktop: Changes made */}
+                <div className="mt-6 hidden min-h-0 flex-1 flex-col overflow-hidden lg:flex">
+                  <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-[#ddd] bg-white p-5">
+                    <h3 className="mb-3 text-[17px] font-semibold text-[#333] sm:mb-4 sm:text-[20px]">
+                      Changes made
+                    </h3>
+                    <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+                      {changesMade.length === 0 ? (
+                        <div className="py-8 text-center">
+                          <p className="text-[14px] text-[#94a3b8]">No changes detected</p>
+                        </div>
+                      ) : (
+                        <>
+                          {metrics ? (
+                            <p className="mb-4 text-[14px] wrap-break-word text-[#606060]">
+                              Your original text was at a{" "}
+                              {getEducationLevel(metrics.gradeLevel).level} level.
+                            </p>
+                          ) : null}
+                          <ul className="space-y-3 sm:space-y-3">
+                            {changesMade.map((change, index) => (
+                              <li
+                                key={`${change}-${index}`}
+                                className="flex min-w-0 items-baseline gap-2"
+                              >
+                                <span className={bulletBase}>•</span>
+                                <span className={textBase}>{CHANGE_TYPE_LABELS[change]}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </>
+                      )}
                     </div>
-                    <p className="text-[11px] text-[#606060] sm:text-[12px] lg:text-[14px]">
-                      Recommended target: Secondary 1-2.
-                    </p>
-                  </div>
-                  <div className="flex gap-3 sm:gap-4">
-                    <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#f8f8f8] p-2.5 sm:p-3">
-                      <span className="text-[12px] tracking-wide text-[#606060] uppercase sm:text-[14px]">
-                        Before
-                      </span>
-                      <span className="flex flex-col gap-0.5 text-[14px] font-medium wrap-break-word text-[#606060]">
-                        {metrics ? (
-                          <>
-                            <span>{getEducationLevel(metrics.gradeLevel).level}</span>
-                            <span className="text-[12px] text-[#606060] sm:text-[13px]">
-                              Reading ease: {Math.round(metrics.readingEase)}/100
-                            </span>
-                          </>
-                        ) : (
-                          "N/A"
-                        )}
-                      </span>
-                    </div>
-                    <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#ebf1eb] p-2.5 sm:p-3">
-                      <span className="text-[12px] tracking-wide text-[#606060] uppercase sm:text-[14px]">
-                        After
-                      </span>
-                      <span className="flex flex-col gap-0.5 text-[14px] font-semibold wrap-break-word text-[#2c492e]">
-                        {improvedMetrics ? (
-                          <>
-                            <span>{getEducationLevel(improvedMetrics.gradeLevel).level}</span>
-                            <span className="text-[12px] text-[#2c492e] sm:text-[13px]">
-                              Reading ease: {Math.round(improvedMetrics.readingEase)}/100
-                            </span>
-                          </>
-                        ) : (
-                          "N/A"
-                        )}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Desktop: Changes made */}
-              <div className="mt-6 hidden min-h-0 flex-1 flex-col overflow-hidden lg:flex">
-                <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-[#ddd] bg-white p-5">
-                  <h3 className="mb-3 text-[17px] font-semibold text-[#333] sm:mb-4 sm:text-[20px]">
-                    Changes made
-                  </h3>
-                  <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
-                    {changesMade.length === 0 ? (
-                      <div className="py-8 text-center">
-                        <p className="text-[14px] text-[#94a3b8]">No changes detected</p>
-                      </div>
-                    ) : (
-                      <>
-                        {metrics ? (
-                          <p className="mb-4 text-[14px] wrap-break-word text-[#606060]">
-                            Your original text was at a{" "}
-                            {getEducationLevel(metrics.gradeLevel).level} level.
-                          </p>
-                        ) : null}
-                        <ul className="space-y-3 sm:space-y-3">
-                          {changesMade.map((change, index) => (
-                            <li
-                              key={`${change}-${index}`}
-                              className="flex min-w-0 items-baseline gap-2"
-                            >
-                              <span className={bulletBase}>•</span>
-                              <span className={textBase}>{CHANGE_TYPE_LABELS[change]}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </>
-                    )}
                   </div>
                 </div>
               </div>
             </div>
-          </div>
 
-          {/* Right side (60%): Original + Improved — before/after editor, same as AnalyzedView */}
-          <div className="flex flex-col bg-[rgba(100,123,105,1)] lg:col-span-3 lg:h-full lg:min-h-0 lg:overflow-hidden">
-            <div className="flex min-h-[300px] flex-1 flex-col p-[36px] lg:h-full lg:max-h-[calc(100vh-100px)] lg:min-h-0">
-              {/* Toggle: Original / Improved (mobile + desktop) */}
-              <div className="mb-3 flex w-full shrink-0 items-center justify-between gap-3">
-                <div
-                  className="flex w-fit shrink-0 rounded-full border border-[#ddd] bg-[#eee] p-1"
-                  role="tablist"
-                  aria-label="Choose view: Original or Improved version"
-                >
-                  <button
-                    type="button"
-                    role="tab"
-                    id="original-tab"
-                    aria-selected={textTab === "original"}
-                    aria-controls="original-panel"
-                    onClick={() => setTextTab("original")}
-                    className={cn(
-                      "cursor-pointer touch-manipulation rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c492e] focus-visible:ring-offset-2 lg:px-4 lg:py-2 lg:text-[14px]",
-                      textTab === "original"
-                        ? "bg-white text-[#2c492e] shadow-sm"
-                        : "text-[#606060] hover:text-[#333]",
-                    )}
-                  >
-                    Original
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    id="improved-tab"
-                    aria-selected={textTab === "improved"}
-                    aria-controls="improved-panel"
-                    onClick={() => setTextTab("improved")}
-                    className={cn(
-                      "cursor-pointer touch-manipulation rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c492e] focus-visible:ring-offset-2 lg:px-4 lg:py-2 lg:text-[14px]",
-                      textTab === "improved"
-                        ? "bg-white text-[#2c492e] shadow-sm"
-                        : "text-[#606060] hover:text-[#333]",
-                    )}
-                  >
-                    Improved version
-                  </button>
+            {/* Middle column: Original */}
+            <div className="hidden flex-col bg-[#fdfdfd] lg:col-span-1 lg:flex lg:h-full lg:min-h-0 lg:overflow-hidden">
+              <div className="flex h-0 min-h-0 flex-1 flex-col gap-1 lg:p-0">
+                <div className="flex shrink-0 items-center justify-between gap-3 px-1">
+                  <h2 className="mb-2 shrink-0 text-[20px] font-semibold text-[#333]">Original</h2>
                 </div>
-                {textTab === "improved" ? (
-                  <button
-                    type="button"
-                    onClick={handleCopyImproved}
-                    className="flex min-h-[36px] shrink-0 cursor-pointer touch-manipulation items-center gap-1.5 rounded-full border border-[#2c492e] bg-white px-3 py-1.5 text-[12px] font-medium text-[#2c492e] transition-colors hover:bg-[#ebf1eb] lg:min-h-[40px] lg:px-4 lg:py-2 lg:text-[14px]"
-                  >
-                    {copiedImproved ? (
-                      <>
-                        <Check className="h-3.5 w-3.5 shrink-0" />
-                        Copied!
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5 shrink-0" />
-                        Copy
-                      </>
-                    )}
-                  </button>
-                ) : null}
-              </div>
-              {/* Content: one of Original or Improved based on toggle */}
-              <div
-                id="original-panel"
-                role="tabpanel"
-                aria-labelledby="original-tab"
-                hidden={textTab !== "original"}
-                className="min-h-0 flex-1 overflow-hidden"
-              >
-                {textTab === "original" ? (
+                <div className="h-0 min-h-0 flex-1 overflow-hidden">
                   <AnalysisTextViewer
                     content={originalText}
                     longSentences={detectedLongSentences}
                     acronyms={detectedAcronyms}
                   />
-                ) : null}
+                </div>
               </div>
-              <div
-                id="improved-panel"
-                role="tabpanel"
-                aria-labelledby="improved-tab"
-                hidden={textTab !== "improved"}
-                className="min-h-0 flex-1 overflow-hidden"
-              >
-                {textTab === "improved" ? (
+            </div>
+
+            {/* Right column: Improved */}
+            <div className="hidden flex-col bg-[#fdfdfd] lg:col-span-1 lg:flex lg:h-full lg:min-h-0 lg:overflow-hidden">
+              <div className="flex h-0 min-h-0 flex-1 flex-col gap-1 lg:p-0">
+                <div className="flex shrink-0 items-center justify-between gap-3 px-1">
+                  <h2 className="mb-2 shrink-0 text-[20px] font-semibold text-[#333]">
+                    Improved version
+                  </h2>
+                </div>
+                <div className="h-0 min-h-0 flex-1 overflow-hidden">
                   <ImprovedVersionViewer
                     content={improvedVersion}
                     originalContent={originalText}
                     replacements={replacements}
                     onContentChange={updateImprovedContent}
+                    onCopy={handleCopyImproved}
+                    copied={copiedImproved}
                   />
-                ) : null}
+                </div>
+              </div>
+            </div>
+
+            {/* Mobile/tablet: keep the existing toggle UI below the left column */}
+            <div className="flex flex-col bg-[#fdfdfd] lg:hidden">
+              <div className="flex min-h-[300px] flex-1 flex-col p-6 sm:p-9">
+                <div className="mb-3 flex w-full shrink-0 items-center justify-between gap-3">
+                  <div
+                    className="flex w-fit shrink-0 rounded-full border border-[#ddd] bg-[#eee] p-1"
+                    role="tablist"
+                    aria-label="Choose view: Original or Improved version"
+                  >
+                    <button
+                      type="button"
+                      role="tab"
+                      id="original-tab"
+                      aria-selected={textTab === "original"}
+                      aria-controls="original-panel"
+                      onClick={() => setTextTab("original")}
+                      className={cn(
+                        "cursor-pointer touch-manipulation rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c492e] focus-visible:ring-offset-2",
+                        textTab === "original"
+                          ? "bg-white text-[#2c492e] shadow-sm"
+                          : "text-[#606060] hover:text-[#333]",
+                      )}
+                    >
+                      Original
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      id="improved-tab"
+                      aria-selected={textTab === "improved"}
+                      aria-controls="improved-panel"
+                      onClick={() => setTextTab("improved")}
+                      className={cn(
+                        "cursor-pointer touch-manipulation rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c492e] focus-visible:ring-offset-2",
+                        textTab === "improved"
+                          ? "bg-white text-[#2c492e] shadow-sm"
+                          : "text-[#606060] hover:text-[#333]",
+                      )}
+                    >
+                      Improved version
+                    </button>
+                  </div>
+                  {textTab === "improved" ? (
+                    <button
+                      type="button"
+                      onClick={handleCopyImproved}
+                      className="flex min-h-[36px] shrink-0 cursor-pointer touch-manipulation items-center gap-1.5 rounded-full border border-[#2c492e] bg-white px-3 py-1.5 text-[12px] font-medium text-[#2c492e] transition-colors hover:bg-[#ebf1eb]"
+                    >
+                      {copiedImproved ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 shrink-0" />
+                          Copied!
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5 shrink-0" />
+                          Copy
+                        </>
+                      )}
+                    </button>
+                  ) : null}
+                </div>
+                <div
+                  id="original-panel"
+                  role="tabpanel"
+                  aria-labelledby="original-tab"
+                  hidden={textTab !== "original"}
+                  className="min-h-0 flex-1 overflow-hidden"
+                >
+                  {textTab === "original" ? (
+                    <AnalysisTextViewer
+                      content={originalText}
+                      longSentences={detectedLongSentences}
+                      acronyms={detectedAcronyms}
+                    />
+                  ) : null}
+                </div>
+                <div
+                  id="improved-panel"
+                  role="tabpanel"
+                  aria-labelledby="improved-tab"
+                  hidden={textTab !== "improved"}
+                  className="min-h-0 flex-1 overflow-hidden"
+                >
+                  {textTab === "improved" ? (
+                    <ImprovedVersionViewer
+                      content={improvedVersion}
+                      originalContent={originalText}
+                      replacements={replacements}
+                      onContentChange={updateImprovedContent}
+                    />
+                  ) : null}
+                </div>
               </div>
             </div>
           </div>
