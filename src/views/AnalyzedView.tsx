@@ -4,8 +4,8 @@ import { Suspense, useEffect, useState } from "react";
 import { useBoolean } from "usehooks-ts";
 
 import { AnalysisEditor } from "../components/AnalysisTextViewer";
+import { Footer } from "../components/Footer";
 import { LoadingOverlay } from "../components/LoadingOverlay";
-import { MobileBottomStrip } from "../components/MobileBottomStrip";
 import { lazyWithPreload } from "../lib/lazyWithPreload";
 
 const { Component: MethodologyModal, preload: preloadMethodologyModal } = lazyWithPreload(() =>
@@ -79,7 +79,141 @@ export const AnalyzedView = () => {
   }, [isAnalysisDetailsModalOpen]);
 
   return (
-    <div className="mx-auto flex min-h-0 w-full max-w-[1369px] flex-1 flex-col px-3 pt-3 pb-0 sm:px-4 sm:pt-4 lg:p-6">
+    <>
+      {/* Tablet and below: 3 sections within the view (hero, analysis editor, footer)
+          Disclaimer banner is provided globally by `StickyBanner` above the view. */}
+      <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden lg:hidden">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden border border-[#ddd]">
+          {/* Hero */}
+          <div className="shrink-0 bg-[#fdfdfd] p-6">
+            <div className="flex flex-col gap-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h1
+                  className="text-[40px] leading-[40px] text-[#1A201B]"
+                  style={{ fontFamily: "Instrument Serif" }}
+                >
+                  Analysis
+                </h1>
+                <button
+                  onClick={() => setViewStep("default")}
+                  disabled={isGenerating}
+                  className="flex cursor-pointer items-center gap-2 rounded-md px-4 py-2 text-[14px] font-medium text-[#2c492e] transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                  Edit text
+                </button>
+              </div>
+
+              {/* Analysis cards (mobile) */}
+              <div className="flex shrink-0 flex-col overflow-hidden rounded-md border border-[#ddd] bg-white">
+                <div className="p-3 sm:p-4">
+                  <div className="mb-2 sm:mb-4">
+                    <div className="mb-0.5 flex items-center gap-2 sm:mb-1">
+                      <h3 className="text-[17px] font-semibold text-[#333] sm:text-[20px]">
+                        Reading level
+                      </h3>
+                      <button
+                        onClick={setIsMethodologyModalOpenTrue}
+                        onMouseEnter={preloadMethodologyModal}
+                        onFocus={preloadMethodologyModal}
+                        onTouchStart={preloadMethodologyModal}
+                        className="cursor-pointer touch-manipulation text-[#2c492e] hover:text-[#1f3321]"
+                        aria-label="How we calculate reading level"
+                      >
+                        <CircleHelp className="h-4 w-4 sm:h-5 sm:w-5" />
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-[#606060] sm:text-[12px]">Target: Secondary 1-2.</p>
+                  </div>
+
+                  {!metrics ? (
+                    <div className="py-6 text-center">
+                      <p className="text-[12px] text-[#94a3b8] sm:text-[14px]">
+                        Paste in text to see analysis
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                      <div>
+                        <p className="mb-1 text-[15px] leading-none font-bold text-[#4f4d4d] sm:text-[20px]">
+                          {educationLevel!.level}
+                        </p>
+                        <div className="text-[12px] font-medium text-[#606060] sm:text-[14px]">
+                          Education level
+                        </div>
+                      </div>
+                      <div>
+                        <p className="mb-1 text-[15px] leading-none font-bold text-[#4f4d4d] sm:text-[20px]">
+                          {Math.round(metrics.readingEase)}/100
+                        </p>
+                        <div className="text-[12px] font-medium text-[#606060] sm:text-[14px]">
+                          Reading ease score
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {metrics ? (
+                  <div className="shrink-0 border-t border-[#ddd]">
+                    <button
+                      type="button"
+                      onClick={setIsAnalysisDetailsModalOpenTrue}
+                      onMouseEnter={preloadAnimatedModal}
+                      onFocus={preloadAnimatedModal}
+                      onTouchStart={preloadAnimatedModal}
+                      className="flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-3 text-left transition-colors hover:bg-black/3 active:bg-black/5 sm:px-4 sm:py-4"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <span className="block text-[14px] font-medium text-[#333] sm:text-[15px]">
+                          Analysis details
+                        </span>
+                        <span className="mt-0.5 block text-[12px] text-[#606060] sm:text-[13px]">
+                          {metrics.longSentences} long sentence{plural(metrics.longSentences)} ·{" "}
+                          {detectedAcronyms.length} acronym{plural(detectedAcronyms.length)}
+                        </span>
+                      </div>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-[#999]" aria-hidden />
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </div>
+
+          {/* Rich text editor */}
+          <div className="min-h-0 flex-1 bg-[rgba(100,123,105,1)] p-6">
+            <div className="h-full min-h-0">
+              <AnalysisEditor
+                value={text}
+                onChange={useAppStore.getState().setText}
+                longSentences={detectedLongSentences}
+                acronyms={detectedAcronyms}
+                floatingBottom={
+                  <button
+                    type="button"
+                    onClick={generateImprovedVersion}
+                    disabled={generateDisabled}
+                    className={cn(
+                      "flex w-full items-start justify-center gap-5 rounded-[6px] bg-[#39513B] px-6 py-3 text-[14px] font-medium text-white shadow-[0_4px_5.4px_rgba(24,34,24,0.46)]",
+                      generateDisabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
+                    )}
+                  >
+                    {isGenerating ? "Generating..." : "Generate improved version"}
+                  </button>
+                }
+              />
+            </div>
+          </div>
+
+          {/* Footer (sticky bottom within the view) */}
+          <div className="shrink-0 border-t border-[#e5e5e5] bg-[#f4f5f4] flex items-start justify-center gap-5 self-stretch px-6 py-3 rounded-none">
+            <Footer />
+          </div>
+        </div>
+      </div>
+
+      <div className="mx-auto hidden min-h-0 w-full max-w-[1369px] flex-1 flex-col px-3 pt-3 pb-0 sm:px-4 sm:pt-4 lg:flex lg:p-6">
       {/* Main content area: height based on viewport minus footer; no own scrolling on desktop */}
       <div className="flex min-h-0 flex-1 flex-col pb-[120px] lg:overflow-visible lg:pb-0">
         {/* Content grid: on mobile/tablet, natural height + flow; on desktop (lg+), fixed height + scroll regions */}
@@ -323,31 +457,7 @@ export const AnalyzedView = () => {
           </div>
         </div>
       </div>
-
-      <MobileBottomStrip actionRowClassName="flex items-center gap-4">
-        <button
-          onClick={() => setViewStep("default")}
-          disabled={isGenerating}
-          className={cn(
-            "flex min-h-[44px] shrink-0 touch-manipulation items-center gap-1.5 rounded-md border border-[#2c492e]/40 px-3 py-2.5 text-[14px] font-medium text-[#2c492e] transition-colors hover:bg-[#2c492e]/5",
-            isGenerating ? "cursor-not-allowed opacity-50" : "cursor-pointer",
-          )}
-        >
-          <ArrowLeft className="h-4 w-4 shrink-0" />
-          Edit text
-        </button>
-        <button
-          type="button"
-          onClick={generateImprovedVersion}
-          disabled={generateDisabled}
-          className={cn(
-            "min-h-[44px] flex-1 rounded-md bg-[#2c492e] px-4 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#1f3321]",
-            generateDisabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
-          )}
-        >
-          {isGenerating ? "Generating..." : "Generate improved version"}
-        </button>
-      </MobileBottomStrip>
+      </div>
 
       <LoadingOverlay
         key={String(isGenerating)}
@@ -431,6 +541,6 @@ export const AnalyzedView = () => {
           </AnimatedModal>
         </Suspense>
       ) : null}
-    </div>
+    </>
   );
 };
