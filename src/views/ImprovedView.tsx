@@ -6,6 +6,7 @@ import { useBoolean, useTimeout } from "usehooks-ts";
 import { AnalysisTextViewer } from "../components/AnalysisTextViewer";
 import { Footer } from "../components/Footer";
 import { ImprovedVersionViewer } from "../components/ImprovedVersionViewer";
+import { useScreen } from "../hooks/useScreen";
 import { CHANGE_TYPE_LABELS } from "../lib/changeTypes";
 import { cn } from "../lib/cn";
 import { lazyWithPreload } from "../lib/lazyWithPreload";
@@ -45,6 +46,8 @@ export const ImprovedView = () => {
     updateImprovedContent,
     resetAll,
   } = useAppStore();
+
+  const { isDesktop } = useScreen();
 
   // Local UI state
   const [copiedImproved, setCopiedImproved] = useState(false);
@@ -159,10 +162,10 @@ export const ImprovedView = () => {
 
   const totalChangesCount = changesMade.length;
 
-  return (
+  const MobileView = () => (
     <>
       {/* Tablet and below: 3 sections within the view (hero, editor, sticky footer) */}
-      <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden lg:hidden">
+      <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden border border-[#ddd]">
           {/* Hero */}
           <div className="shrink-0 bg-[#fdfdfd] p-6">
@@ -318,10 +321,10 @@ export const ImprovedView = () => {
                   aria-hidden={textTab !== "improved"}
                   tabIndex={textTab !== "improved" ? -1 : 0}
                   className={cn(
-                    "flex h-[36px] shrink-0 items-center gap-1.5 rounded-full bg-white px-3 text-[12px] font-medium text-[#2c492e] transition-colors hover:bg-[#ebf1eb] whitespace-nowrap",
+                    "flex h-[36px] shrink-0 items-center gap-1.5 rounded-full bg-white px-3 text-[12px] font-medium whitespace-nowrap text-[#2c492e] transition-colors hover:bg-[#ebf1eb]",
                     textTab === "improved"
-                      ? "opacity-100 cursor-pointer pointer-events-auto"
-                      : "opacity-0 pointer-events-none",
+                      ? "pointer-events-auto cursor-pointer opacity-100"
+                      : "pointer-events-none opacity-0",
                   )}
                 >
                   {copiedImproved ? (
@@ -344,7 +347,7 @@ export const ImprovedView = () => {
                   role="tabpanel"
                   aria-labelledby="original-tab"
                   hidden={textTab !== "original"}
-                  className="min-h-0 h-full overflow-hidden"
+                  className="h-full min-h-0 overflow-hidden"
                 >
                   {textTab === "original" ? (
                     <AnalysisTextViewer
@@ -360,7 +363,7 @@ export const ImprovedView = () => {
                   role="tabpanel"
                   aria-labelledby="improved-tab"
                   hidden={textTab !== "improved"}
-                  className="min-h-0 h-full overflow-hidden"
+                  className="h-full min-h-0 overflow-hidden"
                 >
                   {textTab === "improved" ? (
                     <ImprovedVersionViewer
@@ -377,14 +380,21 @@ export const ImprovedView = () => {
           </div>
 
           {/* Footer (sticky bottom within the view) */}
-          <div className="shrink-0 border-t border-[#e5e5e5] bg-[#f4f5f4] flex items-start justify-center gap-5 self-stretch px-6 py-3 rounded-none">
+          <div className="flex shrink-0 items-start justify-center gap-5 self-stretch rounded-none border-t border-[#e5e5e5] bg-[#f4f5f4] px-6 py-3">
             <Footer />
           </div>
         </div>
       </div>
+    </>
+  );
 
+  {
+    /* Desktop (lg+): keep existing layout */
+  }
+  const DesktopView = () => (
+    <>
       {/* Desktop (lg+): keep existing layout */}
-      <div className="mx-auto hidden min-h-0 w-full max-w-[1369px] flex-1 flex-col px-3 pt-3 pb-0 sm:px-4 sm:pt-4 lg:flex lg:p-6">
+      <div className="mx-auto min-h-0 w-full max-w-[1369px] flex-1 flex-col px-3 pt-3 pb-0 sm:px-4 sm:pt-4 lg:flex lg:p-6">
         {/* Main content area: height based on viewport minus footer; no own scrolling on desktop */}
         <div className="flex min-h-0 flex-1 flex-col pb-[120px] lg:overflow-visible lg:pb-0">
           {/* Main container: header + 3-column grid */}
@@ -416,7 +426,7 @@ export const ImprovedView = () => {
               <div className="flex shrink-0 flex-col lg:col-span-1 lg:h-full lg:min-h-0 lg:overflow-y-auto">
                 <div className="flex h-full flex-col bg-[#fdfdfd] p-9 lg:p-0">
                   {/* Desktop: Reading level card */}
-                  <div className="hidden shrink-0 lg:block">
+                  <div className="shrink-0 lg:block">
                     <div className="rounded-md border border-[#ddd] bg-white p-5">
                       <div className="mb-2 sm:mb-3 lg:mb-6">
                         <div className="mb-0.5 flex items-center gap-2 sm:mb-1">
@@ -479,7 +489,7 @@ export const ImprovedView = () => {
                   </div>
 
                   {/* Desktop: Changes made */}
-                  <div className="mt-6 hidden min-h-0 flex-1 flex-col overflow-hidden lg:flex">
+                  <div className="mt-6 min-h-0 flex-1 flex-col overflow-hidden lg:flex">
                     <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-[#ddd] bg-white p-5">
                       <h3 className="mb-3 text-[17px] font-semibold text-[#333] sm:mb-4 sm:text-[20px]">
                         Changes made
@@ -517,7 +527,7 @@ export const ImprovedView = () => {
               </div>
 
               {/* Middle column: Original */}
-              <div className="hidden flex-col bg-[#fdfdfd] lg:col-span-1 lg:flex lg:h-full lg:min-h-0 lg:overflow-hidden">
+              <div className="flex-col bg-[#fdfdfd] lg:col-span-1 lg:flex lg:h-full lg:min-h-0 lg:overflow-hidden">
                 <div className="flex h-0 min-h-0 flex-1 flex-col gap-1 lg:p-0">
                   <div className="flex shrink-0 items-center justify-between gap-3 px-1">
                     <h2 className="mb-2 shrink-0 text-[20px] font-semibold text-[#333]">
@@ -535,7 +545,7 @@ export const ImprovedView = () => {
               </div>
 
               {/* Right column: Improved */}
-              <div className="hidden flex-col bg-[#fdfdfd] lg:col-span-1 lg:flex lg:h-full lg:min-h-0 lg:overflow-hidden">
+              <div className="flex-col bg-[#fdfdfd] lg:col-span-1 lg:flex lg:h-full lg:min-h-0 lg:overflow-hidden">
                 <div className="flex h-0 min-h-0 flex-1 flex-col gap-1 lg:p-0">
                   <div className="flex shrink-0 items-center justify-between gap-3 px-1">
                     <h2 className="mb-2 shrink-0 text-[20px] font-semibold text-[#333]">
@@ -558,6 +568,12 @@ export const ImprovedView = () => {
           </div>
         </div>
       </div>
+    </>
+  );
+
+  return (
+    <>
+      {isDesktop ? <DesktopView /> : <MobileView />}
 
       {/* Reading level & changes modal */}
       {hasEverOpenedResultsModal ? (

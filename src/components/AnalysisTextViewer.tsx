@@ -268,12 +268,7 @@ export const AnalysisEditor = ({
         </div>
       ) : null}
 
-      <div
-        className={cn(
-          "min-h-0 flex-1 overflow-y-auto bg-[#fcfcfc]",
-          floatingBottom && "pb-24",
-        )}
-      >
+      <div className={cn("min-h-0 flex-1 overflow-y-auto bg-[#fcfcfc]", floatingBottom && "pb-24")}>
         <EditorContent editor={editor} className="min-h-full" />
       </div>
 

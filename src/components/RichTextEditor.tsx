@@ -1,6 +1,7 @@
+import type { ReactNode } from "react";
+
 import Placeholder from "@tiptap/extension-placeholder";
 import { EditorContent } from "@tiptap/react";
-import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import sanitizeHtml from "sanitize-html";
 
@@ -67,11 +68,7 @@ export const RichTextEditor = ({
       {showToolbar ? (
         <div className="sticky top-0 z-10 flex shrink-0 flex-col border-b border-[#dfdfdf] bg-white">
           {/* Toolbar controls */}
-          <div
-            className={cn(
-              "flex flex-wrap items-center gap-2 p-2 pt-2",
-            )}
-          >
+          <div className={cn("flex flex-wrap items-center gap-2 p-2 pt-2")}>
             <EditorToolbar
               editor={editor}
               classes={{
