@@ -41,8 +41,8 @@ export const escapeRegExp = (input: string): string => {
 
 /**
  * Extracts plain text from HTML, preserving line breaks between block elements.
- * Use this for: readability analysis (sentences, words, grade level) in the client.
- * For API/Edge or simple strip (validation, grade-level calc), use htmlUtils.extractPlainText.
+ * Use this for: readability analysis (sentence/word splitting + Flesch-Kincaid metrics).
+ * For security preflight checks and `calculateGradeLevel` (plain-text only), use `htmlUtils.extractPlainText`.
  *
  * This version works in both browser and Node.js/Bun environments.
  *
@@ -274,6 +274,74 @@ export const getSentences = (text: string): string[] => {
  */
 export { getWords } from "./getWords";
 
+type PlainTextAnalysisResult = {
+  metrics: ReadabilityMetrics;
+  detectedAcronyms: string[];
+  detectedLongSentences: string[];
+};
+
+function analyzePlainText(plainText: string): PlainTextAnalysisResult {
+  const sentences = getSentences(plainText);
+  const words = getWords(plainText);
+
+  const sentenceWordCounts = sentences.map((s) => getWords(s).length);
+
+  const totalSyllables = words.reduce((sum, word) => sum + countSyllables(word), 0);
+  const sentenceCount = Math.max(sentences.length, 1);
+  const wordCount = Math.max(words.length, 1);
+
+  const avgWordsPerSentence = wordCount / sentenceCount;
+  const avgSyllablesPerWord = totalSyllables / wordCount;
+
+  // Flesch-Kincaid Grade Level
+  const gradeLevel = 0.39 * avgWordsPerSentence + 11.8 * avgSyllablesPerWord - 15.59;
+  const roundedGradeLevel = Math.round(Math.max(0, gradeLevel));
+
+  // Flesch Reading Ease
+  const readingEase = 206.835 - 1.015 * avgWordsPerSentence - 84.6 * avgSyllablesPerWord;
+
+  const longSentences = sentenceWordCounts.filter(
+    (count) => count >= LONG_SENTENCE_WORD_THRESHOLD,
+  ).length;
+
+  const detectedLongSentences = sentences.filter(
+    (_sentence, idx) => sentenceWordCounts[idx] >= LONG_SENTENCE_WORD_THRESHOLD,
+  );
+
+  // Detect jargon using the whitelist-based detection
+  const jargonDetectionResult = detectJargon(plainText);
+  const jargonWords = jargonDetectionResult.jargon;
+
+  const acronyms = new Set<string>();
+  words.forEach((word) => {
+    const cleanWord = word.replace(/[^a-zA-Z&]/g, "");
+    if (isAcronym(cleanWord, allWhitelistedWords)) acronyms.add(cleanWord);
+  });
+
+  return {
+    metrics: {
+      gradeLevel: roundedGradeLevel,
+      readingEase: Math.max(0, Math.min(100, readingEase)),
+      wordCount,
+      sentenceCount,
+      avgWordsPerSentence: Math.round(avgWordsPerSentence * 10) / 10,
+      avgSyllablesPerWord: Math.round(avgSyllablesPerWord * 10) / 10,
+      longSentences,
+      jargonWords,
+    },
+    detectedAcronyms: Array.from(acronyms).sort(),
+    detectedLongSentences,
+  };
+}
+
+/**
+ * Calculate Flesch-Kincaid readability metrics for already-extracted plain text.
+ * Uses the same canonical pipeline as `runAnalysis()` so results stay consistent.
+ */
+export const calculateReadabilityFromPlainText = (plainText: string): ReadabilityMetrics => {
+  return analyzePlainText(plainText).metrics;
+};
+
 /**
  * Calculate Flesch-Kincaid readability metrics for text.
  *
@@ -287,48 +355,8 @@ export const calculateReadability = (
     createElement: (tag: string) => { innerHTML: string; childNodes: NodeListOf<ChildNode> };
   },
 ): ReadabilityMetrics => {
-  // Extract plain text from HTML using canonical pipeline
   const plainText = extractPlainTextFromHTML(text, domParser);
-
-  // Use canonical sentence and word splitting
-  const sentences = getSentences(plainText);
-  const words = getWords(plainText);
-
-  const totalSyllables = words.reduce((sum, word) => sum + countSyllables(word), 0);
-  const sentenceCount = Math.max(sentences.length, 1);
-  const wordCount = Math.max(words.length, 1);
-
-  const avgWordsPerSentence = wordCount / sentenceCount;
-  const avgSyllablesPerWord = totalSyllables / wordCount;
-
-  // Flesch-Kincaid Grade Level
-  const gradeLevel = 0.39 * avgWordsPerSentence + 11.8 * avgSyllablesPerWord - 15.59;
-
-  // Round to nearest whole number
-  const roundedGradeLevel = Math.round(Math.max(0, gradeLevel));
-
-  // Flesch Reading Ease
-  const readingEase = 206.835 - 1.015 * avgWordsPerSentence - 84.6 * avgSyllablesPerWord;
-
-  // Count long sentences
-  const longSentences = sentences.filter(
-    (s) => getWords(s).length >= LONG_SENTENCE_WORD_THRESHOLD,
-  ).length;
-
-  // Detect jargon using the whitelist-based detection
-  const jargonDetectionResult = detectJargon(plainText);
-  const jargonWords = jargonDetectionResult.jargon;
-
-  return {
-    gradeLevel: roundedGradeLevel,
-    readingEase: Math.max(0, Math.min(100, readingEase)),
-    wordCount,
-    sentenceCount,
-    avgWordsPerSentence: Math.round(avgWordsPerSentence * 10) / 10,
-    avgSyllablesPerWord: Math.round(avgSyllablesPerWord * 10) / 10,
-    longSentences,
-    jargonWords,
-  };
+  return calculateReadabilityFromPlainText(plainText);
 };
 
 /** DOM parser type used for browser environments. */
@@ -348,23 +376,8 @@ type RunAnalysisResult = {
  */
 export const runAnalysis = (html: string, domParser?: DomParser): RunAnalysisResult => {
   const plainText = extractPlainTextFromHTML(html, domParser);
-  const metrics = calculateReadability(html, domParser);
-  const sentences = getSentences(plainText);
-  const words = getWords(plainText);
-
-  const acronyms = new Set<string>();
-  words.forEach((word) => {
-    const cleanWord = word.replace(/[^a-zA-Z&]/g, "");
-    if (isAcronym(cleanWord, allWhitelistedWords)) acronyms.add(cleanWord);
-  });
-
-  const longSentences = sentences.filter((s) => getWords(s).length >= LONG_SENTENCE_WORD_THRESHOLD);
-
-  return {
-    metrics,
-    detectedAcronyms: Array.from(acronyms).sort(),
-    detectedLongSentences: longSentences,
-  };
+  const analysis = analyzePlainText(plainText);
+  return analysis;
 };
 
 /**

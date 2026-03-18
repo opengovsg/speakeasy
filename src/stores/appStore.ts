@@ -1,9 +1,9 @@
 import sanitizeHtml from "sanitize-html";
 import { create } from "zustand";
 
+import type { ChangeType } from "../lib/changeTypes";
 import type { ImprovedVersionPayload, Replacement } from "../lib/types";
 
-import { type TargetLevel, TARGET_GRADE_MAP } from "../constants/targetAudience";
 import { convertTextToHTML } from "../lib/htmlUtils";
 import { SANITIZE_HTML_DISPLAY_OPTIONS } from "../lib/sanitizeHtmlConfig";
 import { type ReadabilityMetrics, calculateReadability, runAnalysis } from "../utils/textAnalysis";
@@ -27,12 +27,8 @@ interface AppStore {
   // Improved version state
   improvedVersion: string;
   improvedMetrics: ReadabilityMetrics | null;
-  changesMade: string[];
-  criticalChanges: string[];
+  changesMade: ChangeType[];
   replacements: Replacement[];
-
-  // Target settings (could be App state and passed down; kept here to avoid prop drilling)
-  targetLevel: TargetLevel;
 
   // Analysis results (only those not derivable from metrics)
   detectedAcronyms: string[];
@@ -40,7 +36,6 @@ interface AppStore {
 
   // Basic setters
   setText: (text: string) => void;
-  setTargetLevel: (level: TargetLevel) => void;
 
   // Business logic actions
   analyseText: () => void;
@@ -53,8 +48,6 @@ interface AppStore {
 
   // Derived getters
   getHasTextContent: () => boolean;
-  getTargetGradeLevel: () => number;
-  getDetectedJargon: () => string[];
 }
 
 export const useAppStore = create<AppStore>((set, get) => ({
@@ -71,11 +64,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
   improvedVersion: "",
   improvedMetrics: null,
   changesMade: [],
-  criticalChanges: [],
   replacements: [],
-
-  // Initial state - Target settings
-  targetLevel: "general",
 
   // Initial state - Analysis results
   detectedAcronyms: [],
@@ -91,8 +80,6 @@ export const useAppStore = create<AppStore>((set, get) => ({
       ...(cleared ? { metrics: null, detectedAcronyms: [], detectedLongSentences: [] } : {}),
     });
   },
-  setTargetLevel: (targetLevel) => set({ targetLevel }),
-
   // Business logic actions
   analyseText: () => {
     const { text } = get();
@@ -131,7 +118,6 @@ export const useAppStore = create<AppStore>((set, get) => ({
       improvedVersion: improvedHTML,
       improvedMetrics: newMetrics,
       changesMade: data.changesMade ?? [],
-      criticalChanges: data.criticalChanges ?? [],
       replacements: data.replacements ?? [],
     });
   },
@@ -161,7 +147,6 @@ export const useAppStore = create<AppStore>((set, get) => ({
       improvedVersion: "",
       improvedMetrics: null,
       changesMade: [],
-      criticalChanges: [],
       replacements: [],
       detectedAcronyms: [],
       detectedLongSentences: [],
@@ -176,8 +161,4 @@ export const useAppStore = create<AppStore>((set, get) => ({
     });
     return strippedText.trim().length > 0;
   },
-
-  getTargetGradeLevel: () => TARGET_GRADE_MAP[get().targetLevel],
-
-  getDetectedJargon: () => get().metrics?.jargonWords ?? [],
 }));

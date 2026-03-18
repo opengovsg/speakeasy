@@ -312,8 +312,8 @@ export const isAcronym = (word: string, commonWords?: Set<string>): boolean => {
     return true;
   }
 
-  // Check if ALL CAPS and length 3-6
-  if (cleanWord.length >= 3 && cleanWord.length <= 6 && cleanWord === cleanWord.toUpperCase()) {
+  // Check if ALL CAPS and length >= 3 (no upper cap)
+  if (cleanWord.length >= 3 && cleanWord === cleanWord.toUpperCase()) {
     return true;
   }
 
