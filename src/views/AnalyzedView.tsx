@@ -108,8 +108,8 @@ export const AnalyzedView = () => {
               <div className="flex shrink-0 flex-col overflow-hidden rounded-md border border-[#ddd] bg-white">
                 <div className="p-3 sm:p-4">
                   <div className="mb-2 sm:mb-4">
-                    <div className="mb-0.5 flex items-center gap-2 sm:mb-1">
-                      <h3 className="text-[17px] font-semibold text-[#333] sm:text-[20px]">
+                    <div className="mb-0.5 flex items-center justify-between sm:mb-1">
+                      <h3 className="text-[15px] font-semibold text-[#333] sm:text-[16px]">
                         Reading level
                       </h3>
                       <button
@@ -135,7 +135,7 @@ export const AnalyzedView = () => {
                       </p>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                    <div className="grid grid-cols-2 gap-3 pt-2 sm:gap-4">
                       <div>
                         <p className="mb-1 text-[15px] leading-none font-bold text-[#4f4d4d] sm:text-[20px]">
                           {educationLevel!.level}
@@ -249,8 +249,8 @@ export const AnalyzedView = () => {
                   <div className="flex shrink-0 flex-col overflow-hidden rounded-md border border-[#ddd] bg-white lg:hidden">
                     <div className="p-3 sm:p-4">
                       <div className="mb-2 sm:mb-4">
-                        <div className="mb-0.5 flex items-center gap-2 sm:mb-1">
-                          <h3 className="text-[17px] font-semibold text-[#333] sm:text-[20px]">
+                        <div className="mb-0.5 flex items-center justify-between sm:mb-1">
+                          <h3 className="text-[15px] font-semibold text-[#333] sm:text-[16px]">
                             Reading level
                           </h3>
                           <button
@@ -275,7 +275,7 @@ export const AnalyzedView = () => {
                           </p>
                         </div>
                       ) : (
-                        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                        <div className="grid grid-cols-2 gap-3 pt-2 sm:gap-4">
                           <div>
                             <p className="mb-1 text-[15px] leading-none font-bold text-[#4f4d4d] sm:text-[20px]">
                               {educationLevel!.level}

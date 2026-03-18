@@ -188,83 +188,84 @@ export const ImprovedView = () => {
               </div>
 
               {/* Reading level & changes trigger */}
-              <button
-                type="button"
-                onClick={setIsResultsModalOpenTrue}
-                onMouseEnter={preloadAnimatedModal}
-                onFocus={preloadAnimatedModal}
-                onTouchStart={preloadAnimatedModal}
-                className="w-full cursor-pointer touch-manipulation overflow-hidden rounded-md border border-[#ddd] bg-white text-left transition-colors hover:bg-[#f8f8f8] active:bg-[#f0f0f0]"
-              >
-                <div className="flex flex-col gap-2 p-3">
-                  <div className="mb-2">
-                    <div className="mb-0.5 flex items-center gap-2 sm:mb-1">
-                      <h3 className="text-[15px] font-semibold text-[#333] sm:text-[16px]">
-                        Reading level
-                      </h3>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setIsMethodologyModalOpenTrue();
-                        }}
-                        onMouseEnter={preloadMethodologyModal}
-                        onFocus={preloadMethodologyModal}
-                        onTouchStart={preloadMethodologyModal}
-                        className="cursor-pointer touch-manipulation text-[#2c492e] hover:text-[#1f3321]"
-                        aria-label="How we calculate reading level"
-                      >
-                        <CircleHelp className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </button>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={setIsResultsModalOpenTrue}
+                  onMouseEnter={preloadAnimatedModal}
+                  onFocus={preloadAnimatedModal}
+                  onTouchStart={preloadAnimatedModal}
+                  className="w-full cursor-pointer touch-manipulation overflow-hidden rounded-md border border-[#ddd] bg-white text-left transition-colors hover:bg-[#f8f8f8] active:bg-[#f0f0f0]"
+                >
+                  <div className="flex flex-col gap-2 p-3">
+                    <div className="mb-2">
+                      <div className="mb-0.5 flex items-center pr-7 sm:mb-1">
+                        <h3 className="text-[15px] font-semibold text-[#333] sm:text-[16px]">
+                          Reading level
+                        </h3>
+                      </div>
+                      <p className="text-[11px] text-[#606060] sm:text-[12px]">
+                        Target: Secondary 1-2.
+                      </p>
                     </div>
-                    <p className="text-[11px] text-[#606060] sm:text-[12px]">
-                      Target: Secondary 1-2.
-                    </p>
-                  </div>
-                  <div className="flex gap-2">
-                    <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#f8f8f8] p-2">
-                      <span className="text-[11px] tracking-wide text-[#606060] uppercase">
-                        Before
-                      </span>
-                      <span className="flex flex-col gap-0.5 text-[13px] leading-tight font-medium wrap-break-word text-[#606060]">
-                        {metrics ? (
-                          <>
-                            <span>{getEducationLevel(metrics.gradeLevel).level}</span>
-                            <span className="text-[12px] text-[#606060]">
-                              Reading ease: {Math.round(metrics.readingEase)}/100
-                            </span>
-                          </>
-                        ) : (
-                          "N/A"
-                        )}
-                      </span>
-                    </div>
-                    <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#ebf1eb] p-2">
-                      <span className="text-[11px] tracking-wide text-[#606060] uppercase">
-                        After
-                      </span>
-                      <span className="flex flex-col gap-0.5 text-[13px] leading-tight font-semibold wrap-break-word text-[#2c492e]">
-                        {improvedMetrics ? (
-                          <>
-                            <span>{getEducationLevel(improvedMetrics.gradeLevel).level}</span>
-                            <span className="text-[12px] text-[#2c492e]">
-                              Reading ease: {Math.round(improvedMetrics.readingEase)}/100
-                            </span>
-                          </>
-                        ) : (
-                          "N/A"
-                        )}
-                      </span>
+                    <div className="flex gap-2">
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#f8f8f8] p-2">
+                        <span className="text-[11px] tracking-wide text-[#606060] uppercase">
+                          Before
+                        </span>
+                        <span className="flex flex-col gap-0.5 text-[13px] leading-tight font-medium wrap-break-word text-[#606060]">
+                          {metrics ? (
+                            <>
+                              <span>{getEducationLevel(metrics.gradeLevel).level}</span>
+                              <span className="text-[12px] text-[#606060]">
+                                Reading ease: {Math.round(metrics.readingEase)}/100
+                              </span>
+                            </>
+                          ) : (
+                            "N/A"
+                          )}
+                        </span>
+                      </div>
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#ebf1eb] p-2">
+                        <span className="text-[11px] tracking-wide text-[#606060] uppercase">
+                          After
+                        </span>
+                        <span className="flex flex-col gap-0.5 text-[13px] leading-tight font-semibold wrap-break-word text-[#2c492e]">
+                          {improvedMetrics ? (
+                            <>
+                              <span>{getEducationLevel(improvedMetrics.gradeLevel).level}</span>
+                              <span className="text-[12px] text-[#2c492e]">
+                                Reading ease: {Math.round(improvedMetrics.readingEase)}/100
+                              </span>
+                            </>
+                          ) : (
+                            "N/A"
+                          )}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
-                <div className="flex items-center justify-between gap-2 border-t border-[#eee] px-3 py-2.5">
-                  <span className="text-[13px] text-[#606060]">
-                    {totalChangesCount} change{plural(totalChangesCount)} made
-                  </span>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-[#999]" aria-hidden />
-                </div>
-              </button>
+                  <div className="flex items-center justify-between gap-2 border-t border-[#eee] px-3 py-2.5">
+                    <span className="text-[13px] text-[#606060]">
+                      {totalChangesCount} change{plural(totalChangesCount)} made
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[#999]" aria-hidden />
+                  </div>
+                </button>
+
+                {/* Methodology trigger (sibling to avoid nested <button>) */}
+                <button
+                  type="button"
+                  onClick={setIsMethodologyModalOpenTrue}
+                  onMouseEnter={preloadMethodologyModal}
+                  onFocus={preloadMethodologyModal}
+                  onTouchStart={preloadMethodologyModal}
+                  className="absolute top-[20px] right-3 z-10 cursor-pointer touch-manipulation text-[#2c492e] hover:text-[#1f3321]"
+                  aria-label="How we calculate reading level"
+                >
+                  <CircleHelp className="h-4 w-4 sm:h-5 sm:w-5" />
+                </button>
+              </div>
             </div>
           </div>
 
