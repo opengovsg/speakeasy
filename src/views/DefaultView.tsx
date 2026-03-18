@@ -1,5 +1,5 @@
-import speakeasyImage1 from "../assets/speakeasy-image-1.png";
-import speakeasyImage2 from "../assets/speakeasy-image-2.png";
+import landingImage1 from "../assets/landing-image-1.svg";
+import landingImage2 from "../assets/landing-image-2.svg";
 import { Footer } from "../components/Footer";
 import { MobileBottomStrip } from "../components/MobileBottomStrip";
 import { RichTextEditor } from "../components/RichTextEditor";
@@ -47,55 +47,45 @@ export const DefaultView = () => {
                 </div>
 
                 {/* A2: Heading */}
-                <div
-                  className="text-[32px] leading-[32px] text-[#1A201B] sm:text-[40px] sm:leading-[40px] lg:text-[48px] lg:leading-[48px]"
+                <h1
+                  className="text-[56px] leading-[56px] text-[#1A201B]"
                   style={{ fontFamily: "Instrument Serif" }}
                 >
-                  Make your government writing readable.
-                </div>
+                  Make your
+                  <br />
+                  government writing readable.
+                </h1>
 
-                {/* A3: Image 1 + DSS description (192 : 20 : 276 ratio, responsive) */}
-                <div className="flex items-start gap-5">
-                  <div className="shrink-0" style={{ flex: "0 0 39.34%", maxWidth: "192px" }}>
-                    <img
-                      src={speakeasyImage1}
-                      alt="Example of reading level analysis"
-                      className="h-auto w-full rounded-[4px]"
-                      style={{
-                        aspectRatio: "48 / 19",
-                        boxShadow: "0 0 2px 0 #838383",
-                      }}
-                    />
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                  {/* A3: Image 1 + DSS description (192 : 20 : 276 ratio, responsive) */}
+                  <div className="flex flex-col gap-4">
+                    <div className="w-full">
+                      <img
+                        src={landingImage1}
+                        alt="Example of reading level analysis"
+                        className="h-auto w-full rounded-[4px]"
+                      />
+                    </div>
+                    <p className="text-sm leading-snug text-[#1A201B]">
+                      Understand your writing’s reading level to comply with Digital Service
+                      Standards (DSS).
+                    </p>
                   </div>
-                  <p
-                    className="text-sm leading-snug text-[#1A201B]"
-                    style={{ flex: "0 0 56.56%", maxWidth: "276px" }}
-                  >
-                    Understand your writing’s reading level to comply with Digital Service Standards
-                    (DSS).
-                  </p>
-                </div>
 
-                {/* A4: Image 2 + WCAG description (192 : 20 : 276 ratio, responsive) */}
-                <div className="flex items-start gap-5">
-                  <div className="shrink-0" style={{ flex: "0 0 39.34%", maxWidth: "192px" }}>
-                    <img
-                      src={speakeasyImage2}
-                      alt="Example of improved, clearer wording"
-                      className="h-auto w-full rounded-[4px]"
-                      style={{
-                        aspectRatio: "48 / 19",
-                        boxShadow: "0 0 2px 0 #838383",
-                      }}
-                    />
+                  {/* A4: Image 2 + WCAG description (192 : 20 : 276 ratio, responsive) */}
+                  <div className="flex flex-col gap-4">
+                    <div className="w-full">
+                      <img
+                        src={landingImage2}
+                        alt="Example of improved, clearer wording"
+                        className="h-auto w-full rounded-[4px]"
+                      />
+                    </div>
+                    <p className="text-sm leading-snug text-[#1A201B]">
+                      Get an improved version that follows Web Content Accessibility Guidelines
+                      (WCAG).
+                    </p>
                   </div>
-                  <p
-                    className="text-sm leading-snug text-[#1A201B]"
-                    style={{ flex: "0 0 56.56%", maxWidth: "276px" }}
-                  >
-                    Get an improved version that follows Web Content Accessibility Guidelines
-                    (WCAG).
-                  </p>
                 </div>
               </div>
 
@@ -106,7 +96,7 @@ export const DefaultView = () => {
                   <div className="flex flex-col gap-4">
                     <div className="flex flex-col gap-2">
                       <h2
-                        className="text-[18px] leading-[27px] font-semibold text-[#1A201B]"
+                        className="text-[20px] leading-[30px] font-semibold text-[#1A201B]"
                         style={{ fontFamily: "Plus Jakarta Sans" }}
                       >
                         See it in action
