@@ -3,14 +3,17 @@ import landingImage2 from "../assets/landing-image-2.svg";
 import { Footer } from "../components/Footer";
 import { RichTextEditor } from "../components/RichTextEditor";
 import { DEMO_TEXT } from "../constants/demoContent";
-import { useScreen } from "../hooks/useScreen";
 import { cn } from "../lib/cn";
 import { useAppStore } from "../stores/appStore";
 import { extractPlainTextFromHTML, getWords } from "../utils/textAnalysis";
 
+const START_ANALYSIS_BUTTON_STYLE =
+  "text-[14px] font-medium text-white rounded-md transition-colors bg-[#2c492e] shadow-[0_10px_25px_rgba(0,0,0,0.12)]";
+const START_ANALYSIS_BUTTON_DESKTOP = "px-4 py-2";
+const START_ANALYSIS_BUTTON_ENABLED = "cursor-pointer";
+
 export const DefaultView = () => {
   const { text, setText, analyseText, setViewStep } = useAppStore();
-  const { isDesktop } = useScreen();
 
   const plainText = extractPlainTextFromHTML(text, document);
   const wordCount = getWords(plainText).length;
@@ -21,11 +24,11 @@ export const DefaultView = () => {
     setViewStep("analyzed");
   };
 
-  const MobileView = () => (
+  return (
     <>
       {/* Tablet and below: 3 sections within the view (hero, RTE, footer).
           The disclaimer banner is provided globally by `StickyBanner` above the view. */}
-      <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
+      <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden lg:hidden">
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden border border-[#ddd]">
           {/* Hero */}
           <div className="shrink-0 bg-[#fdfdfd] p-6">
@@ -49,8 +52,8 @@ export const DefaultView = () => {
                 style={{ fontFamily: "Plus Jakarta Sans" }}
               >
                 <p className="text-[12px] leading-[18px] font-medium">
-                  ✷ Understand your writing’s reading level to comply with Digital Service Standards
-                  (DSS).
+                  ✷ Understand your writing’s reading level to comply with Digital Service
+                  Standards (DSS).
                 </p>
                 <p className="text-[12px] leading-[18px] font-medium">
                   ✷ Get an improved version that follows Web Content Accessibility Guidelines
@@ -78,7 +81,7 @@ export const DefaultView = () => {
                 onChange={setText}
                 placeholder="Paste in your content and we'll tell you how easy it is to read.\n\nPaste from clipboard, or just start typing."
                 minHeight="100%"
-                showToolbar={false}
+                showToolbar={true}
                 className="h-full min-h-0 rounded-[6px] border-0"
                 floatingBottom={
                   !isEmpty ? (
@@ -86,7 +89,7 @@ export const DefaultView = () => {
                       onClick={handleStartAnalysis}
                       className={cn(
                         "flex w-full items-start justify-center gap-5 rounded-[6px] bg-[#39513B] px-6 py-3 text-[14px] font-medium text-white shadow-[0_4px_5.4px_rgba(24,34,24,0.46)]",
-                        "cursor-pointer",
+                        START_ANALYSIS_BUTTON_ENABLED,
                       )}
                     >
                       Start analysis →
@@ -98,18 +101,14 @@ export const DefaultView = () => {
           </div>
 
           {/* Footer (sticky bottom within the view) */}
-          <div className="flex shrink-0 items-start justify-center gap-5 self-stretch rounded-none border-t border-[#e5e5e5] bg-[#f4f5f4] px-6 py-3">
+          <div className="shrink-0 border-t border-[#e5e5e5] bg-[#f4f5f4] flex items-start justify-center gap-5 self-stretch px-6 py-3 rounded-none">
             <Footer />
           </div>
         </div>
       </div>
-    </>
-  );
 
-  const DesktopView = () => (
-    <>
       {/* Desktop (lg+): keep existing design */}
-      <div className="mx-auto min-h-0 w-full max-w-[1369px] flex-1 flex-col px-3 pt-3 pb-0 sm:px-4 sm:pt-4 lg:flex lg:p-6">
+      <div className="mx-auto hidden min-h-0 w-full max-w-[1369px] flex-1 flex-col px-3 pt-3 pb-0 sm:px-4 sm:pt-4 lg:flex lg:p-6">
         {/* Main content area: height based on viewport minus footer; no own scrolling on desktop */}
         <div className="flex min-h-0 flex-1 flex-col lg:overflow-visible lg:pb-0">
           <div className="flex grid-cols-12 flex-col-reverse gap-3 overflow-hidden rounded-[12px] border border-[#ddd] sm:gap-5 lg:grid lg:h-[calc(100vh-222px)] lg:min-h-0 lg:flex-1 lg:grid-cols-5 lg:flex-col lg:gap-0">
@@ -221,17 +220,17 @@ export const DefaultView = () => {
                   />
 
                   {/* Desktop-only Start analysis button, full-width, aligned to editor padding */}
-                  {!isEmpty ? (
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex lg:px-8 lg:pb-8">
+                  {!isEmpty && (
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden lg:flex lg:px-8 lg:pb-8">
                       <div className="pointer-events-auto w-full">
                         <div className="w-full">
                           <button
                             onClick={handleStartAnalysis}
                             className={cn(
                               "w-full",
-                              "px-4 py-2",
-                              "rounded-md bg-[#2c492e] text-[14px] font-medium text-white shadow-[0_10px_25px_rgba(0,0,0,0.12)] transition-colors",
-                              "cursor-pointer",
+                              START_ANALYSIS_BUTTON_DESKTOP,
+                              START_ANALYSIS_BUTTON_STYLE,
+                              START_ANALYSIS_BUTTON_ENABLED,
                             )}
                           >
                             Start analysis →
@@ -239,7 +238,7 @@ export const DefaultView = () => {
                         </div>
                       </div>
                     </div>
-                  ) : null}
+                  )}
                 </div>
               </div>
             </div>
@@ -248,6 +247,4 @@ export const DefaultView = () => {
       </div>
     </>
   );
-
-  return isDesktop ? <DesktopView /> : <MobileView />;
 };
