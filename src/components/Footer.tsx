@@ -25,7 +25,7 @@ const FooterLink = ({ to, children, className, external }: FooterLinkProps) =>
 
 export const Footer = () => (
   <footer
-    className="mx-auto mt-2 mb-2 flex max-w-[1400px] items-center justify-center gap-5"
+    className="mx-auto flex max-w-[1400px] items-center justify-center gap-5 lg:mt-2 lg:mb-2"
     style={{ fontFamily: "DM Sans" }}
   >
     <FooterLink to="/privacy-policy">Privacy Statement</FooterLink>

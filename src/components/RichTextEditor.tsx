@@ -1,9 +1,8 @@
 import Placeholder from "@tiptap/extension-placeholder";
 import { EditorContent } from "@tiptap/react";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import sanitizeHtml from "sanitize-html";
-import { useBoolean } from "usehooks-ts";
 
 import { useBaseEditor } from "../hooks/useBaseEditor";
 import { cn } from "../lib/cn";
@@ -16,6 +15,7 @@ interface RichTextEditorProps {
   minHeight?: string;
   placeholder?: string;
   showToolbar?: boolean;
+  floatingBottom?: ReactNode;
 }
 
 export const RichTextEditor = ({
@@ -25,6 +25,7 @@ export const RichTextEditor = ({
   minHeight: _minHeight = "384px",
   placeholder: _placeholder = "Start typing...",
   showToolbar = true,
+  floatingBottom,
 }: RichTextEditorProps) => {
   const editor = useBaseEditor({
     content: value,
@@ -59,36 +60,16 @@ export const RichTextEditor = ({
     };
   }, [editor]);
 
-  const { value: toolbarCollapsed, toggle: toggleToolbar } = useBoolean(true);
-
   return (
     <div
-      className={`flex h-full flex-col overflow-hidden rounded-lg border border-[#ddd] bg-white ${className}`}
+      className={`relative flex h-full flex-col overflow-hidden rounded-lg border border-[#ddd] bg-white ${className}`}
     >
       {showToolbar ? (
         <div className="sticky top-0 z-10 flex shrink-0 flex-col border-b border-[#dfdfdf] bg-white">
-          {/* Mobile only: collapsible toggle */}
-          <button
-            type="button"
-            onClick={toggleToolbar}
-            className="flex min-h-9 w-full cursor-pointer items-center justify-between gap-2 px-2 py-2 text-left text-sm leading-5 text-[#111827] transition-colors hover:bg-[#f3f4f6] lg:hidden"
-            aria-expanded={!toolbarCollapsed}
-            aria-label={
-              toolbarCollapsed ? "Expand formatting toolbar" : "Collapse formatting toolbar"
-            }
-          >
-            <span className="pl-3 leading-5">Format</span>
-            {toolbarCollapsed ? (
-              <ChevronDown className="h-5 w-5 shrink-0" />
-            ) : (
-              <ChevronUp className="h-5 w-5 shrink-0" />
-            )}
-          </button>
-          {/* Toolbar controls: on mobile/tablet collapse when toolbarCollapsed; on desktop (lg+) always visible */}
+          {/* Toolbar controls */}
           <div
             className={cn(
-              "flex flex-wrap items-center gap-2 p-2 pt-0 lg:pt-2",
-              toolbarCollapsed && "hidden lg:flex",
+              "flex flex-wrap items-center gap-2 p-2 pt-2",
             )}
           >
             <EditorToolbar
@@ -104,21 +85,35 @@ export const RichTextEditor = ({
         </div>
       ) : null}
 
-      <div className="relative min-h-0 flex-1 overflow-y-auto bg-[#fcfcfc]">
-        <EditorContent editor={editor} className="min-h-full" />
+      <div
+        className={cn(
+          "relative min-h-0 flex-1 overflow-y-auto bg-[#fcfcfc]",
+          floatingBottom && "pb-24",
+        )}
+      >
+        <EditorContent
+          editor={editor}
+          className="h-full min-h-full [&_.ProseMirror]:h-full [&_.ProseMirror]:min-h-full"
+        />
 
         {/* Custom placeholder overlay: hide when editor is focused */}
         {isEmpty && !isFocused ? (
-          <div className="pointer-events-none absolute top-0 left-0 max-w-[calc(100%-32px)] p-4 font-inter leading-[1.5] text-[#94a3b8] sm:max-w-[calc(100%-48px)] sm:p-6">
+          <div className="pointer-events-none absolute top-0 left-0 max-w-[calc(100%-32px)] p-4 font-inter leading-normal text-[#94a3b8] sm:max-w-[calc(100%-48px)] sm:p-6">
             <div className="mb-3 text-xl leading-[1.2] font-bold sm:mb-4 sm:text-[1.875rem]">
               Paste in your content and we'll tell you how easy it is to read.
             </div>
-            <div className="text-sm leading-[1.5] sm:text-base">
+            <div className="text-sm leading-normal sm:text-base">
               Paste from clipboard, or just start typing.
             </div>
           </div>
         ) : null}
       </div>
+
+      {floatingBottom ? (
+        <div className="pointer-events-none absolute inset-x-4 bottom-4">
+          <div className="pointer-events-auto">{floatingBottom}</div>
+        </div>
+      ) : null}
     </div>
   );
 };
