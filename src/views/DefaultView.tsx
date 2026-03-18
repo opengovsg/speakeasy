@@ -81,7 +81,7 @@ export const DefaultView = () => {
                 onChange={setText}
                 placeholder="Paste in your content and we'll tell you how easy it is to read.\n\nPaste from clipboard, or just start typing."
                 minHeight="100%"
-                showToolbar={true}
+                showToolbar={false}
                 className="h-full min-h-0 rounded-[6px] border-0"
                 floatingBottom={
                   !isEmpty ? (

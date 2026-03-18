@@ -212,6 +212,7 @@ interface AnalysisEditorProps {
   longSentences: string[];
   acronyms: string[];
   floatingBottom?: ReactNode;
+  showToolbar?: boolean;
 }
 
 export const AnalysisEditor = ({
@@ -220,6 +221,7 @@ export const AnalysisEditor = ({
   longSentences,
   acronyms,
   floatingBottom,
+  showToolbar = true,
 }: AnalysisEditorProps) => {
   const editor = useBaseEditor({
     content: value,
@@ -250,20 +252,21 @@ export const AnalysisEditor = ({
         </div>
       </div>
 
-      {/* Toolbar */}
-      <div className="sticky top-0 z-10 flex shrink-0 flex-col border-b border-[#ddd] bg-white">
-        <div className="flex flex-wrap items-center gap-2 p-2 pt-2">
-          <EditorToolbar
-            editor={editor}
-            classes={{
-              select: "text-[#333] hover:bg-[#f1f1f1] focus:ring-1 focus:ring-[#2c492e]",
-              divider: "h-6 w-px bg-[#ddd]",
-              button: "hover:bg-[#f1f1f1]",
-              buttonActive: "bg-[#e5e5e5]",
-            }}
-          />
+      {showToolbar ? (
+        <div className="sticky top-0 z-10 flex shrink-0 flex-col border-b border-[#ddd] bg-white">
+          <div className="flex flex-wrap items-center gap-2 p-2 pt-2">
+            <EditorToolbar
+              editor={editor}
+              classes={{
+                select: "text-[#333] hover:bg-[#f1f1f1] focus:ring-1 focus:ring-[#2c492e]",
+                divider: "h-6 w-px bg-[#ddd]",
+                button: "hover:bg-[#f1f1f1]",
+                buttonActive: "bg-[#e5e5e5]",
+              }}
+            />
+          </div>
         </div>
-      </div>
+      ) : null}
 
       <div
         className={cn(

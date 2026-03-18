@@ -97,7 +97,7 @@ export const AnalyzedView = () => {
                 <button
                   onClick={() => setViewStep("default")}
                   disabled={isGenerating}
-                  className="flex cursor-pointer items-center gap-2 rounded-md px-4 py-2 text-[14px] font-medium text-[#2c492e] transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex cursor-pointer touch-manipulation items-center gap-2 rounded-md bg-[#2c492e] px-4 py-2 text-[14px] font-medium text-white transition-colors hover:bg-[#1f3321] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <ArrowLeft className="h-4 w-4" />
                   Edit text
@@ -107,51 +107,55 @@ export const AnalyzedView = () => {
               {/* Analysis cards (mobile) */}
               <div className="flex shrink-0 flex-col overflow-hidden rounded-md border border-[#ddd] bg-white">
                 <div className="p-3 sm:p-4">
-                  <div className="mb-2 sm:mb-4">
-                    <div className="mb-0.5 flex items-center gap-2 sm:mb-1">
-                      <h3 className="text-[17px] font-semibold text-[#333] sm:text-[20px]">
-                        Reading level
-                      </h3>
-                      <button
-                        onClick={setIsMethodologyModalOpenTrue}
-                        onMouseEnter={preloadMethodologyModal}
-                        onFocus={preloadMethodologyModal}
-                        onTouchStart={preloadMethodologyModal}
-                        className="cursor-pointer touch-manipulation text-[#2c492e] hover:text-[#1f3321]"
-                        aria-label="How we calculate reading level"
-                      >
-                        <CircleHelp className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </button>
-                    </div>
-                    <p className="text-[11px] text-[#606060] sm:text-[12px]">Target: Secondary 1-2.</p>
-                  </div>
-
-                  {!metrics ? (
-                    <div className="py-6 text-center">
-                      <p className="text-[12px] text-[#94a3b8] sm:text-[14px]">
-                        Paste in text to see analysis
+                  <div className="flex flex-col gap-2">
+                    <div className="mb-2">
+                      <div className="mb-0.5 flex items-center gap-2 sm:mb-1">
+                        <h3 className="text-[15px] font-semibold text-[#333] sm:text-[16px]">
+                          Reading level
+                        </h3>
+                        <button
+                          onClick={setIsMethodologyModalOpenTrue}
+                          onMouseEnter={preloadMethodologyModal}
+                          onFocus={preloadMethodologyModal}
+                          onTouchStart={preloadMethodologyModal}
+                          className="cursor-pointer touch-manipulation text-[#2c492e] hover:text-[#1f3321]"
+                          aria-label="How we calculate reading level"
+                        >
+                          <CircleHelp className="h-4 w-4 sm:h-5 sm:w-5" />
+                        </button>
+                      </div>
+                      <p className="text-[11px] text-[#606060] sm:text-[12px]">
+                        Target: Secondary 1-2.
                       </p>
                     </div>
-                  ) : (
-                    <div className="grid grid-cols-2 gap-3 sm:gap-4">
-                      <div>
-                        <p className="mb-1 text-[15px] leading-none font-bold text-[#4f4d4d] sm:text-[20px]">
-                          {educationLevel!.level}
+
+                    {!metrics ? (
+                      <div className="py-6 text-center">
+                        <p className="text-[12px] text-[#94a3b8] sm:text-[14px]">
+                          Paste in text to see analysis
                         </p>
-                        <div className="text-[12px] font-medium text-[#606060] sm:text-[14px]">
-                          Education level
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                        <div>
+                          <p className="mb-1 text-[15px] leading-none font-bold text-[#4f4d4d] sm:text-[20px]">
+                            {educationLevel!.level}
+                          </p>
+                          <div className="text-[12px] font-medium text-[#606060] sm:text-[14px]">
+                            Education level
+                          </div>
+                        </div>
+                        <div>
+                          <p className="mb-1 text-[15px] leading-none font-bold text-[#4f4d4d] sm:text-[20px]">
+                            {Math.round(metrics.readingEase)}/100
+                          </p>
+                          <div className="text-[12px] font-medium text-[#606060] sm:text-[14px]">
+                            Reading ease score
+                          </div>
                         </div>
                       </div>
-                      <div>
-                        <p className="mb-1 text-[15px] leading-none font-bold text-[#4f4d4d] sm:text-[20px]">
-                          {Math.round(metrics.readingEase)}/100
-                        </p>
-                        <div className="text-[12px] font-medium text-[#606060] sm:text-[14px]">
-                          Reading ease score
-                        </div>
-                      </div>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
 
                 {metrics ? (
@@ -189,6 +193,7 @@ export const AnalyzedView = () => {
                 onChange={useAppStore.getState().setText}
                 longSentences={detectedLongSentences}
                 acronyms={detectedAcronyms}
+                showToolbar={false}
                 floatingBottom={
                   <button
                     type="button"
@@ -438,6 +443,7 @@ export const AnalyzedView = () => {
                   onChange={useAppStore.getState().setText}
                   longSentences={detectedLongSentences}
                   acronyms={detectedAcronyms}
+                  showToolbar={false}
                 />
                 {/* Generate improved version — same placement as DefaultView "Start analysis" in rich text editor */}
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden lg:flex lg:px-8 lg:pb-8">
