@@ -27,7 +27,7 @@
     "@tiptap/starter-kit": "^3.20.4",
     "@upstash/redis": "^1.37.0",
     "ai": "^6.0.116",
-    "entities": "^7.0.1",
+    "entities": "^8.0.0",
     "framer-motion": "^12.38.0",
     "hono": "^4.12.8",
     "hono-rate-limiter": "^0.5.3",
