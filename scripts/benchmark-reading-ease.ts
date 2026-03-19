@@ -1,12 +1,19 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { availableParallelism, cpus } from "node:os";
 import { join } from "node:path";
+import pLimit from "p-limit";
 import { table } from "table";
 
 import type { GenerateImprovedRequest } from "../src/lib/types";
 
 import { extractPlainText } from "../src/lib/htmlUtils";
-import { calculateReadability, getEducationLevel, runAnalysis } from "../src/utils/textAnalysis";
+import {
+  calculateReadability,
+  getEducationLevel,
+  PASSING_MAX_GRADE_LEVEL_SEC1_2,
+  PASSING_MAX_GRADE_LEVEL_SEC3_4,
+  runAnalysis,
+} from "../src/utils/textAnalysis";
 
 const BENCHMARK_INPUTS_DIR = join(import.meta.dir, "benchmark-inputs");
 const GENERATE_FLAG = "--generate";
@@ -16,7 +23,7 @@ const CONCURRENCY_FLAG = "--concurrency=";
 function parseConcurrency(): number {
   const cpuCount =
     typeof availableParallelism === "function" ? availableParallelism() : cpus().length;
-  const max = Math.max(1, 16 * cpuCount);
+  const max = 16;
 
   const raw = process.argv.find((a) => a === "--concurrency" || a.startsWith(CONCURRENCY_FLAG));
   if (raw) {
@@ -44,25 +51,6 @@ function buildFullRequest(htmlText: string): GenerateImprovedRequest {
       longSentences: metrics.longSentences,
     },
   };
-}
-
-/** Run async fn on items with at most `limit` concurrent executions; returns results in same order. */
-async function runWithConcurrency<T, R>(
-  items: T[],
-  limit: number,
-  fn: (item: T, index: number) => Promise<R>,
-): Promise<R[]> {
-  const results: R[] = new Array(items.length);
-  let index = 0;
-  async function worker(): Promise<void> {
-    while (true) {
-      const i = index++;
-      if (i >= items.length) break;
-      results[i] = await fn(items[i], i);
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => worker()));
-  return results;
 }
 
 function parseMarkdownFile(content: string): { input: string; output?: string } {
@@ -166,12 +154,9 @@ function stats(values: number[]) {
   const avg = values.reduce((a, b) => a + b, 0) / values.length;
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
-  const median =
-    sorted.length % 2 === 0 ? (sorted[mid - 1]! + sorted[mid]!) / 2 : sorted[mid]!;
+  const median = sorted.length % 2 === 0 ? (sorted[mid - 1]! + sorted[mid]!) / 2 : sorted[mid]!;
   return { n: values.length, min, max, avg, median };
 }
-
-const PASSING_MAX_GRADE_LEVEL = 8;
 
 function countPassingByGrade(values: number[], maxGradeInclusive: number): number {
   return values.filter((v) => v <= maxGradeInclusive).length;
@@ -191,27 +176,32 @@ async function generateOutputs(items: BenchmarkItem[]): Promise<GeneratedResult[
 
   const { runWithGuardrail } = await import("../src/lib/guardrailRunner");
 
-  const results = await runWithConcurrency(toGenerate, CONCURRENCY, async (item) => {
-    // Minimal progress log so long runs don't look hung.
-    summaryOut(`  Starting ${item.id}...`);
-    const start = Date.now();
-    try {
-      const request = buildFullRequest(item.input);
-      const plainText = extractPlainText(item.input);
-      const result = await runWithGuardrail(request, plainText);
-      const latencyMs = Date.now() - start;
-      return {
-        id: item.id,
-        improvedText: result.improvedText,
-        error: undefined as string | undefined,
-        latencyMs,
-      };
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      const latencyMs = Date.now() - start;
-      return { id: item.id, improvedText: "", error: msg, latencyMs };
-    }
-  });
+  const limit = pLimit(CONCURRENCY);
+  const results = await Promise.all(
+    toGenerate.map((item) =>
+      limit(async () => {
+        // Minimal progress log so long runs don't look hung.
+        summaryOut(`  Starting ${item.id}...`);
+        const start = Date.now();
+        try {
+          const request = buildFullRequest(item.input);
+          const plainText = extractPlainText(item.input);
+          const result = await runWithGuardrail(request, plainText);
+          const latencyMs = Date.now() - start;
+          return {
+            id: item.id,
+            improvedText: result.improvedText,
+            error: undefined as string | undefined,
+            latencyMs,
+          };
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          const latencyMs = Date.now() - start;
+          return { id: item.id, improvedText: "", error: msg, latencyMs };
+        }
+      }),
+    ),
+  );
 
   return results;
 }
@@ -324,16 +314,32 @@ const tableConfig = {
 };
 summaryOut(table([...tableHeader, ...tableRows], tableConfig));
 const inputStats = stats(inputREs);
-const inputPassing = countPassingByGrade(inputGrades, PASSING_MAX_GRADE_LEVEL);
+const inputPassingSec1_2 = countPassingByGrade(inputGrades, PASSING_MAX_GRADE_LEVEL_SEC1_2);
+const inputPassingSec3_4 = countPassingByGrade(inputGrades, PASSING_MAX_GRADE_LEVEL_SEC3_4);
+summaryOut("Summary (inputs):");
 summaryOut(
-  `Summary (inputs):  n=${inputStats.n}  min=${round(inputStats.min)}  max=${round(inputStats.max)}  avg=${round(inputStats.avg)}  median=${round(inputStats.median)}  passing (<= Secondary 1-2): ${inputPassing} (${inputStats.n ? Math.round((100 * inputPassing) / inputStats.n) : 0}%)`,
+  `  n=${inputStats.n}  min=${round(inputStats.min)}  max=${round(inputStats.max)}  avg=${round(inputStats.avg)}  median=${round(inputStats.median)}`,
+);
+summaryOut(
+  `  passing (<= Secondary 1-2): ${inputPassingSec1_2} (${inputStats.n ? Math.round((100 * inputPassingSec1_2) / inputStats.n) : 0}%)`,
+);
+summaryOut(
+  `  passing (<= Secondary 3-4): ${inputPassingSec3_4} (${inputStats.n ? Math.round((100 * inputPassingSec3_4) / inputStats.n) : 0}%)`,
 );
 
 if (hasOutputs && outputREs.length > 0) {
   const outputStats = stats(outputREs);
-  const outputPassing = countPassingByGrade(outputGrades, PASSING_MAX_GRADE_LEVEL);
+  const outputPassingSec1_2 = countPassingByGrade(outputGrades, PASSING_MAX_GRADE_LEVEL_SEC1_2);
+  const outputPassingSec3_4 = countPassingByGrade(outputGrades, PASSING_MAX_GRADE_LEVEL_SEC3_4);
+  summaryOut("Summary (outputs):");
   summaryOut(
-    `Summary (outputs): n=${outputStats.n}  min=${round(outputStats.min)}  max=${round(outputStats.max)}  avg=${round(outputStats.avg)}  median=${round(outputStats.median)}  passing (<= Secondary 1-2): ${outputPassing} (${outputStats.n ? Math.round((100 * outputPassing) / outputStats.n) : 0}%)`,
+    `  n=${outputStats.n}  min=${round(outputStats.min)}  max=${round(outputStats.max)}  avg=${round(outputStats.avg)}  median=${round(outputStats.median)}`,
+  );
+  summaryOut(
+    `  passing (<= Secondary 1-2): ${outputPassingSec1_2} (${outputStats.n ? Math.round((100 * outputPassingSec1_2) / outputStats.n) : 0}%)`,
+  );
+  summaryOut(
+    `  passing (<= Secondary 3-4): ${outputPassingSec3_4} (${outputStats.n ? Math.round((100 * outputPassingSec3_4) / outputStats.n) : 0}%)`,
   );
   if (deltas.length > 0) {
     const deltaStats = stats(deltas);
