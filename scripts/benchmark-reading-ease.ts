@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { availableParallelism, cpus } from "node:os";
 import { join } from "node:path";
+import pLimit from "p-limit";
 import { table } from "table";
 
 import type { GenerateImprovedRequest } from "../src/lib/types";
@@ -16,7 +17,7 @@ const CONCURRENCY_FLAG = "--concurrency=";
 function parseConcurrency(): number {
   const cpuCount =
     typeof availableParallelism === "function" ? availableParallelism() : cpus().length;
-  const max = Math.max(1, 16 * cpuCount);
+  const max = 16;
 
   const raw = process.argv.find((a) => a === "--concurrency" || a.startsWith(CONCURRENCY_FLAG));
   if (raw) {
@@ -44,25 +45,6 @@ function buildFullRequest(htmlText: string): GenerateImprovedRequest {
       longSentences: metrics.longSentences,
     },
   };
-}
-
-/** Run async fn on items with at most `limit` concurrent executions; returns results in same order. */
-async function runWithConcurrency<T, R>(
-  items: T[],
-  limit: number,
-  fn: (item: T, index: number) => Promise<R>,
-): Promise<R[]> {
-  const results: R[] = new Array(items.length);
-  let index = 0;
-  async function worker(): Promise<void> {
-    while (true) {
-      const i = index++;
-      if (i >= items.length) break;
-      results[i] = await fn(items[i], i);
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => worker()));
-  return results;
 }
 
 function parseMarkdownFile(content: string): { input: string; output?: string } {
@@ -166,8 +148,7 @@ function stats(values: number[]) {
   const avg = values.reduce((a, b) => a + b, 0) / values.length;
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
-  const median =
-    sorted.length % 2 === 0 ? (sorted[mid - 1]! + sorted[mid]!) / 2 : sorted[mid]!;
+  const median = sorted.length % 2 === 0 ? (sorted[mid - 1]! + sorted[mid]!) / 2 : sorted[mid]!;
   return { n: values.length, min, max, avg, median };
 }
 
@@ -191,27 +172,32 @@ async function generateOutputs(items: BenchmarkItem[]): Promise<GeneratedResult[
 
   const { runWithGuardrail } = await import("../src/lib/guardrailRunner");
 
-  const results = await runWithConcurrency(toGenerate, CONCURRENCY, async (item) => {
-    // Minimal progress log so long runs don't look hung.
-    summaryOut(`  Starting ${item.id}...`);
-    const start = Date.now();
-    try {
-      const request = buildFullRequest(item.input);
-      const plainText = extractPlainText(item.input);
-      const result = await runWithGuardrail(request, plainText);
-      const latencyMs = Date.now() - start;
-      return {
-        id: item.id,
-        improvedText: result.improvedText,
-        error: undefined as string | undefined,
-        latencyMs,
-      };
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      const latencyMs = Date.now() - start;
-      return { id: item.id, improvedText: "", error: msg, latencyMs };
-    }
-  });
+  const limit = pLimit(CONCURRENCY);
+  const results = await Promise.all(
+    toGenerate.map((item) =>
+      limit(async () => {
+        // Minimal progress log so long runs don't look hung.
+        summaryOut(`  Starting ${item.id}...`);
+        const start = Date.now();
+        try {
+          const request = buildFullRequest(item.input);
+          const plainText = extractPlainText(item.input);
+          const result = await runWithGuardrail(request, plainText);
+          const latencyMs = Date.now() - start;
+          return {
+            id: item.id,
+            improvedText: result.improvedText,
+            error: undefined as string | undefined,
+            latencyMs,
+          };
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          const latencyMs = Date.now() - start;
+          return { id: item.id, improvedText: "", error: msg, latencyMs };
+        }
+      }),
+    ),
+  );
 
   return results;
 }
