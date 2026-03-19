@@ -13,6 +13,7 @@ import type { GenerateImprovedRequest } from "../src/lib/types";
 
 import { isAllowedOrigin } from "../src/lib/cors";
 import { env } from "../src/lib/env";
+import { GEO_403_TROUBLESHOOT_PATH_HEADER } from "../src/lib/geoForbiddenResponseHeaders";
 import { getClientIpFromHeaders } from "../src/lib/getClientIp";
 import { GuardrailBlockedError, runWithGuardrail } from "../src/lib/guardrailRunner";
 import { extractPlainText } from "../src/lib/htmlUtils";
@@ -21,10 +22,6 @@ import {
   containsInjectionPattern,
 } from "../src/lib/promptInjectionBlocklist";
 import { createStore } from "../src/lib/redis";
-import {
-  GEO_403_DETECTED_COUNTRY_HEADER,
-  GEO_403_TROUBLESHOOT_PATH_HEADER,
-} from "../src/lib/geoForbiddenResponseHeaders";
 import { countryFromVercelHeader, isSingaporeOrUnknownCountry } from "../src/lib/vercelGeo";
 import { runAnalysis } from "../src/utils/textAnalysis";
 
@@ -300,10 +297,11 @@ const globalDayLimiter = rateLimiter({
 const enforceSingaporeGeo = async (c: Context, next: () => Promise<void>) => {
   const country = countryFromVercelHeader(c.req.header("x-vercel-ip-country"));
   if (!isSingaporeOrUnknownCountry(country)) {
-    c.header(GEO_403_TROUBLESHOOT_PATH_HEADER, "/geo-access-help");
-    if (country) {
-      c.header(GEO_403_DETECTED_COUNTRY_HEADER, country);
-    }
+    const troubleshoot =
+      country == null
+        ? "/geo-access-help"
+        : `/geo-access-help?country=${encodeURIComponent(country)}`;
+    c.header(GEO_403_TROUBLESHOOT_PATH_HEADER, troubleshoot);
     return c.json(
       {
         error:

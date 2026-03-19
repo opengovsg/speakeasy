@@ -8,7 +8,8 @@ export interface ApiError extends Error {
 }
 
 /**
- * Best-effort parse of a non-OK JSON error body. Unknown or invalid JSON yields `{}`.
+ * 403 from POST /generate-improved when Vercel geo is outside Singapore.
+ * `troubleshootPath` is a same-site path, often `/geo-access-help?country=XX` from the API header.
  */
 export class GeoAccessApiError extends Error implements ApiError {
   readonly status = 403;
@@ -16,7 +17,6 @@ export class GeoAccessApiError extends Error implements ApiError {
   constructor(
     message: string,
     readonly troubleshootPath: string,
-    readonly detectedCountry?: string,
   ) {
     super(message);
     this.name = "GeoAccessApiError";
@@ -81,18 +81,15 @@ export const handleApiError = (error: ApiError, customMessages?: ErrorMessages):
     return;
   }
 
-  // Geo restriction (Singapore-only); server points to on-site help page
+  // Geo restriction (Singapore-only); server sends full troubleshoot URL path in header
   if (error instanceof GeoAccessApiError) {
-    const query = error.detectedCountry
-      ? `?country=${encodeURIComponent(error.detectedCountry)}`
-      : "";
     sileo.error({
       title: error.message,
       description: "Open troubleshooting for steps that usually fix this.",
       button: {
         title: "Troubleshooting",
         onClick: () => {
-          window.location.assign(`${error.troubleshootPath}${query}`);
+          window.location.assign(error.troubleshootPath);
         },
       },
     });

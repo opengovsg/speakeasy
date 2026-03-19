@@ -4,12 +4,8 @@ import { z } from "zod";
 import type { GenerateImprovedApiRequest, GenerateImprovedResponse } from "../lib/types";
 
 import { GeoAccessApiError, handleApiError, type ApiError } from "../lib/apiErrors";
-import {
-  GEO_403_DETECTED_COUNTRY_HEADER,
-  GEO_403_TROUBLESHOOT_PATH_HEADER,
-} from "../lib/geoForbiddenResponseHeaders";
-import { coerceOptionalIsoAlpha2 } from "../lib/isoAlpha2";
 import { CHANGE_TYPE_VALUES } from "../lib/changeTypes";
+import { GEO_403_TROUBLESHOOT_PATH_HEADER } from "../lib/geoForbiddenResponseHeaders";
 import { calculateGradeLevel } from "../lib/gradeLevel";
 import { extractPlainText } from "../lib/htmlUtils";
 
@@ -35,9 +31,6 @@ const DEFAULT_GENERATE_ERROR = "Something went wrong. Please try again.";
 async function readGenerateImprovedError(response: Response) {
   const troubleshootPath =
     response.headers.get(GEO_403_TROUBLESHOOT_PATH_HEADER)?.trim() || undefined;
-  const detectedCountry = coerceOptionalIsoAlpha2(
-    response.headers.get(GEO_403_DETECTED_COUNTRY_HEADER),
-  );
 
   let message = DEFAULT_GENERATE_ERROR;
   try {
@@ -52,7 +45,7 @@ async function readGenerateImprovedError(response: Response) {
     // non-JSON body
   }
 
-  return { message, troubleshootPath, detectedCountry };
+  return { message, troubleshootPath };
 }
 
 const generateImprovedText = async (
@@ -67,9 +60,9 @@ const generateImprovedText = async (
   });
 
   if (!response.ok) {
-    const { message, troubleshootPath, detectedCountry } = await readGenerateImprovedError(response);
+    const { message, troubleshootPath } = await readGenerateImprovedError(response);
     if (response.status === 403 && troubleshootPath) {
-      throw new GeoAccessApiError(message, troubleshootPath, detectedCountry);
+      throw new GeoAccessApiError(message, troubleshootPath);
     }
     const err = new Error(message) as ApiError;
     err.status = response.status;

@@ -214,9 +214,7 @@ The backend derives readability metrics from the input and uses a fixed target l
 
 May return `429` when limits are exceeded, with `RateLimit-*` headers (IETF draft-6).
 
-**Geo (Singapore):** If the request is classified as outside Singapore (`x-vercel-ip-country` on Vercel), the API responds with **`403`**: JSON body **`{ "error": "…" }`** only, plus response headers **`x-speakeasy-geo-troubleshoot-path`** (`/geo-access-help`) and optional **`x-speakeasy-geo-detected-country`** (alpha-2). The client reads those headers for the troubleshooting link and query param; it still parses JSON once for the message (normal for `fetch`).
-
-The help page (`?country=`) and header values are sanitized with **`coerceOptionalIsoAlpha2`** in `isoAlpha2.ts` (two ASCII letters, ISO alpha-2 shape).
+**Geo (Singapore):** If the request is classified as outside Singapore (`x-vercel-ip-country` on Vercel), the API responds with **`403`**: JSON body **`{ "error": "…" }`** and header **`x-speakeasy-geo-troubleshoot-path`** set to **`/geo-access-help?country=XX`** (or `/geo-access-help` if no country code). The client uses that path for navigation and still parses JSON once for the message.
 
 ### GET /api/health
 

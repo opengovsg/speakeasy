@@ -4,7 +4,7 @@ const ISO_ALPHA_2 = /^[A-Z]{2}$/;
 /**
  * If `val` is a string that trims to that shape, returns it uppercased; otherwise `undefined`.
  * Does not verify the pair is an officially assigned code—only blocks arbitrary / malformed input.
- * Use for e.g. `?country=` on `/geo-access-help` and the geo-403 country response header.
+ * Use for e.g. `?country=` on `/geo-access-help` (including when opened from the geo-403 troubleshoot link).
  */
 export function coerceOptionalIsoAlpha2(val: unknown): string | undefined {
   if (val == null || typeof val !== "string") {
