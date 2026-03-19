@@ -1,10 +1,11 @@
 import { Link, useSearchParams } from "react-router-dom";
 
+import { coerceOptionalIsoAlpha2 } from "../lib/isoAlpha2";
 import { legalPageStyles } from "../styles/legal-page-styles";
 
 export const GeoAccessHelp = () => {
   const [params] = useSearchParams();
-  const country = params.get("country")?.trim().toUpperCase();
+  const country = coerceOptionalIsoAlpha2(params.get("country"));
 
   return (
     <div className={legalPageStyles.container}>
