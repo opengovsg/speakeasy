@@ -211,7 +211,11 @@ const outputREs = rows.filter((r) => r.outputReadingEase != null).map((r) => r.o
 const deltas = rows.filter((r) => r.delta != null).map((r) => r.delta!);
 
 // Pretty table + summary to stderr (so table appears first when viewing in terminal)
-const summaryOut = (msg: string) => console.error(msg);
+const summaryLines: string[] = [];
+const summaryOut = (msg: string) => {
+  console.error(msg);
+  summaryLines.push(msg);
+};
 const tableHeader = hasOutputs ? [["id", "inputRE", "outputRE", "delta"]] : [["id", "inputRE"]];
 const tableRows = rows.map((r) => {
   const row: string[] = [r.id, String(round(r.inputReadingEase))];
@@ -246,6 +250,12 @@ if (hasOutputs && outputREs.length > 0) {
       `Deltas:            min=${formatDelta(deltaStats.min)}  max=${formatDelta(deltaStats.max)}  avg=${formatDelta(round(deltaStats.avg))}`,
     );
   }
+}
+
+// In CI, write summary to file for job summary and artifact (workflow doesn't capture stderr)
+if (process.env.GITHUB_ACTIONS === "true") {
+  const { writeFileSync } = await import("node:fs");
+  writeFileSync(join(process.cwd(), "summary.txt"), summaryLines.join("\n"), "utf-8");
 }
 
 // CSV to stdout (for piping / artifacts)

@@ -5,31 +5,37 @@ on:
 
 jobs:
   benchmark:
-    name: Reading ease CSV
+    name: "📊 Benchmark (reading ease)"
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
-      - name: Checkout code
+      - name: "📥 Checkout code"
         uses: actions/checkout@v4
 
-      - name: Setup
+      - name: "⚙️ Setup"
         uses: ./tooling/github/setup
 
-      - name: Run benchmark
+      - name: "🏃 Run benchmark"
         env:
           PAIR_FOUNDRY_API_KEY: ${{ secrets.PAIR_FOUNDRY_API_KEY }}
           # Required by env validation when loading improve pipeline; benchmark does not use Redis
           KV_REST_API_URL: https://placeholder.invalid
           KV_REST_API_TOKEN: placeholder
         run: |
-          bun run benchmark -- --generate --csv > reading-ease.csv 2> summary.txt
+          touch summary.txt
+          set +e
+          bun run benchmark -- --generate --csv > reading-ease.csv
+          EXIT=$?
+          set -e
           echo "## Benchmark summary" >> $GITHUB_STEP_SUMMARY
           cat summary.txt >> $GITHUB_STEP_SUMMARY
-          cat summary.txt
+          exit $EXIT
 
-      - name: Upload CSV
+      - name: "📤 Upload results"
         uses: actions/upload-artifact@v4
         with:
           name: reading-ease-results
-          path: reading-ease.csv
+          path: |
+            reading-ease.csv
+            summary.txt
