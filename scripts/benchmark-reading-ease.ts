@@ -125,6 +125,7 @@ type Row = {
   outputReadingEase?: number;
   delta?: number;
   error?: string;
+  latencyMs?: number;
 };
 
 function round(value: number): number {
@@ -158,9 +159,11 @@ function countMeetingTarget(values: number[], target: number): number {
 }
 
 /** When --generate: call improve pipeline for items without file output; return id -> improvedText. */
-async function generateOutputs(items: BenchmarkItem[]): Promise<Map<string, string>> {
+type GeneratedResult = { id: string; improvedText: string; error?: string; latencyMs?: number };
+
+async function generateOutputs(items: BenchmarkItem[]): Promise<GeneratedResult[]> {
   const toGenerate = items.filter((item) => item.output == null || item.output.trim() === "");
-  if (toGenerate.length === 0) return new Map();
+  if (toGenerate.length === 0) return [];
 
   const summaryOut = (msg: string) => console.error(msg);
   summaryOut(
@@ -176,36 +179,33 @@ async function generateOutputs(items: BenchmarkItem[]): Promise<Map<string, stri
       const request = buildFullRequest(item.input);
       const plainText = extractPlainText(item.input);
       const result = await runWithGuardrail(request, plainText);
-      summaryOut(`  Done    ${item.id} (${Date.now() - start} ms)`);
+      const latencyMs = Date.now() - start;
+      summaryOut(`  Done    ${item.id} (${latencyMs} ms)`);
       return {
         id: item.id,
         improvedText: result.improvedText,
         error: undefined as string | undefined,
+        latencyMs,
       };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      summaryOut(`  Failed  ${item.id} (${Date.now() - start} ms): ${msg}`);
-      return { id: item.id, improvedText: "", error: msg };
+      const latencyMs = Date.now() - start;
+      summaryOut(`  Failed  ${item.id} (${latencyMs} ms): ${msg}`);
+      return { id: item.id, improvedText: "", error: msg, latencyMs };
     }
   });
 
-  const map = new Map<string, string>();
-  const errorMap = new Map<string, string>();
-  for (const r of results) {
-    if (r.improvedText) map.set(r.id, r.improvedText);
-    if (r.error) errorMap.set(r.id, r.error);
-  }
-  // Attach errors to the map object via a symbol-like property
-  (map as Map<string, string> & { __errors?: Map<string, string> }).__errors = errorMap;
-  return map;
+  return results;
 }
 
-const generatedOutputs = shouldGenerate
-  ? await generateOutputs(BENCHMARK_ITEMS)
-  : new Map<string, string>();
-const generatedErrors =
-  (generatedOutputs as Map<string, string> & { __errors?: Map<string, string> }).__errors ??
-  new Map<string, string>();
+const generatedResults = shouldGenerate ? await generateOutputs(BENCHMARK_ITEMS) : [];
+const generatedTextById = new Map(generatedResults.map((r) => [r.id, r.improvedText]));
+const generatedErrorById = new Map(
+  generatedResults.flatMap((r) => (r.error ? [[r.id, r.error]] : [])),
+);
+const generatedLatencyById = new Map(
+  generatedResults.flatMap((r) => (r.latencyMs != null ? [[r.id, r.latencyMs]] : [])),
+);
 
 const rows: Row[] = [];
 
@@ -215,20 +215,23 @@ for (const item of BENCHMARK_ITEMS) {
 
   const row: Row = { id: item.id, inputReadingEase: inputRE };
 
-  const outputText = item.output?.trim() || generatedOutputs.get(item.id)?.trim();
+  const outputText = item.output?.trim() || generatedTextById.get(item.id)?.trim();
   if (outputText != null && outputText !== "") {
     const outputMetrics = calculateReadability(outputText);
     row.outputReadingEase = outputMetrics.readingEase;
     row.delta = outputMetrics.readingEase - inputRE;
   }
-  const genErr = generatedErrors.get(item.id);
+  const genErr = generatedErrorById.get(item.id);
   if (genErr) row.error = genErr;
+  const genLatency = generatedLatencyById.get(item.id);
+  if (genLatency != null) row.latencyMs = genLatency;
 
   rows.push(row);
 }
 
 const hasOutputs = rows.some((r) => r.outputReadingEase != null);
 const hasErrors = rows.some((r) => r.error != null && r.error !== "");
+const hasLatency = rows.some((r) => r.latencyMs != null);
 const inputREs = rows.map((r) => r.inputReadingEase);
 const outputREs = rows.filter((r) => r.outputReadingEase != null).map((r) => r.outputReadingEase!);
 const deltas = rows.filter((r) => r.delta != null).map((r) => r.delta!);
@@ -240,13 +243,26 @@ const summaryOut = (msg: string) => {
   summaryLines.push(msg);
 };
 const tableHeader = hasOutputs
-  ? [["id", "inputRE", "outputRE", "delta", ...(hasErrors ? ["error"] : [])]]
-  : [["id", "inputRE", ...(hasErrors ? ["error"] : [])]];
+  ? [
+      [
+        "id",
+        "inputRE",
+        "outputRE",
+        "delta",
+        ...(hasLatency ? ["latencyMs"] : []),
+        ...(hasErrors ? ["error"] : []),
+      ],
+    ]
+  : [["id", "inputRE", ...(hasLatency ? ["latencyMs"] : []), ...(hasErrors ? ["error"] : [])]];
 const tableRows = rows.map((r) => {
   const row: string[] = [r.id, String(round(r.inputReadingEase))];
-  if (hasOutputs && r.outputReadingEase != null && r.delta != null) {
-    row.push(String(round(r.outputReadingEase)), formatDelta(r.delta));
+  if (hasOutputs) {
+    row.push(
+      r.outputReadingEase != null ? String(round(r.outputReadingEase)) : "",
+      r.delta != null ? formatDelta(r.delta) : "",
+    );
   }
+  if (hasLatency) row.push(r.latencyMs != null ? String(r.latencyMs) : "");
   if (hasErrors) row.push(r.error ? r.error.slice(0, 80) : "");
   return row;
 });
@@ -255,6 +271,7 @@ const tableConfig = {
     { alignment: "left" },
     { alignment: "right" },
     ...(hasOutputs ? [{ alignment: "right" as const }, { alignment: "right" as const }] : []),
+    ...(hasLatency ? [{ alignment: "right" as const }] : []),
     ...(hasErrors ? [{ alignment: "left" as const }] : []),
   ],
 };
@@ -293,15 +310,19 @@ if (process.env.GITHUB_ACTIONS === "true") {
 // CSV to stdout (for piping / artifacts)
 if (shouldPrintCsv) {
   const csvHeader = hasOutputs
-    ? `id,inputRE,outputRE,delta${hasErrors ? ",error" : ""}`
-    : `id,inputRE${hasErrors ? ",error" : ""}`;
+    ? `id,inputRE,outputRE,delta${hasLatency ? ",latencyMs" : ""}${hasErrors ? ",error" : ""}`
+    : `id,inputRE${hasLatency ? ",latencyMs" : ""}${hasErrors ? ",error" : ""}`;
   console.log(csvHeader);
 
   for (const r of rows) {
     const cells: string[] = [csvEscape(r.id), String(round(r.inputReadingEase))];
-    if (hasOutputs && r.outputReadingEase != null && r.delta != null) {
-      cells.push(String(round(r.outputReadingEase)), formatDelta(r.delta));
+    if (hasOutputs) {
+      cells.push(
+        r.outputReadingEase != null ? String(round(r.outputReadingEase)) : "",
+        r.delta != null ? formatDelta(r.delta) : "",
+      );
     }
+    if (hasLatency) cells.push(r.latencyMs != null ? String(r.latencyMs) : "");
     if (hasErrors) cells.push(csvEscape(r.error ?? ""));
     console.log(cells.join(","));
   }

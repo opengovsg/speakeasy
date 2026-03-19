@@ -34,7 +34,6 @@ export const generateStructured = async <T>({
   abortSignal,
 }: GenerateStructuredOptions<T>): Promise<T> => {
   const provider = pairFoundryProvider();
-  const start = Date.now();
 
   let raw: unknown;
   try {
@@ -47,8 +46,6 @@ export const generateStructured = async <T>({
       abortSignal,
     });
     raw = response.object;
-    const ms = Date.now() - start;
-    console.error(`[ai] model=${model} ms=${ms}`);
   } catch (error) {
     // Preserve AbortError so upstream guardrail logic can detect and handle it
     if (error instanceof Error && error.name === "AbortError") {
