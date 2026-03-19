@@ -185,6 +185,8 @@ async function generateOutputs(items: BenchmarkItem[]): Promise<GeneratedResult[
   const { runWithGuardrail } = await import("../src/lib/guardrailRunner");
 
   const results = await runWithConcurrency(toGenerate, CONCURRENCY, async (item) => {
+    // Minimal progress log so long runs don't look hung.
+    summaryOut(`  Starting ${item.id}...`);
     const start = Date.now();
     try {
       const request = buildFullRequest(item.input);
