@@ -29,3 +29,18 @@ export const WithSampleText: Story = {
   ),
 };
 
+export const EmptyText: Story = {
+  parameters: {
+    chromatic: { delay: 500 },
+  },
+  render: () => (
+    <AppStoreProvider
+      seed={{
+        text: "",
+      }}
+    >
+      <DefaultView />
+    </AppStoreProvider>
+  ),
+};
+

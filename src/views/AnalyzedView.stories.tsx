@@ -30,3 +30,18 @@ export const AutoAnalyzed: Story = {
   ),
 };
 
+export const EmptyText: Story = {
+  parameters: {
+    chromatic: { delay: 500 },
+  },
+  render: () => (
+    <AppStoreProvider
+      seed={{
+        text: "",
+      }}
+    >
+      <AnalyzedView />
+    </AppStoreProvider>
+  ),
+};
+

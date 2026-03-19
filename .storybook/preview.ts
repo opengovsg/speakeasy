@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import type { Preview } from "@storybook/react";
 
 import "../src/index.css";
+import { allModes } from "./modes";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -21,6 +22,14 @@ const preview: Preview = {
       matchers: {
         color: /(background|color)$/i,
         date: /Date$/,
+      },
+    },
+    chromatic: {
+      modes: {
+        verySmallMobile: allModes.verySmallMobile,
+        mobile: allModes.mobile,
+        tablet: allModes.tablet,
+        desktop: allModes.desktop,
       },
     },
   },
