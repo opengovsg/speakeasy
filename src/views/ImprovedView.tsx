@@ -189,14 +189,7 @@ export const ImprovedView = () => {
 
               {/* Reading level & changes trigger */}
               <div className="relative">
-                <button
-                  type="button"
-                  onClick={setIsResultsModalOpenTrue}
-                  onMouseEnter={preloadAnimatedModal}
-                  onFocus={preloadAnimatedModal}
-                  onTouchStart={preloadAnimatedModal}
-                  className="w-full cursor-pointer touch-manipulation overflow-hidden rounded-md border border-[#ddd] bg-white text-left transition-colors hover:bg-[#f8f8f8] active:bg-[#f0f0f0]"
-                >
+                <div className="w-full overflow-hidden rounded-md border border-[#ddd] bg-white text-left">
                   <div className="flex flex-col gap-2 p-3">
                     <div className="mb-2">
                       <div className="mb-0.5 flex items-center pr-7 sm:mb-1">
@@ -245,13 +238,23 @@ export const ImprovedView = () => {
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center justify-between gap-2 border-t border-[#eee] px-3 py-2.5">
+
+                  {/* Only the changes bar should open the results modal */}
+                  <button
+                    type="button"
+                    onClick={setIsResultsModalOpenTrue}
+                    onMouseEnter={preloadAnimatedModal}
+                    onFocus={preloadAnimatedModal}
+                    onTouchStart={preloadAnimatedModal}
+                    className="flex w-full cursor-pointer touch-manipulation items-center justify-between gap-2 border-t border-[#eee] px-3 py-2.5 text-left transition-colors hover:bg-[#f8f8f8] active:bg-[#f0f0f0]"
+                    aria-label="Open reading level and changes"
+                  >
                     <span className="text-[13px] text-[#606060]">
                       {totalChangesCount} change{plural(totalChangesCount)} made
                     </span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-[#999]" aria-hidden />
-                  </div>
-                </button>
+                  </button>
+                </div>
 
                 {/* Methodology trigger (sibling to avoid nested <button>) */}
                 <button
