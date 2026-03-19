@@ -1,0 +1,259 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { availableParallelism, cpus } from "node:os";
+import { join } from "node:path";
+import { table } from "table";
+
+import type { GenerateImprovedRequest } from "../src/lib/types";
+
+import { TARGET_READING_EASE_MIN } from "../src/lib/generateImproved";
+import { extractPlainText } from "../src/lib/htmlUtils";
+import { calculateReadability, runAnalysis } from "../src/utils/textAnalysis";
+
+const TARGET_READING_EASE = TARGET_READING_EASE_MIN;
+
+const BENCHMARK_INPUTS_DIR = join(import.meta.dir, "benchmark-inputs");
+const GENERATE_FLAG = "--generate";
+const CONCURRENCY_FLAG = "--concurrency=";
+
+function parseConcurrency(): number {
+  const raw = process.argv.find((a) => a === "--concurrency" || a.startsWith(CONCURRENCY_FLAG));
+  if (raw) {
+    const value =
+      raw === "--concurrency"
+        ? process.argv[process.argv.indexOf("--concurrency") + 1]
+        : raw.slice(CONCURRENCY_FLAG.length);
+    const n = parseInt(value, 10);
+    if (!Number.isNaN(n) && n >= 1) return n;
+  }
+  const cpuCount =
+    typeof availableParallelism === "function" ? availableParallelism() : cpus().length;
+  return Math.max(1, 2 * cpuCount);
+}
+
+const CONCURRENCY = parseConcurrency();
+
+type BenchmarkItem = { id: string; input: string; output?: string };
+
+function buildFullRequest(htmlText: string): GenerateImprovedRequest {
+  const { metrics, detectedAcronyms } = runAnalysis(htmlText);
+  return {
+    htmlText,
+    metrics: {
+      jargonWords: metrics.jargonWords,
+      acronyms: detectedAcronyms.map((acronym) => ({ acronym })),
+      longSentences: metrics.longSentences,
+    },
+  };
+}
+
+/** Run async fn on items with at most `limit` concurrent executions; returns results in same order. */
+async function runWithConcurrency<T, R>(
+  items: T[],
+  limit: number,
+  fn: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  const results: R[] = new Array(items.length);
+  let index = 0;
+  async function worker(): Promise<void> {
+    while (true) {
+      const i = index++;
+      if (i >= items.length) break;
+      results[i] = await fn(items[i], i);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => worker()));
+  return results;
+}
+
+function parseMarkdownFile(content: string): { input: string; output?: string } {
+  const hasInputSection = /^##\s+Input\s*$/m.test(content);
+  const hasOutputSection = /^##\s+Output\s*$/m.test(content);
+
+  let input = "";
+  let output: string | undefined;
+
+  if (hasInputSection) {
+    const m = content.match(/^##\s+Input\s*\n([\s\S]*?)(?=\n##\s+\w|$)/im);
+    input = (m?.[1] ?? "").trim();
+  }
+  if (hasOutputSection) {
+    const m = content.match(/^##\s+Output\s*\n([\s\S]*?)(?=\n##\s+\w|$)/im);
+    const out = (m?.[1] ?? "").trim();
+    if (out) output = out;
+  }
+  if (!hasInputSection) {
+    input = hasOutputSection ? content.split(/^##\s+Output\s*$/im)[0].trim() : content.trim();
+  }
+
+  return { input, output };
+}
+
+function findBenchmarkFiles(dir: string, base = ""): string[] {
+  const entries = readdirSync(dir, { withFileTypes: true });
+  const files: string[] = [];
+  for (const e of entries) {
+    const rel = base ? `${base}/${e.name}` : e.name;
+    if (e.isDirectory()) {
+      files.push(...findBenchmarkFiles(join(dir, e.name), rel));
+    } else if (e.isFile() && e.name.endsWith(".md") && e.name !== "README.md") {
+      files.push(rel);
+    }
+  }
+  return files.sort();
+}
+
+function loadBenchmarkItems(): BenchmarkItem[] {
+  const files = findBenchmarkFiles(BENCHMARK_INPUTS_DIR);
+
+  return files.map((relPath) => {
+    const id = relPath.replace(/\.md$/i, "");
+    const fullPath = join(BENCHMARK_INPUTS_DIR, relPath);
+    const content = readFileSync(fullPath, "utf-8");
+    const { input, output } = parseMarkdownFile(content);
+    return { id, input, output };
+  });
+}
+
+const BENCHMARK_ITEMS = loadBenchmarkItems();
+const shouldGenerate = process.argv.includes(GENERATE_FLAG);
+
+type Row = {
+  id: string;
+  inputReadingEase: number;
+  outputReadingEase?: number;
+  delta?: number;
+};
+
+function round(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
+function formatDelta(delta: number): string {
+  const sign = delta >= 0 ? "+" : "";
+  return `${sign}${Math.round(delta)}`;
+}
+
+/** Escape and quote a CSV field if it contains comma, quote, or newline. */
+function csvEscape(value: string): string {
+  const s = String(value);
+  if (/[,"\r\n]/.test(s)) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+}
+
+function stats(values: number[]) {
+  if (values.length === 0) return { n: 0, min: 0, max: 0, avg: 0 };
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const avg = values.reduce((a, b) => a + b, 0) / values.length;
+  return { n: values.length, min, max, avg };
+}
+
+function countMeetingTarget(values: number[], target: number): number {
+  return values.filter((v) => v >= target).length;
+}
+
+/** When --generate: call improve pipeline for items without file output; return id -> improvedText. */
+async function generateOutputs(items: BenchmarkItem[]): Promise<Map<string, string>> {
+  const toGenerate = items.filter((item) => item.output == null || item.output.trim() === "");
+  if (toGenerate.length === 0) return new Map();
+
+  const summaryOut = (msg: string) => console.error(msg);
+  summaryOut(
+    `Generating improved text for ${toGenerate.length} inputs (concurrency ${CONCURRENCY})...`,
+  );
+
+  const { runWithGuardrail } = await import("../src/lib/guardrailRunner");
+
+  const results = await runWithConcurrency(toGenerate, CONCURRENCY, async (item) => {
+    summaryOut(`  Starting ${item.id}...`);
+    const request = buildFullRequest(item.input);
+    const plainText = extractPlainText(item.input);
+    const result = await runWithGuardrail(request, plainText);
+    return { id: item.id, improvedText: result.improvedText };
+  });
+
+  const map = new Map<string, string>();
+  for (const r of results) {
+    map.set(r.id, r.improvedText);
+  }
+  return map;
+}
+
+const generatedOutputs = shouldGenerate
+  ? await generateOutputs(BENCHMARK_ITEMS)
+  : new Map<string, string>();
+
+const rows: Row[] = [];
+
+for (const item of BENCHMARK_ITEMS) {
+  const inputMetrics = calculateReadability(item.input);
+  const inputRE = inputMetrics.readingEase;
+
+  const row: Row = { id: item.id, inputReadingEase: inputRE };
+
+  const outputText = item.output?.trim() || generatedOutputs.get(item.id)?.trim();
+  if (outputText != null && outputText !== "") {
+    const outputMetrics = calculateReadability(outputText);
+    row.outputReadingEase = outputMetrics.readingEase;
+    row.delta = outputMetrics.readingEase - inputRE;
+  }
+
+  rows.push(row);
+}
+
+const hasOutputs = rows.some((r) => r.outputReadingEase != null);
+const inputREs = rows.map((r) => r.inputReadingEase);
+const outputREs = rows.filter((r) => r.outputReadingEase != null).map((r) => r.outputReadingEase!);
+const deltas = rows.filter((r) => r.delta != null).map((r) => r.delta!);
+
+// Pretty table + summary to stderr (so table appears first when viewing in terminal)
+const summaryOut = (msg: string) => console.error(msg);
+const tableHeader = hasOutputs ? [["id", "inputRE", "outputRE", "delta"]] : [["id", "inputRE"]];
+const tableRows = rows.map((r) => {
+  const row: string[] = [r.id, String(round(r.inputReadingEase))];
+  if (hasOutputs && r.outputReadingEase != null && r.delta != null) {
+    row.push(String(round(r.outputReadingEase)), formatDelta(r.delta));
+  }
+  return row;
+});
+const tableConfig = {
+  columns: [
+    { alignment: "left" },
+    { alignment: "right" },
+    ...(hasOutputs ? [{ alignment: "right" as const }, { alignment: "right" as const }] : []),
+  ],
+};
+summaryOut(table([...tableHeader, ...tableRows], tableConfig));
+const inputStats = stats(inputREs);
+const inputMeeting = countMeetingTarget(inputREs, TARGET_READING_EASE);
+summaryOut(
+  `Summary (inputs):  n=${inputStats.n}  min=${round(inputStats.min)}  max=${round(inputStats.max)}  avg=${round(inputStats.avg)}  meeting ${TARGET_READING_EASE}+: ${inputMeeting} (${inputStats.n ? Math.round((100 * inputMeeting) / inputStats.n) : 0}%)`,
+);
+
+if (hasOutputs && outputREs.length > 0) {
+  const outputStats = stats(outputREs);
+  const outputMeeting = countMeetingTarget(outputREs, TARGET_READING_EASE);
+  summaryOut(
+    `Summary (outputs): n=${outputStats.n}  min=${round(outputStats.min)}  max=${round(outputStats.max)}  avg=${round(outputStats.avg)}  meeting ${TARGET_READING_EASE}+: ${outputMeeting} (${outputStats.n ? Math.round((100 * outputMeeting) / outputStats.n) : 0}%)`,
+  );
+  if (deltas.length > 0) {
+    const deltaStats = stats(deltas);
+    summaryOut(
+      `Deltas:            min=${formatDelta(deltaStats.min)}  max=${formatDelta(deltaStats.max)}  avg=${formatDelta(round(deltaStats.avg))}`,
+    );
+  }
+}
+
+// CSV to stdout (for piping / artifacts)
+const csvHeader = hasOutputs ? "id,inputRE,outputRE,delta" : "id,inputRE";
+console.log(csvHeader);
+
+for (const r of rows) {
+  const cells = [csvEscape(r.id), round(r.inputReadingEase)];
+  if (hasOutputs && r.outputReadingEase != null && r.delta != null) {
+    cells.push(String(round(r.outputReadingEase)), formatDelta(r.delta));
+  }
+  console.log(cells.join(","));
+}
