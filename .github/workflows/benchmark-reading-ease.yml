@@ -28,8 +28,6 @@ jobs:
           bun run benchmark -- --generate --csv > reading-ease.csv
           EXIT=$?
           set -e
-          echo "## Benchmark summary" >> $GITHUB_STEP_SUMMARY
-          cat summary.txt >> $GITHUB_STEP_SUMMARY
           exit $EXIT
 
       - name: "📤 Upload results"
