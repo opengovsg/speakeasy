@@ -43,3 +43,8 @@ updates:
           - "hono"
           - "hono-rate-limiter"
           - "@hono-rate-limiter/*"
+      # Storybook (UI components + Chromatic visual regression)
+      storybook:
+        patterns:
+          - "storybook"
+          - "@storybook/*"
