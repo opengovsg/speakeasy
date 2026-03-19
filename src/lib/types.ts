@@ -14,7 +14,7 @@ export interface GenerateImprovedRequest extends GenerateImprovedApiRequest {
   };
 }
 
-// Response payload from generate-improved endpoint
+// Response payload from POST /api/generate-improved
 export interface GenerateImprovedResponse {
   improvedText: string; // HTML or plain text
   changesMade: ChangeType[];

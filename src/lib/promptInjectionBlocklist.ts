@@ -1,6 +1,6 @@
 /**
  * Blocklist of obvious prompt-injection phrases (case-insensitive).
- * Used by the generate-improved API to reject user content that contains any of these.
+ * Used by the Hono API (`api/server.ts`) to reject user content that contains any of these.
  */
 const PROMPT_INJECTION_PHRASES = [
   "ignore previous instructions",
