@@ -7,7 +7,13 @@ import { table } from "table";
 import type { GenerateImprovedRequest } from "../src/lib/types";
 
 import { extractPlainText } from "../src/lib/htmlUtils";
-import { calculateReadability, getEducationLevel, runAnalysis } from "../src/utils/textAnalysis";
+import {
+  calculateReadability,
+  getEducationLevel,
+  PASSING_MAX_GRADE_LEVEL_SEC1_2,
+  PASSING_MAX_GRADE_LEVEL_SEC3_4,
+  runAnalysis,
+} from "../src/utils/textAnalysis";
 
 const BENCHMARK_INPUTS_DIR = join(import.meta.dir, "benchmark-inputs");
 const GENERATE_FLAG = "--generate";
@@ -151,8 +157,6 @@ function stats(values: number[]) {
   const median = sorted.length % 2 === 0 ? (sorted[mid - 1]! + sorted[mid]!) / 2 : sorted[mid]!;
   return { n: values.length, min, max, avg, median };
 }
-
-const PASSING_MAX_GRADE_LEVEL = 8;
 
 function countPassingByGrade(values: number[], maxGradeInclusive: number): number {
   return values.filter((v) => v <= maxGradeInclusive).length;
@@ -310,16 +314,32 @@ const tableConfig = {
 };
 summaryOut(table([...tableHeader, ...tableRows], tableConfig));
 const inputStats = stats(inputREs);
-const inputPassing = countPassingByGrade(inputGrades, PASSING_MAX_GRADE_LEVEL);
+const inputPassingSec1_2 = countPassingByGrade(inputGrades, PASSING_MAX_GRADE_LEVEL_SEC1_2);
+const inputPassingSec3_4 = countPassingByGrade(inputGrades, PASSING_MAX_GRADE_LEVEL_SEC3_4);
+summaryOut("Summary (inputs):");
 summaryOut(
-  `Summary (inputs):  n=${inputStats.n}  min=${round(inputStats.min)}  max=${round(inputStats.max)}  avg=${round(inputStats.avg)}  median=${round(inputStats.median)}  passing (<= Secondary 1-2): ${inputPassing} (${inputStats.n ? Math.round((100 * inputPassing) / inputStats.n) : 0}%)`,
+  `  n=${inputStats.n}  min=${round(inputStats.min)}  max=${round(inputStats.max)}  avg=${round(inputStats.avg)}  median=${round(inputStats.median)}`,
+);
+summaryOut(
+  `  passing (<= Secondary 1-2): ${inputPassingSec1_2} (${inputStats.n ? Math.round((100 * inputPassingSec1_2) / inputStats.n) : 0}%)`,
+);
+summaryOut(
+  `  passing (<= Secondary 3-4): ${inputPassingSec3_4} (${inputStats.n ? Math.round((100 * inputPassingSec3_4) / inputStats.n) : 0}%)`,
 );
 
 if (hasOutputs && outputREs.length > 0) {
   const outputStats = stats(outputREs);
-  const outputPassing = countPassingByGrade(outputGrades, PASSING_MAX_GRADE_LEVEL);
+  const outputPassingSec1_2 = countPassingByGrade(outputGrades, PASSING_MAX_GRADE_LEVEL_SEC1_2);
+  const outputPassingSec3_4 = countPassingByGrade(outputGrades, PASSING_MAX_GRADE_LEVEL_SEC3_4);
+  summaryOut("Summary (outputs):");
   summaryOut(
-    `Summary (outputs): n=${outputStats.n}  min=${round(outputStats.min)}  max=${round(outputStats.max)}  avg=${round(outputStats.avg)}  median=${round(outputStats.median)}  passing (<= Secondary 1-2): ${outputPassing} (${outputStats.n ? Math.round((100 * outputPassing) / outputStats.n) : 0}%)`,
+    `  n=${outputStats.n}  min=${round(outputStats.min)}  max=${round(outputStats.max)}  avg=${round(outputStats.avg)}  median=${round(outputStats.median)}`,
+  );
+  summaryOut(
+    `  passing (<= Secondary 1-2): ${outputPassingSec1_2} (${outputStats.n ? Math.round((100 * outputPassingSec1_2) / outputStats.n) : 0}%)`,
+  );
+  summaryOut(
+    `  passing (<= Secondary 3-4): ${outputPassingSec3_4} (${outputStats.n ? Math.round((100 * outputPassingSec3_4) / outputStats.n) : 0}%)`,
   );
   if (deltas.length > 0) {
     const deltaStats = stats(deltas);

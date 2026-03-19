@@ -10,6 +10,10 @@ import { countSyllables, detectJargon } from "./jargon";
 /** Sentences with this many words or more are considered "long" for analysis. */
 export const LONG_SENTENCE_WORD_THRESHOLD = 20;
 
+/** Benchmark/guardrail thresholds (Flesch-Kincaid grade level). */
+export const PASSING_MAX_GRADE_LEVEL_SEC1_2 = 8;
+export const PASSING_MAX_GRADE_LEVEL_SEC3_4 = 10;
+
 /**
  * Readability metrics calculated using Flesch-Kincaid formulas
  */
@@ -398,8 +402,8 @@ export const getEducationLevel = (gradeLevel: number): EducationLevel => {
   if (gradeLevel < 1) return { level: "Preschool" };
   if (gradeLevel <= 3) return { level: "Primary 1-3" };
   if (gradeLevel <= 6) return { level: "Primary 4-6" };
-  if (gradeLevel <= 8) return { level: "Secondary 1-2" };
-  if (gradeLevel <= 10) return { level: "Secondary 3-4" };
+  if (gradeLevel <= PASSING_MAX_GRADE_LEVEL_SEC1_2) return { level: "Secondary 1-2" };
+  if (gradeLevel <= PASSING_MAX_GRADE_LEVEL_SEC3_4) return { level: "Secondary 3-4" };
   if (gradeLevel <= 12) return { level: "Pre-University/JC" };
   return { level: "University" };
 };
