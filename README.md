@@ -129,7 +129,8 @@ speakeasy/
 │   │   ├── gradeLevel.ts     # Readability calculations
 │   │   ├── editorBlockFormat.ts # Editor block-formatting rules
 │   │   ├── htmlUtils.ts       # HTML/plain text helpers
-│   │   ├── apiErrors.ts       # API errors: GeoAccessApiError, parseApiErrorBody (Zod), Sileo toasts
+│   │   ├── apiErrors.ts       # API errors: GeoAccessApiError, handleApiError (Sileo toasts)
+│   │   ├── isoAlpha2.ts       # ISO alpha-2 shape (regex) for country query + API error JSON
 │   │   ├── guardrailRunner.ts  # Concurrent guardrail + abort handling
 │   │   ├── inputGuardrail.ts   # LLM classifier for unsafe/prompt-injection content
 │   │   ├── promptInjectionBlocklist.ts # Phrase/pattern-based prompt injection detection
@@ -222,6 +223,8 @@ May return `429` when limits are exceeded, with `RateLimit-*` headers (IETF draf
   "detectedCountry": "US"
 }
 ```
+
+The SPA shows a toast with a troubleshooting link. The help page (`?country=`) and the generate-improved client only accept **two ASCII letters** for display / query params (ISO alpha-2 shape, same as Vercel)—via `coerceOptionalIsoAlpha2` in `isoAlpha2.ts`.
 
 ### GET /api/health
 
