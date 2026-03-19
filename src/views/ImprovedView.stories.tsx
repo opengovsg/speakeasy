@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react";
 
+import type { ChangeType } from "../lib/changeTypes";
+
+import { AppStoreProvider } from "../../.storybook/AppStoreDecorator";
+import { DEMO_TEXT } from "../constants/demoContent";
 import { type Replacement } from "../lib/types";
 import { type ReadabilityMetrics } from "../utils/textAnalysis";
 import { ImprovedView } from "./ImprovedView";
-import { DEMO_TEXT } from "../constants/demoContent";
-
-import { AppStoreProvider } from "../../.storybook/AppStoreDecorator";
-import type { ChangeType } from "../lib/changeTypes";
 
 const ORIGINAL_TEXT = `${DEMO_TEXT}<p>To comply with <strong>DSS</strong> and <strong>WCAG</strong>, writers should explain each acronym the first time it appears, use shorter sentences where possible, and keep paragraphs structured so readers can skim and still understand the key message.</p><p>When you mention a <strong>Document of Identity</strong>, introduce it clearly first and then use the abbreviation <strong>DOI</strong> consistently. Readers should be able to find where the DOI is submitted and what happens to it after approval without hunting through long blocks of text.</p>`;
 
@@ -84,4 +84,3 @@ export const WithImprovedContent: Story = {
     </AppStoreProvider>
   ),
 };
-

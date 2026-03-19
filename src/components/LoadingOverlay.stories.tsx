@@ -17,4 +17,3 @@ export const Default: Story = {
   },
   render: () => <LoadingOverlay />,
 };
-

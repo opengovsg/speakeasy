@@ -16,4 +16,3 @@ export const allModes = {
     viewport: { width: 1280, height: 900 },
   },
 } as const;
-

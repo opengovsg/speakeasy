@@ -25,9 +25,7 @@ function envValidationPlugin(): Plugin {
         (process.env.CI === "true" && !isStorybook);
 
       if (!isDeployment) {
-        console.log(
-          `⏭️  Skipping env validation (${isStorybook ? "Storybook" : "local build"})`,
-        );
+        console.log(`⏭️  Skipping env validation (${isStorybook ? "Storybook" : "local build"})`);
         return;
       }
 

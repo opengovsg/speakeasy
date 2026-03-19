@@ -1,9 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react";
 
+import { AppStoreProvider } from "../../.storybook/AppStoreDecorator";
 import { DEMO_TEXT } from "../constants/demoContent";
 import { DefaultView } from "./DefaultView";
-
-import { AppStoreProvider } from "../../.storybook/AppStoreDecorator";
 
 const meta: Meta<typeof DefaultView> = {
   title: "Views/DefaultView",
@@ -43,4 +42,3 @@ export const EmptyText: Story = {
     </AppStoreProvider>
   ),
 };
-

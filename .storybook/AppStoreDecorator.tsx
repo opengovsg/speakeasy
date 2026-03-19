@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+
 import { useEffect } from "react";
 
 import { useAppStore } from "../src/stores/appStore";
@@ -22,4 +23,3 @@ export const AppStoreProvider = ({ seed, children }: { seed: StoreSeed; children
 
   return <>{children}</>;
 };
-

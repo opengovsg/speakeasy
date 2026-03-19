@@ -1,7 +1,8 @@
+import type { Preview } from "@storybook/react";
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { MemoryRouter } from "react-router-dom";
-import type { Preview } from "@storybook/react";
 
 import "../src/index.css";
 import { allModes } from "./modes";
@@ -50,4 +51,3 @@ const preview: Preview = {
 };
 
 export default preview;
-

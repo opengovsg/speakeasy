@@ -1,7 +1,7 @@
+import type { StorybookConfig } from "@storybook/react-vite";
+
 import path from "path";
 import { fileURLToPath } from "url";
-
-import type { StorybookConfig } from "@storybook/react-vite";
 
 const storybookDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -23,4 +23,3 @@ const config: StorybookConfig = {
 };
 
 export default config;
-
