@@ -189,20 +189,24 @@ export const ImprovedView = () => {
 
               {/* Reading level & changes trigger */}
               <div className="relative">
-                <button
-                  type="button"
-                  onClick={setIsResultsModalOpenTrue}
-                  onMouseEnter={preloadAnimatedModal}
-                  onFocus={preloadAnimatedModal}
-                  onTouchStart={preloadAnimatedModal}
-                  className="w-full cursor-pointer touch-manipulation overflow-hidden rounded-md border border-[#ddd] bg-white text-left transition-colors hover:bg-[#f8f8f8] active:bg-[#f0f0f0]"
-                >
+                <div className="w-full overflow-hidden rounded-md border border-[#ddd] bg-white text-left">
                   <div className="flex flex-col gap-2 p-3">
                     <div className="mb-2">
-                      <div className="mb-0.5 flex items-center pr-7 sm:mb-1">
+                      <div className="mb-0.5 flex items-center gap-1.5 sm:mb-1">
                         <h3 className="text-[15px] font-semibold text-[#333] sm:text-[16px]">
                           Reading level
                         </h3>
+                        <button
+                          type="button"
+                          onClick={setIsMethodologyModalOpenTrue}
+                          onMouseEnter={preloadMethodologyModal}
+                          onFocus={preloadMethodologyModal}
+                          onTouchStart={preloadMethodologyModal}
+                          className="shrink-0 cursor-pointer touch-manipulation text-[#2c492e] hover:text-[#1f3321]"
+                          aria-label="How we calculate reading level"
+                        >
+                          <CircleHelp className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                        </button>
                       </div>
                       <p className="text-[11px] text-[#606060] sm:text-[12px]">
                         Target: Secondary 1-2.
@@ -245,26 +249,23 @@ export const ImprovedView = () => {
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center justify-between gap-2 border-t border-[#eee] px-3 py-2.5">
+
+                  {/* Only the changes bar should open the results modal */}
+                  <button
+                    type="button"
+                    onClick={setIsResultsModalOpenTrue}
+                    onMouseEnter={preloadAnimatedModal}
+                    onFocus={preloadAnimatedModal}
+                    onTouchStart={preloadAnimatedModal}
+                    className="flex w-full cursor-pointer touch-manipulation items-center justify-between gap-2 border-t border-[#eee] px-3 py-2.5 text-left transition-colors hover:bg-[#f8f8f8] active:bg-[#f0f0f0]"
+                    aria-label="Open reading level and changes"
+                  >
                     <span className="text-[13px] text-[#606060]">
                       {totalChangesCount} change{plural(totalChangesCount)} made
                     </span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-[#999]" aria-hidden />
-                  </div>
-                </button>
-
-                {/* Methodology trigger (sibling to avoid nested <button>) */}
-                <button
-                  type="button"
-                  onClick={setIsMethodologyModalOpenTrue}
-                  onMouseEnter={preloadMethodologyModal}
-                  onFocus={preloadMethodologyModal}
-                  onTouchStart={preloadMethodologyModal}
-                  className="absolute top-[20px] right-3 z-10 cursor-pointer touch-manipulation text-[#2c492e] hover:text-[#1f3321]"
-                  aria-label="How we calculate reading level"
-                >
-                  <CircleHelp className="h-4 w-4 sm:h-5 sm:w-5" />
-                </button>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -425,7 +426,7 @@ export const ImprovedView = () => {
                 <div className="flex h-full flex-col bg-[#fdfdfd] p-9 lg:p-0">
                   {/* Desktop: Reading level card */}
                   <div className="shrink-0 lg:block">
-                    <div className="rounded-md border border-[#ddd] bg-white p-5">
+                    <div className="rounded-md bg-white">
                       <div className="mb-2 sm:mb-3 lg:mb-6">
                         <div className="mb-0.5 flex items-center gap-2 sm:mb-1">
                           <h3 className="text-[17px] font-semibold text-[#333] sm:text-[20px]">
@@ -488,7 +489,7 @@ export const ImprovedView = () => {
 
                   {/* Desktop: Changes made */}
                   <div className="mt-6 min-h-0 flex-1 flex-col overflow-hidden lg:flex">
-                    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-[#ddd] bg-white p-5">
+                    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md bg-white">
                       <h3 className="mb-3 text-[17px] font-semibold text-[#333] sm:mb-4 sm:text-[20px]">
                         Changes made
                       </h3>
