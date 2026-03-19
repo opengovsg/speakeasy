@@ -7,6 +7,8 @@ on:
 
 jobs:
   chromatic:
+    # Dependabot PRs can be noisy; skip the job entirely for them.
+    if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
