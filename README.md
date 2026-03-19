@@ -201,12 +201,10 @@ The backend derives readability metrics from the input and uses a fixed target l
 
 **Rate limiting (Upstash Redis):**
 
-- 20 requests per minute per IP
-- 30 requests per minute global
-- 100 requests per hour per IP
-- 500 requests per hour global
+- Per IP: 10/min, 100/hour, 500/day
+- Global: 30/min, 500/hour, 5,000/day
 
-May return `429` when limits are exceeded.
+May return `429` when limits are exceeded, with `RateLimit-*` headers (IETF draft-6).
 
 ### GET /api/health
 
