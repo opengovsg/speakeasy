@@ -380,7 +380,10 @@ export const runAnalysis = (html: string, domParser?: DomParser): RunAnalysisRes
 };
 
 /**
- * Get education level from Flesch-Kincaid grade.
+ * Get education level from Flesch-Kincaid grade only.
+ * Note: This does NOT use Reading Ease. Grade and Reading Ease are different formulas
+ * (same inputs: sentence length, word length), so the same text can have e.g. grade 7
+ * ("Secondary 1-2") but Reading Ease < 60.
  *
  * Mapping: American grade → Singapore education level
  * - below 1: Preschool

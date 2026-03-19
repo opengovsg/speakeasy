@@ -5,11 +5,8 @@ import { table } from "table";
 
 import type { GenerateImprovedRequest } from "../src/lib/types";
 
-import { TARGET_READING_EASE_MIN } from "../src/lib/generateImproved";
 import { extractPlainText } from "../src/lib/htmlUtils";
 import { calculateReadability, getEducationLevel, runAnalysis } from "../src/utils/textAnalysis";
-
-const TARGET_READING_EASE = TARGET_READING_EASE_MIN;
 
 const BENCHMARK_INPUTS_DIR = join(import.meta.dir, "benchmark-inputs");
 const GENERATE_FLAG = "--generate";
@@ -128,14 +125,16 @@ const earlySummaryOut = (msg: string) => {
   earlySummaryLines.push(msg);
 };
 earlySummaryOut(
-  `Benchmark run: items=${BENCHMARK_ITEMS.length} generate=${shouldGenerate} csv=${shouldPrintCsv} concurrency=${CONCURRENCY} targetRE=${TARGET_READING_EASE}`,
+  `Benchmark run: items=${BENCHMARK_ITEMS.length} generate=${shouldGenerate} csv=${shouldPrintCsv} concurrency=${CONCURRENCY}`,
 );
 
 type Row = {
   id: string;
   beforeReadingLevel: string;
   afterReadingLevel: string;
+  inputGradeLevel: number;
   inputReadingEase: number;
+  outputGradeLevel?: number;
   outputReadingEase?: number;
   delta?: number;
   error?: string;
@@ -161,15 +160,21 @@ function csvEscape(value: string): string {
 }
 
 function stats(values: number[]) {
-  if (values.length === 0) return { n: 0, min: 0, max: 0, avg: 0 };
+  if (values.length === 0) return { n: 0, min: 0, max: 0, avg: 0, median: 0 };
   const min = Math.min(...values);
   const max = Math.max(...values);
   const avg = values.reduce((a, b) => a + b, 0) / values.length;
-  return { n: values.length, min, max, avg };
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  const median =
+    sorted.length % 2 === 0 ? (sorted[mid - 1]! + sorted[mid]!) / 2 : sorted[mid]!;
+  return { n: values.length, min, max, avg, median };
 }
 
-function countMeetingTarget(values: number[], target: number): number {
-  return values.filter((v) => v >= target).length;
+const PASSING_MAX_GRADE_LEVEL = 8;
+
+function countPassingByGrade(values: number[], maxGradeInclusive: number): number {
+  return values.filter((v) => v <= maxGradeInclusive).length;
 }
 
 /** When --generate: call improve pipeline for items without file output; return id -> improvedText. */
@@ -225,21 +230,23 @@ const rows: Row[] = [];
 for (const item of BENCHMARK_ITEMS) {
   const inputMetrics = calculateReadability(item.input);
   const inputRE = inputMetrics.readingEase;
-  const beforeLevel = getEducationLevel(Math.round(inputMetrics.gradeLevel));
+  const beforeLevel = getEducationLevel(inputMetrics.gradeLevel);
 
   const row: Row = {
     id: item.id,
     beforeReadingLevel: beforeLevel.level,
     afterReadingLevel: "",
+    inputGradeLevel: inputMetrics.gradeLevel,
     inputReadingEase: inputRE,
   };
 
   const outputText = item.output?.trim() || generatedTextById.get(item.id)?.trim();
   if (outputText != null && outputText !== "") {
     const outputMetrics = calculateReadability(outputText);
+    row.outputGradeLevel = outputMetrics.gradeLevel;
     row.outputReadingEase = outputMetrics.readingEase;
     row.delta = outputMetrics.readingEase - inputRE;
-    row.afterReadingLevel = getEducationLevel(Math.round(outputMetrics.gradeLevel)).level;
+    row.afterReadingLevel = getEducationLevel(outputMetrics.gradeLevel).level;
   }
   const genErr = generatedErrorById.get(item.id);
   if (genErr) row.error = genErr;
@@ -255,6 +262,8 @@ const hasLatency = rows.some((r) => r.latencyMs != null);
 const inputREs = rows.map((r) => r.inputReadingEase);
 const outputREs = rows.filter((r) => r.outputReadingEase != null).map((r) => r.outputReadingEase!);
 const deltas = rows.filter((r) => r.delta != null).map((r) => r.delta!);
+const inputGrades = rows.map((r) => r.inputGradeLevel);
+const outputGrades = rows.filter((r) => r.outputGradeLevel != null).map((r) => r.outputGradeLevel!);
 
 // Pretty table + summary to stderr (so table appears first when viewing in terminal)
 const summaryLines: string[] = [...earlySummaryLines];
@@ -315,16 +324,16 @@ const tableConfig = {
 };
 summaryOut(table([...tableHeader, ...tableRows], tableConfig));
 const inputStats = stats(inputREs);
-const inputMeeting = countMeetingTarget(inputREs, TARGET_READING_EASE);
+const inputPassing = countPassingByGrade(inputGrades, PASSING_MAX_GRADE_LEVEL);
 summaryOut(
-  `Summary (inputs):  n=${inputStats.n}  min=${round(inputStats.min)}  max=${round(inputStats.max)}  avg=${round(inputStats.avg)}  meeting ${TARGET_READING_EASE}+: ${inputMeeting} (${inputStats.n ? Math.round((100 * inputMeeting) / inputStats.n) : 0}%)`,
+  `Summary (inputs):  n=${inputStats.n}  min=${round(inputStats.min)}  max=${round(inputStats.max)}  avg=${round(inputStats.avg)}  median=${round(inputStats.median)}  passing (<= Secondary 1-2): ${inputPassing} (${inputStats.n ? Math.round((100 * inputPassing) / inputStats.n) : 0}%)`,
 );
 
 if (hasOutputs && outputREs.length > 0) {
   const outputStats = stats(outputREs);
-  const outputMeeting = countMeetingTarget(outputREs, TARGET_READING_EASE);
+  const outputPassing = countPassingByGrade(outputGrades, PASSING_MAX_GRADE_LEVEL);
   summaryOut(
-    `Summary (outputs): n=${outputStats.n}  min=${round(outputStats.min)}  max=${round(outputStats.max)}  avg=${round(outputStats.avg)}  meeting ${TARGET_READING_EASE}+: ${outputMeeting} (${outputStats.n ? Math.round((100 * outputMeeting) / outputStats.n) : 0}%)`,
+    `Summary (outputs): n=${outputStats.n}  min=${round(outputStats.min)}  max=${round(outputStats.max)}  avg=${round(outputStats.avg)}  median=${round(outputStats.median)}  passing (<= Secondary 1-2): ${outputPassing} (${outputStats.n ? Math.round((100 * outputPassing) / outputStats.n) : 0}%)`,
   );
   if (deltas.length > 0) {
     const deltaStats = stats(deltas);
@@ -339,7 +348,7 @@ if (hasLatency) {
   if (latencyValues.length > 0) {
     const latencyStats = stats(latencyValues);
     summaryOut(
-      `Latency (ms):    min=${latencyStats.min}  max=${latencyStats.max}  avg=${round(latencyStats.avg)}`,
+      `Latency (ms):    min=${latencyStats.min}  max=${latencyStats.max}  avg=${round(latencyStats.avg)}  median=${round(latencyStats.median)}`,
     );
   }
 }

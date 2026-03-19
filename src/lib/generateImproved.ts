@@ -7,7 +7,7 @@ import { CHANGE_TYPE_VALUES } from "./changeTypes";
 
 /** Target: Secondary 1-2 = grade 7-8. Flesch Reading Ease 60+ (higher = easier). */
 const TARGET_AVG_WORDS_PER_SENTENCE = 15;
-export const TARGET_READING_EASE_MIN = 60;
+const TARGET_READING_EASE_MIN = 60;
 
 /** Schema with .describe() for LLM structured output (pairFoundry). */
 const aiOutputSchema = z.object({
