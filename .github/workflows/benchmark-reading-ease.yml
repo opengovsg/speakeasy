@@ -17,8 +17,10 @@ jobs:
         uses: ./tooling/github/setup
 
       - name: Run benchmark
+        env:
+          PAIR_FOUNDRY_API_KEY: ${{ secrets.PAIR_FOUNDRY_API_KEY }}
         run: |
-          bun run benchmark -- --csv > reading-ease.csv 2> summary.txt
+          bun run benchmark -- --generate --csv > reading-ease.csv 2> summary.txt
           echo "## Benchmark summary" >> $GITHUB_STEP_SUMMARY
           cat summary.txt >> $GITHUB_STEP_SUMMARY
           cat summary.txt
