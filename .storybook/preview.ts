@@ -26,6 +26,8 @@ const preview: Preview = {
       },
     },
     chromatic: {
+      // Clip screenshots to the configured viewport height (prevents capturing below the fold).
+      cropToViewport: true,
       modes: {
         verySmallMobile: allModes.verySmallMobile,
         mobile: allModes.mobile,
