@@ -462,11 +462,7 @@ export const AnalyzedView = () => {
         </div>
       </div>
 
-      <LoadingOverlay
-        key={String(isGenerating)}
-        isVisible={isGenerating}
-        message="Generating improved version..."
-      />
+      {isGenerating ? <LoadingOverlay /> : null}
 
       {/* Methodology Modal - lazy-loaded when first opened; stays mounted for close animation */}
       {hasEverOpenedMethodologyModal ? (

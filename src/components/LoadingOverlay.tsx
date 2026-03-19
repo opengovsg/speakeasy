@@ -1,17 +1,10 @@
 import { useEffect, useState } from "react";
 import { TypeAnimation } from "react-type-animation";
 
-interface LoadingOverlayProps {
-  isVisible: boolean;
-  message?: string;
-}
-
-export const LoadingOverlay = ({ isVisible, message: _message }: LoadingOverlayProps) => {
+export const LoadingOverlay = () => {
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
-    if (!isVisible) return;
-
     // Keep the bar responsive while loading: start quickly, then slow down.
     // Also, make the "time to reach 100%" longer to better match slower operations.
     const durationMs = 15000;
@@ -36,9 +29,9 @@ export const LoadingOverlay = ({ isVisible, message: _message }: LoadingOverlayP
     }, intervalMs);
 
     return () => window.clearInterval(intervalId);
-  }, [isVisible]);
+  }, []);
 
-  if (!isVisible) return null;
+  const messageText = "Making your text easier to read...";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(242,244,241,0.6)] pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] backdrop-blur-xs">
@@ -55,7 +48,7 @@ export const LoadingOverlay = ({ isVisible, message: _message }: LoadingOverlayP
         {/* Typing message below progress bar — single message, slower typing */}
         <div className="flex w-full min-w-0 shrink-0 items-center justify-center overflow-hidden font-dm-sans text-[13px] font-medium text-[#333] sm:text-[14px] lg:text-[16px]">
           <TypeAnimation
-            sequence={["Making your text easier to read..."]}
+            sequence={[messageText]}
             wrapper="span"
             speed={5}
             cursor={false}
