@@ -17,7 +17,13 @@ jobs:
       - name: Setup
         uses: ./tooling/github/setup
 
-      - name: Run Chromatic
-        env:
-          CHROMATIC_PROJECT_TOKEN: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
-        run: bun run chromatic
+      - name: Publish Storybook to Chromatic
+        uses: chromaui/action@latest
+        with:
+          projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
+          buildCommand: bun run build-storybook
+          outputDir: storybook-static
+          onlyChanged: true
+          exitOnceUploaded: true
+          autoAcceptChanges: main
+          skip: dependabot/**
