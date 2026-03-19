@@ -7,7 +7,7 @@ One markdown file per sample. The **filename** (without `.md`) is the sample id.
   - `## Input` – original text
   - `## Output` – improved text (e.g. from the API)
 
-To generate output from the improve pipeline (same as `/api/generate-improved`) instead of using file output, run the benchmark with `--generate`. Requires `PAIR_FOUNDRY_API_KEY`. Requests run concurrently. Use `--concurrency=N` to set the concurrency (e.g. `--concurrency=5`); if omitted, defaults to 8× CPU cores (capped at 16×).
+To generate output from the improve pipeline (same as `/api/generate-improved`) instead of using file output, run the benchmark with `--generate`. Requires `PAIR_FOUNDRY_API_KEY`. Requests run concurrently. Use `--concurrency=N` to set the concurrency (e.g. `--concurrency=5`); if omitted, defaults to 8× CPU cores (capped at 16).
 
 To output CSV (for piping / artifacts), pass `--csv` (e.g. `bun run benchmark -- --csv`).
 
