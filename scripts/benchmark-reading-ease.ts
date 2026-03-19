@@ -28,7 +28,7 @@ function parseConcurrency(): number {
   }
   const cpuCount =
     typeof availableParallelism === "function" ? availableParallelism() : cpus().length;
-  return Math.max(1, 2 * cpuCount);
+  return Math.max(1, 8 * cpuCount);
 }
 
 const CONCURRENCY = parseConcurrency();
