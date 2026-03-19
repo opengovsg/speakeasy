@@ -1,6 +1,6 @@
 /**
  * Vercel serverless entry: Hono app for all `/api/*` routes (see vercel.json rewrite).
- * Includes health, geo, CORS/origin checks, rate limits, and POST /generate-improved.
+ * Includes health, CORS/origin checks, rate limits, and POST /generate-improved (with SG geo check).
  */
 import { handle } from "@hono/node-server/vercel";
 import { scan } from "@promptshield/core";
@@ -14,11 +14,6 @@ import type { GenerateImprovedRequest } from "../src/lib/types";
 import { isAllowedOrigin } from "../src/lib/cors";
 import { env } from "../src/lib/env";
 import { getClientIpFromHeaders } from "../src/lib/getClientIp";
-import {
-  countryFromVercelHeader,
-  isGeoLookupRequestPath,
-  isSingaporeOrUnknownCountry,
-} from "../src/lib/vercelGeo";
 import { GuardrailBlockedError, runWithGuardrail } from "../src/lib/guardrailRunner";
 import { extractPlainText } from "../src/lib/htmlUtils";
 import {
@@ -26,6 +21,7 @@ import {
   containsInjectionPattern,
 } from "../src/lib/promptInjectionBlocklist";
 import { createStore } from "../src/lib/redis";
+import { countryFromVercelHeader, isSingaporeOrUnknownCountry } from "../src/lib/vercelGeo";
 import { runAnalysis } from "../src/utils/textAnalysis";
 
 const MIN_CONTENT_LENGTH = 10;
@@ -173,12 +169,8 @@ const app = new Hono().basePath("/api");
 // Strictly require origin header for all production requests
 // CORS only protects browser clients; non-browser clients (curl, scripts) bypass it entirely
 // This middleware blocks non-browser requests to prevent unauthorized API access
-// GET /api/geo is exempt: same-origin fetch GET often omits the Origin header in browsers.
 app.use("*", async (c, next) => {
-  if (
-    env.isProduction &&
-    !isGeoLookupRequestPath(c.req.method, new URL(c.req.url).pathname)
-  ) {
+  if (env.isProduction) {
     const origin = c.req.header("origin");
     if (!origin) {
       return c.json({ error: "Forbidden: Origin header required" }, 403);
@@ -304,7 +296,15 @@ const globalDayLimiter = rateLimiter({
 const enforceSingaporeGeo = async (c: Context, next: () => Promise<void>) => {
   const country = countryFromVercelHeader(c.req.header("x-vercel-ip-country"));
   if (!isSingaporeOrUnknownCountry(country)) {
-    return c.json({ error: "This service is only available from Singapore." }, 403);
+    return c.json(
+      {
+        error:
+          "This prototype is only available from Singapore. Your connection does not appear to be from an allowed region.",
+        troubleshootPath: "/geo-access-help",
+        detectedCountry: country,
+      },
+      403,
+    );
   }
   await next();
 };
@@ -379,15 +379,6 @@ app.post("/generate-improved", async (c) => {
 // Health check endpoint
 app.get("/health", (c) => {
   return c.json({ status: "ok", timestamp: new Date().toISOString() });
-});
-
-/** Vercel sets x-vercel-ip-country (ISO 3166-1 alpha-2). Used for in-app geo notice vs firewall-only blocking. */
-app.get("/geo", (c) => {
-  const country = countryFromVercelHeader(c.req.header("x-vercel-ip-country"));
-  return c.json({
-    allowed: isSingaporeOrUnknownCountry(country),
-    country,
-  });
 });
 
 export const config = {
