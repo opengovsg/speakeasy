@@ -104,7 +104,7 @@ export const DefaultView = () => {
         <div className="flex min-h-0 flex-1 flex-col lg:overflow-visible lg:pb-0">
           <div className="flex grid-cols-12 flex-col-reverse gap-3 overflow-hidden rounded-[12px] border border-[#ddd] sm:gap-5 lg:grid lg:h-[calc(100vh-222px)] lg:min-h-0 lg:flex-1 lg:grid-cols-5 lg:flex-col lg:gap-0">
             {/* Left side (40%) */}
-            <div className="flex shrink-0 flex-col lg:col-span-2 lg:h-full lg:min-h-0 lg:overflow-y-auto">
+            <div className="flex shrink-0 flex-col bg-white lg:col-span-2 lg:h-full lg:min-h-0 lg:overflow-y-auto">
               {/* Left panel container */}
               <div className="flex h-full flex-col bg-[#fdfdfd] p-9 lg:border-r lg:border-[#ddd]">
                 {/* Top section (A) */}
