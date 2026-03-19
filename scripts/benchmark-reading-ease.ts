@@ -7,7 +7,7 @@ import type { GenerateImprovedRequest } from "../src/lib/types";
 
 import { TARGET_READING_EASE_MIN } from "../src/lib/generateImproved";
 import { extractPlainText } from "../src/lib/htmlUtils";
-import { calculateReadability, runAnalysis } from "../src/utils/textAnalysis";
+import { calculateReadability, getEducationLevel, runAnalysis } from "../src/utils/textAnalysis";
 
 const TARGET_READING_EASE = TARGET_READING_EASE_MIN;
 
@@ -133,6 +133,8 @@ earlySummaryOut(
 
 type Row = {
   id: string;
+  beforeReadingLevel: string;
+  afterReadingLevel: string;
   inputReadingEase: number;
   outputReadingEase?: number;
   delta?: number;
@@ -223,14 +225,21 @@ const rows: Row[] = [];
 for (const item of BENCHMARK_ITEMS) {
   const inputMetrics = calculateReadability(item.input);
   const inputRE = inputMetrics.readingEase;
+  const beforeLevel = getEducationLevel(Math.round(inputMetrics.gradeLevel));
 
-  const row: Row = { id: item.id, inputReadingEase: inputRE };
+  const row: Row = {
+    id: item.id,
+    beforeReadingLevel: beforeLevel.level,
+    afterReadingLevel: "",
+    inputReadingEase: inputRE,
+  };
 
   const outputText = item.output?.trim() || generatedTextById.get(item.id)?.trim();
   if (outputText != null && outputText !== "") {
     const outputMetrics = calculateReadability(outputText);
     row.outputReadingEase = outputMetrics.readingEase;
     row.delta = outputMetrics.readingEase - inputRE;
+    row.afterReadingLevel = getEducationLevel(Math.round(outputMetrics.gradeLevel)).level;
   }
   const genErr = generatedErrorById.get(item.id);
   if (genErr) row.error = genErr;
@@ -257,6 +266,8 @@ const tableHeader = hasOutputs
   ? [
       [
         "id",
+        "before reading level",
+        "after reading level",
         "inputRE",
         "outputRE",
         "delta",
@@ -264,9 +275,23 @@ const tableHeader = hasOutputs
         ...(hasErrors ? ["error"] : []),
       ],
     ]
-  : [["id", "inputRE", ...(hasLatency ? ["latencyMs"] : []), ...(hasErrors ? ["error"] : [])]];
+  : [
+      [
+        "id",
+        "before reading level",
+        "after reading level",
+        "inputRE",
+        ...(hasLatency ? ["latencyMs"] : []),
+        ...(hasErrors ? ["error"] : []),
+      ],
+    ];
 const tableRows = rows.map((r) => {
-  const row: string[] = [r.id, String(round(r.inputReadingEase))];
+  const row: string[] = [
+    r.id,
+    r.beforeReadingLevel,
+    r.afterReadingLevel,
+    String(round(r.inputReadingEase)),
+  ];
   if (hasOutputs) {
     row.push(
       r.outputReadingEase != null ? String(round(r.outputReadingEase)) : "",
@@ -279,6 +304,8 @@ const tableRows = rows.map((r) => {
 });
 const tableConfig = {
   columns: [
+    { alignment: "left" },
+    { alignment: "left" },
     { alignment: "left" },
     { alignment: "right" },
     ...(hasOutputs ? [{ alignment: "right" as const }, { alignment: "right" as const }] : []),
@@ -331,12 +358,17 @@ if (process.env.GITHUB_ACTIONS === "true") {
 // CSV to stdout (for piping / artifacts)
 if (shouldPrintCsv) {
   const csvHeader = hasOutputs
-    ? `id,inputRE,outputRE,delta${hasLatency ? ",latencyMs" : ""}${hasErrors ? ",error" : ""}`
-    : `id,inputRE${hasLatency ? ",latencyMs" : ""}${hasErrors ? ",error" : ""}`;
+    ? `id,before reading level,after reading level,inputRE,outputRE,delta${hasLatency ? ",latencyMs" : ""}${hasErrors ? ",error" : ""}`
+    : `id,before reading level,after reading level,inputRE${hasLatency ? ",latencyMs" : ""}${hasErrors ? ",error" : ""}`;
   console.log(csvHeader);
 
   for (const r of rows) {
-    const cells: string[] = [csvEscape(r.id), String(round(r.inputReadingEase))];
+    const cells: string[] = [
+      csvEscape(r.id),
+      csvEscape(r.beforeReadingLevel),
+      csvEscape(r.afterReadingLevel),
+      String(round(r.inputReadingEase)),
+    ];
     if (hasOutputs) {
       cells.push(
         r.outputReadingEase != null ? String(round(r.outputReadingEase)) : "",
