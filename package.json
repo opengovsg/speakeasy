@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "benchmark": "bun run scripts/benchmark-reading-ease.ts",
     "build": "vite build",
     "dev": "vite",
     "format": "oxfmt --check",
