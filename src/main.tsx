@@ -16,6 +16,9 @@ const TermsOfUse = lazy(() =>
 const PrivacyPolicy = lazy(() =>
   import("./pages/privacy-policy.tsx").then((m) => ({ default: m.PrivacyPolicy })),
 );
+const GeoAccessHelp = lazy(() =>
+  import("./pages/geo-access-help.tsx").then((m) => ({ default: m.GeoAccessHelp })),
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -58,6 +61,14 @@ createRoot(document.getElementById("root")!).render(
             element={
               <Suspense fallback={null}>
                 <PrivacyPolicy />
+              </Suspense>
+            }
+          />
+          <Route
+            path="geo-access-help"
+            element={
+              <Suspense fallback={null}>
+                <GeoAccessHelp />
               </Suspense>
             }
           />
