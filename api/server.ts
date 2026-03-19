@@ -1,3 +1,7 @@
+/**
+ * Vercel serverless entry: Hono app for all `/api/*` routes (see vercel.json rewrite).
+ * Includes health, geo, CORS/origin checks, rate limits, and POST /generate-improved.
+ */
 import { handle } from "@hono/node-server/vercel";
 import { scan } from "@promptshield/core";
 import { Hono, type Context } from "hono";
@@ -10,6 +14,11 @@ import type { GenerateImprovedRequest } from "../src/lib/types";
 import { isAllowedOrigin } from "../src/lib/cors";
 import { env } from "../src/lib/env";
 import { getClientIpFromHeaders } from "../src/lib/getClientIp";
+import {
+  countryFromVercelHeader,
+  isGeoLookupRequestPath,
+  isSingaporeOrUnknownCountry,
+} from "../src/lib/vercelGeo";
 import { GuardrailBlockedError, runWithGuardrail } from "../src/lib/guardrailRunner";
 import { extractPlainText } from "../src/lib/htmlUtils";
 import {
@@ -164,8 +173,12 @@ const app = new Hono().basePath("/api");
 // Strictly require origin header for all production requests
 // CORS only protects browser clients; non-browser clients (curl, scripts) bypass it entirely
 // This middleware blocks non-browser requests to prevent unauthorized API access
+// GET /api/geo is exempt: same-origin fetch GET often omits the Origin header in browsers.
 app.use("*", async (c, next) => {
-  if (env.isProduction) {
+  if (
+    env.isProduction &&
+    !isGeoLookupRequestPath(c.req.method, new URL(c.req.url).pathname)
+  ) {
     const origin = c.req.header("origin");
     if (!origin) {
       return c.json({ error: "Forbidden: Origin header required" }, 403);
@@ -288,6 +301,14 @@ const globalDayLimiter = rateLimiter({
   store: createStore("rl:global:day:"),
 });
 
+const enforceSingaporeGeo = async (c: Context, next: () => Promise<void>) => {
+  const country = countryFromVercelHeader(c.req.header("x-vercel-ip-country"));
+  if (!isSingaporeOrUnknownCountry(country)) {
+    return c.json({ error: "This service is only available from Singapore." }, 403);
+  }
+  await next();
+};
+
 // Content-Length check middleware to reject oversized requests early
 const bodySizeLimiter = async (c: Context, next: () => Promise<void>) => {
   const contentLength = c.req.header("content-length");
@@ -310,6 +331,7 @@ const bodySizeLimiter = async (c: Context, next: () => Promise<void>) => {
 // Note: Origin validation is handled globally before CORS middleware
 app.use(
   "/generate-improved",
+  enforceSingaporeGeo,
   validateContentType,
   globalDayLimiter,
   perIpDayLimiter,
@@ -357,6 +379,15 @@ app.post("/generate-improved", async (c) => {
 // Health check endpoint
 app.get("/health", (c) => {
   return c.json({ status: "ok", timestamp: new Date().toISOString() });
+});
+
+/** Vercel sets x-vercel-ip-country (ISO 3166-1 alpha-2). Used for in-app geo notice vs firewall-only blocking. */
+app.get("/geo", (c) => {
+  const country = countryFromVercelHeader(c.req.header("x-vercel-ip-country"));
+  return c.json({
+    allowed: isSingaporeOrUnknownCountry(country),
+    country,
+  });
 });
 
 export const config = {
