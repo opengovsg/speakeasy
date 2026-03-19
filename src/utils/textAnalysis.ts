@@ -29,7 +29,6 @@ export interface ReadabilityMetrics {
  */
 interface EducationLevel {
   level: string;
-  ageRange: string;
 }
 
 /**
@@ -393,11 +392,11 @@ export const runAnalysis = (html: string, domParser?: DomParser): RunAnalysisRes
  * - 13+: University
  */
 export const getEducationLevel = (gradeLevel: number): EducationLevel => {
-  if (gradeLevel < 1) return { level: "Preschool", ageRange: "4-6" };
-  if (gradeLevel <= 3) return { level: "Primary 1-3", ageRange: "7-9" };
-  if (gradeLevel <= 6) return { level: "Primary 4-6", ageRange: "10-12" };
-  if (gradeLevel <= 8) return { level: "Secondary 1-2", ageRange: "13-14" };
-  if (gradeLevel <= 10) return { level: "Secondary 3-4", ageRange: "15-16" };
-  if (gradeLevel <= 12) return { level: "Pre-University/JC", ageRange: "17-18" };
-  return { level: "University", ageRange: "19+" };
+  if (gradeLevel < 1) return { level: "Preschool" };
+  if (gradeLevel <= 3) return { level: "Primary 1-3" };
+  if (gradeLevel <= 6) return { level: "Primary 4-6" };
+  if (gradeLevel <= 8) return { level: "Secondary 1-2" };
+  if (gradeLevel <= 10) return { level: "Secondary 3-4" };
+  if (gradeLevel <= 12) return { level: "Pre-University/JC" };
+  return { level: "University" };
 };

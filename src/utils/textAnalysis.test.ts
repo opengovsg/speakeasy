@@ -173,41 +173,41 @@ describe("calculateReadability", () => {
 
 describe("getEducationLevel", () => {
   test("returns Preschool for grade < 1", () => {
-    expect(getEducationLevel(0)).toEqual({ level: "Preschool", ageRange: "4-6" });
-    expect(getEducationLevel(0.5)).toEqual({ level: "Preschool", ageRange: "4-6" });
+    expect(getEducationLevel(0)).toEqual({ level: "Preschool" });
+    expect(getEducationLevel(0.5)).toEqual({ level: "Preschool" });
   });
 
   test("returns Primary 1-3 for grades 1-3", () => {
-    expect(getEducationLevel(1)).toEqual({ level: "Primary 1-3", ageRange: "7-9" });
-    expect(getEducationLevel(2)).toEqual({ level: "Primary 1-3", ageRange: "7-9" });
-    expect(getEducationLevel(3)).toEqual({ level: "Primary 1-3", ageRange: "7-9" });
+    expect(getEducationLevel(1)).toEqual({ level: "Primary 1-3" });
+    expect(getEducationLevel(2)).toEqual({ level: "Primary 1-3" });
+    expect(getEducationLevel(3)).toEqual({ level: "Primary 1-3" });
   });
 
   test("returns Primary 4-6 for grades 4-6", () => {
-    expect(getEducationLevel(4)).toEqual({ level: "Primary 4-6", ageRange: "10-12" });
-    expect(getEducationLevel(5)).toEqual({ level: "Primary 4-6", ageRange: "10-12" });
-    expect(getEducationLevel(6)).toEqual({ level: "Primary 4-6", ageRange: "10-12" });
+    expect(getEducationLevel(4)).toEqual({ level: "Primary 4-6" });
+    expect(getEducationLevel(5)).toEqual({ level: "Primary 4-6" });
+    expect(getEducationLevel(6)).toEqual({ level: "Primary 4-6" });
   });
 
   test("returns Secondary 1-2 for grades 7-8", () => {
-    expect(getEducationLevel(7)).toEqual({ level: "Secondary 1-2", ageRange: "13-14" });
-    expect(getEducationLevel(8)).toEqual({ level: "Secondary 1-2", ageRange: "13-14" });
+    expect(getEducationLevel(7)).toEqual({ level: "Secondary 1-2" });
+    expect(getEducationLevel(8)).toEqual({ level: "Secondary 1-2" });
   });
 
   test("returns Secondary 3-4 for grades 9-10", () => {
-    expect(getEducationLevel(9)).toEqual({ level: "Secondary 3-4", ageRange: "15-16" });
-    expect(getEducationLevel(10)).toEqual({ level: "Secondary 3-4", ageRange: "15-16" });
+    expect(getEducationLevel(9)).toEqual({ level: "Secondary 3-4" });
+    expect(getEducationLevel(10)).toEqual({ level: "Secondary 3-4" });
   });
 
   test("returns Pre-University/JC for grades 11-12", () => {
-    expect(getEducationLevel(11)).toEqual({ level: "Pre-University/JC", ageRange: "17-18" });
-    expect(getEducationLevel(12)).toEqual({ level: "Pre-University/JC", ageRange: "17-18" });
+    expect(getEducationLevel(11)).toEqual({ level: "Pre-University/JC" });
+    expect(getEducationLevel(12)).toEqual({ level: "Pre-University/JC" });
   });
 
   test("returns University for grades 13+", () => {
-    expect(getEducationLevel(13)).toEqual({ level: "University", ageRange: "19+" });
-    expect(getEducationLevel(15)).toEqual({ level: "University", ageRange: "19+" });
-    expect(getEducationLevel(20)).toEqual({ level: "University", ageRange: "19+" });
+    expect(getEducationLevel(13)).toEqual({ level: "University" });
+    expect(getEducationLevel(15)).toEqual({ level: "University" });
+    expect(getEducationLevel(20)).toEqual({ level: "University" });
   });
 });
 
