@@ -17,6 +17,10 @@ const CSV_FLAG = "--csv";
 const CONCURRENCY_FLAG = "--concurrency=";
 
 function parseConcurrency(): number {
+  const cpuCount =
+    typeof availableParallelism === "function" ? availableParallelism() : cpus().length;
+  const max = Math.max(1, 16 * cpuCount);
+
   const raw = process.argv.find((a) => a === "--concurrency" || a.startsWith(CONCURRENCY_FLAG));
   if (raw) {
     const value =
@@ -24,11 +28,9 @@ function parseConcurrency(): number {
         ? process.argv[process.argv.indexOf("--concurrency") + 1]
         : raw.slice(CONCURRENCY_FLAG.length);
     const n = parseInt(value, 10);
-    if (!Number.isNaN(n) && n >= 1) return n;
+    if (!Number.isNaN(n) && n >= 1) return Math.min(n, max);
   }
-  const cpuCount =
-    typeof availableParallelism === "function" ? availableParallelism() : cpus().length;
-  return Math.max(1, 8 * cpuCount);
+  return Math.min(Math.max(1, 8 * cpuCount), max);
 }
 
 const CONCURRENCY = parseConcurrency();
@@ -118,6 +120,16 @@ function loadBenchmarkItems(): BenchmarkItem[] {
 const BENCHMARK_ITEMS = loadBenchmarkItems();
 const shouldGenerate = process.argv.includes(GENERATE_FLAG);
 const shouldPrintCsv = process.argv.includes(CSV_FLAG);
+
+// Always log run start (and include it in summary.txt in CI)
+const earlySummaryLines: string[] = [];
+const earlySummaryOut = (msg: string) => {
+  console.error(msg);
+  earlySummaryLines.push(msg);
+};
+earlySummaryOut(
+  `Benchmark run: items=${BENCHMARK_ITEMS.length} generate=${shouldGenerate} csv=${shouldPrintCsv} concurrency=${CONCURRENCY} targetRE=${TARGET_READING_EASE}`,
+);
 
 type Row = {
   id: string;
@@ -234,7 +246,7 @@ const outputREs = rows.filter((r) => r.outputReadingEase != null).map((r) => r.o
 const deltas = rows.filter((r) => r.delta != null).map((r) => r.delta!);
 
 // Pretty table + summary to stderr (so table appears first when viewing in terminal)
-const summaryLines: string[] = [];
+const summaryLines: string[] = [...earlySummaryLines];
 const summaryOut = (msg: string) => {
   console.error(msg);
   summaryLines.push(msg);
