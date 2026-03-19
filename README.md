@@ -120,6 +120,7 @@ speakeasy/
 │   │   ├── changeTypes.ts     # Change-type enums and labels (changesMade)
 │   │   ├── env.ts             # Env validation (Pair Foundry / Upstash)
 │   │   ├── cors.ts            # Allowed origins
+│   │   ├── getClientIp.ts     # Client IP from trusted headers (rate limiting)
 │   │   ├── redis.ts           # Upstash Redis client (rate limiting)
 │   │   ├── gradeLevel.ts     # Readability calculations
 │   │   ├── editorBlockFormat.ts # Editor block-formatting rules
@@ -201,12 +202,10 @@ The backend derives readability metrics from the input and uses a fixed target l
 
 **Rate limiting (Upstash Redis):**
 
-- 20 requests per minute per IP
-- 30 requests per minute global
-- 100 requests per hour per IP
-- 500 requests per hour global
+- Per IP: 10/min, 100/hour, 200/day (client IP from trusted headers: `x-real-ip` or last entry in `x-forwarded-for`, to prevent spoofing)
+- Global: 30/min, 500/hour, 1,000/day
 
-May return `429` when limits are exceeded.
+May return `429` when limits are exceeded, with `RateLimit-*` headers (IETF draft-6).
 
 ### GET /api/health
 

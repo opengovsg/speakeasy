@@ -9,6 +9,7 @@ import type { GenerateImprovedRequest } from "../src/lib/types";
 
 import { isAllowedOrigin } from "../src/lib/cors";
 import { env } from "../src/lib/env";
+import { getClientIpFromHeaders } from "../src/lib/getClientIp";
 import { GuardrailBlockedError, runWithGuardrail } from "../src/lib/guardrailRunner";
 import { extractPlainText } from "../src/lib/htmlUtils";
 import {
@@ -210,18 +211,20 @@ const validateContentType = async (c: Context, next: () => Promise<void>) => {
   await next();
 };
 
-// Helper to extract client IP from request
 const getClientIp = (c: Context) =>
-  c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "anonymous";
+  getClientIpFromHeaders({
+    xRealIp: c.req.header("x-real-ip"),
+    xForwardedFor: c.req.header("x-forwarded-for"),
+  });
 
 // =============================================================================
 // Per-minute rate limiters (burst protection)
 // =============================================================================
 
-// Per-IP rate limiter: 20 requests per minute per IP
+// Per-IP rate limiter: 10 requests per minute per IP
 const perIpMinuteLimiter = rateLimiter({
   windowMs: 60 * 1000, // 1 minute
-  limit: 20, // max 20 requests per window per IP
+  limit: 10, // max 10 requests per window per IP
   standardHeaders: "draft-6",
   keyGenerator: getClientIp,
   store: createStore("rl:ip:min:"),
@@ -261,6 +264,30 @@ const globalHourLimiter = rateLimiter({
   store: createStore("rl:global:hour:"),
 });
 
+// =============================================================================
+// Per-day rate limiters (daily quota / cost ceiling)
+// =============================================================================
+
+// Per-IP daily limiter: 200 requests per day per IP
+// Provides a hard daily quota per user/network source.
+const perIpDayLimiter = rateLimiter({
+  windowMs: 24 * 60 * 60 * 1000, // 24 hours
+  limit: 200, // max 200 requests per day per IP
+  standardHeaders: "draft-6",
+  keyGenerator: getClientIp,
+  store: createStore("rl:ip:day:"),
+});
+
+// Global daily limiter: 1,000 requests per day across all IPs
+// Caps absolute daily API cost exposure even under distributed abuse.
+const globalDayLimiter = rateLimiter({
+  windowMs: 24 * 60 * 60 * 1000, // 24 hours
+  limit: 1_000, // max 1,000 requests per day total
+  standardHeaders: "draft-6",
+  keyGenerator: () => "global",
+  store: createStore("rl:global:day:"),
+});
+
 // Content-Length check middleware to reject oversized requests early
 const bodySizeLimiter = async (c: Context, next: () => Promise<void>) => {
   const contentLength = c.req.header("content-length");
@@ -278,15 +305,17 @@ const bodySizeLimiter = async (c: Context, next: () => Promise<void>) => {
 
 // Apply CSRF protection and rate limiters in order:
 // 1. Content-Type validation (reject non-JSON requests)
-// 2. Hourly limits, then per-minute limits (burst protection)
-// 3. Body size limiter
+// 2. Daily limits, then hourly limits, then per-minute limits
+// 3. Body size limiter (reject oversized requests early)
 // Note: Origin validation is handled globally before CORS middleware
 app.use(
   "/generate-improved",
   validateContentType,
+  globalDayLimiter,
+  perIpDayLimiter,
   globalHourLimiter,
-  globalMinuteLimiter,
   perIpHourLimiter,
+  globalMinuteLimiter,
   perIpMinuteLimiter,
   bodySizeLimiter,
 );
