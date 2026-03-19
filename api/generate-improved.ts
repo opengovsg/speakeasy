@@ -9,6 +9,7 @@ import type { GenerateImprovedRequest } from "../src/lib/types";
 
 import { isAllowedOrigin } from "../src/lib/cors";
 import { env } from "../src/lib/env";
+import { getClientIpFromHeaders } from "../src/lib/getClientIp";
 import { GuardrailBlockedError, runWithGuardrail } from "../src/lib/guardrailRunner";
 import { extractPlainText } from "../src/lib/htmlUtils";
 import {
@@ -210,9 +211,11 @@ const validateContentType = async (c: Context, next: () => Promise<void>) => {
   await next();
 };
 
-// Helper to extract client IP from request
 const getClientIp = (c: Context) =>
-  c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "anonymous";
+  getClientIpFromHeaders({
+    xRealIp: c.req.header("x-real-ip"),
+    xForwardedFor: c.req.header("x-forwarded-for"),
+  });
 
 // =============================================================================
 // Per-minute rate limiters (burst protection)
