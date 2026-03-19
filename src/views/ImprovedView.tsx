@@ -425,7 +425,7 @@ export const ImprovedView = () => {
                 <div className="flex h-full flex-col bg-[#fdfdfd] p-9 lg:p-0">
                   {/* Desktop: Reading level card */}
                   <div className="shrink-0 lg:block">
-                    <div className="rounded-md border border-[#ddd] bg-white p-5">
+                    <div className="rounded-md bg-white">
                       <div className="mb-2 sm:mb-3 lg:mb-6">
                         <div className="mb-0.5 flex items-center gap-2 sm:mb-1">
                           <h3 className="text-[17px] font-semibold text-[#333] sm:text-[20px]">
@@ -488,7 +488,7 @@ export const ImprovedView = () => {
 
                   {/* Desktop: Changes made */}
                   <div className="mt-6 min-h-0 flex-1 flex-col overflow-hidden lg:flex">
-                    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-[#ddd] bg-white p-5">
+                    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md bg-white">
                       <h3 className="mb-3 text-[17px] font-semibold text-[#333] sm:mb-4 sm:text-[20px]">
                         Changes made
                       </h3>
