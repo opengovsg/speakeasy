@@ -122,7 +122,7 @@ speakeasy/
 │   │   ├── generateImproved.ts # Prompts + schema for improved-text generation
 │   │   ├── changeTypes.ts     # Change-type enums and labels (changesMade)
 │   │   ├── env.ts             # Env validation (Pair Foundry / Upstash)
-│   │   ├── geoAccessHelp.ts   # Path constant for SG geo troubleshooting page (shared with API 403)
+│   │   ├── geoForbiddenResponseHeaders.ts # Header names for geo 403 (API + useGenerateImproved)
 │   │   ├── cors.ts            # Allowed origins
 │   │   ├── getClientIp.ts     # Client IP from trusted headers (rate limiting)
 │   │   ├── redis.ts           # Upstash Redis client (rate limiting)
@@ -130,7 +130,7 @@ speakeasy/
 │   │   ├── editorBlockFormat.ts # Editor block-formatting rules
 │   │   ├── htmlUtils.ts       # HTML/plain text helpers
 │   │   ├── apiErrors.ts       # API errors: GeoAccessApiError, handleApiError (Sileo toasts)
-│   │   ├── isoAlpha2.ts       # ISO alpha-2 shape (regex) for country query + API error JSON
+│   │   ├── isoAlpha2.ts       # ISO alpha-2 shape (regex) for country query + geo header value
 │   │   ├── guardrailRunner.ts  # Concurrent guardrail + abort handling
 │   │   ├── inputGuardrail.ts   # LLM classifier for unsafe/prompt-injection content
 │   │   ├── promptInjectionBlocklist.ts # Phrase/pattern-based prompt injection detection
@@ -214,17 +214,9 @@ The backend derives readability metrics from the input and uses a fixed target l
 
 May return `429` when limits are exceeded, with `RateLimit-*` headers (IETF draft-6).
 
-**Geo (Singapore):** If the request is classified as outside Singapore (`x-vercel-ip-country` on Vercel), the API responds with **`403`** and a JSON body such as:
+**Geo (Singapore):** If the request is classified as outside Singapore (`x-vercel-ip-country` on Vercel), the API responds with **`403`**: JSON body **`{ "error": "…" }`** only, plus response headers **`x-speakeasy-geo-troubleshoot-path`** (`/geo-access-help`) and optional **`x-speakeasy-geo-detected-country`** (alpha-2). The client reads those headers for the troubleshooting link and query param; it still parses JSON once for the message (normal for `fetch`).
 
-```json
-{
-  "error": "This prototype is only available from Singapore…",
-  "troubleshootPath": "/geo-access-help",
-  "detectedCountry": "US"
-}
-```
-
-The SPA shows a toast with a troubleshooting link. The help page (`?country=`) and the generate-improved client only accept **two ASCII letters** for display / query params (ISO alpha-2 shape, same as Vercel)—via `coerceOptionalIsoAlpha2` in `isoAlpha2.ts`.
+The help page (`?country=`) and header values are sanitized with **`coerceOptionalIsoAlpha2`** in `isoAlpha2.ts` (two ASCII letters, ISO alpha-2 shape).
 
 ### GET /api/health
 

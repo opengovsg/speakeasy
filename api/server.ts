@@ -21,6 +21,10 @@ import {
   containsInjectionPattern,
 } from "../src/lib/promptInjectionBlocklist";
 import { createStore } from "../src/lib/redis";
+import {
+  GEO_403_DETECTED_COUNTRY_HEADER,
+  GEO_403_TROUBLESHOOT_PATH_HEADER,
+} from "../src/lib/geoForbiddenResponseHeaders";
 import { countryFromVercelHeader, isSingaporeOrUnknownCountry } from "../src/lib/vercelGeo";
 import { runAnalysis } from "../src/utils/textAnalysis";
 
@@ -296,12 +300,14 @@ const globalDayLimiter = rateLimiter({
 const enforceSingaporeGeo = async (c: Context, next: () => Promise<void>) => {
   const country = countryFromVercelHeader(c.req.header("x-vercel-ip-country"));
   if (!isSingaporeOrUnknownCountry(country)) {
+    c.header(GEO_403_TROUBLESHOOT_PATH_HEADER, "/geo-access-help");
+    if (country) {
+      c.header(GEO_403_DETECTED_COUNTRY_HEADER, country);
+    }
     return c.json(
       {
         error:
           "This prototype is only available from Singapore. Your connection does not appear to be from an allowed region.",
-        troubleshootPath: "/geo-access-help",
-        detectedCountry: country,
       },
       403,
     );
