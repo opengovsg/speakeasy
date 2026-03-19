@@ -7,7 +7,6 @@ import {
   getSentences,
   calculateReadability,
   getEducationLevel,
-  getTargetLevelName,
   LONG_SENTENCE_WORD_THRESHOLD,
   runAnalysis,
 } from "./textAnalysis";
@@ -209,38 +208,6 @@ describe("getEducationLevel", () => {
     expect(getEducationLevel(13)).toEqual({ level: "University", ageRange: "19+" });
     expect(getEducationLevel(15)).toEqual({ level: "University", ageRange: "19+" });
     expect(getEducationLevel(20)).toEqual({ level: "University", ageRange: "19+" });
-  });
-});
-
-describe("getTargetLevelName", () => {
-  test("returns Primary 1-3 for grades <= 3", () => {
-    expect(getTargetLevelName(1)).toBe("Primary 1-3");
-    expect(getTargetLevelName(3)).toBe("Primary 1-3");
-  });
-
-  test("returns Primary 4-6 for grades 4-6", () => {
-    expect(getTargetLevelName(4)).toBe("Primary 4-6");
-    expect(getTargetLevelName(6)).toBe("Primary 4-6");
-  });
-
-  test("returns Secondary 1-2 for grades 7-8", () => {
-    expect(getTargetLevelName(7)).toBe("Secondary 1-2");
-    expect(getTargetLevelName(8)).toBe("Secondary 1-2");
-  });
-
-  test("returns Secondary 3-4 for grades 9-10", () => {
-    expect(getTargetLevelName(9)).toBe("Secondary 3-4");
-    expect(getTargetLevelName(10)).toBe("Secondary 3-4");
-  });
-
-  test("returns Pre-University/JC for grades 11-12", () => {
-    expect(getTargetLevelName(11)).toBe("Pre-University/JC");
-    expect(getTargetLevelName(12)).toBe("Pre-University/JC");
-  });
-
-  test("returns University for grades 13+", () => {
-    expect(getTargetLevelName(13)).toBe("University");
-    expect(getTargetLevelName(15)).toBe("University");
   });
 });
 

@@ -401,15 +401,3 @@ export const getEducationLevel = (gradeLevel: number): EducationLevel => {
   if (gradeLevel <= 12) return { level: "Pre-University/JC", ageRange: "17-18" };
   return { level: "University", ageRange: "19+" };
 };
-
-/**
- * Get target level name for display
- */
-export const getTargetLevelName = (gradeLevel: number): string => {
-  if (gradeLevel <= 3) return "Primary 1-3";
-  if (gradeLevel <= 6) return "Primary 4-6";
-  if (gradeLevel <= 8) return "Secondary 1-2";
-  if (gradeLevel <= 10) return "Secondary 3-4";
-  if (gradeLevel <= 12) return "Pre-University/JC";
-  return "University";
-};
