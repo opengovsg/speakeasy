@@ -39,15 +39,10 @@ const generateImprovedText = async (
 
   if (!response.ok) {
     const body = await parseApiErrorBody(response);
-    const errorMessage =
-      body.error?.trim() || "Something went wrong. Please try again.";
+    const errorMessage = body.error?.trim() || "Something went wrong. Please try again.";
 
     if (response.status === 403 && body.troubleshootPath) {
-      throw new GeoAccessApiError(
-        errorMessage,
-        body.troubleshootPath,
-        body.detectedCountry,
-      );
+      throw new GeoAccessApiError(errorMessage, body.troubleshootPath, body.detectedCountry);
     }
     const err = new Error(errorMessage) as ApiError;
     err.status = response.status;
