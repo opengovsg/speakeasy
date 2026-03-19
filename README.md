@@ -21,7 +21,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 - 🚀 **Bun** - Fast JavaScript runtime and package manager
 - ⚛️ **React 19** - UI framework with Vite
 - ⚡ **Vite** - Build tool and dev server for the frontend
-- 🔥 **Hono** - API framework for `api/generate-improved` (Vercel Node runtime via `@hono/node-server/vercel`)
+- 🔥 **Hono** - API app in `api/server.ts` (Vercel Node runtime via `@hono/node-server/vercel`)
 
 ### LLM Integration
 
@@ -36,7 +36,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 - 🎬 **Framer Motion** - Animations and transitions
 - 🐻 **Zustand** - Client state (view step, content, analysis)
 - 📊 **TanStack React Query** - Server state and AI request handling
-- 🛣️ **React Router** - Client-side routing (home, terms, privacy)
+- 🛣️ **React Router** - Client-side routing (home, terms, privacy, geo troubleshooting)
 - 🔔 **Sileo** - Toast notifications
 - 🎯 **Lucide React** - Icon set
 - 🪝 **usehooks-ts** - TypeScript-first React hooks
@@ -60,6 +60,8 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 - 🎨 **oxfmt** - Rust-based code formatter
 - 🧪 **Bun Test** - Native test runner built into Bun
 - 📐 **tsgo** - TypeScript type checking (app + API), via @typescript/native-preview
+- 📚 **Storybook** - UI development and documentation
+- 🎭 **Chromatic** - Visual tests and review for Storybook builds
 
 ## Getting Started
 
@@ -108,10 +110,11 @@ bun run dev
 
 ```
 speakeasy/
+├── .storybook/                # Storybook config (main, preview, Chromatic modes)
 ├── api/
-│   └── generate-improved.ts   # AI text improvement endpoint (Hono, Vercel Node runtime)
+│   └── server.ts              # Hono API (health, rate limits, POST /generate-improved + SG check)
 ├── src/
-│   ├── components/            # React UI (editor, modals, viewer, footer, banner, etc.)
+│   ├── components/            # React UI (*.stories.tsx for Storybook where present)
 │   ├── constants/             # App constants (e.g. demo content)
 │   ├── hooks/                 # useBaseEditor, useGenerateImproved
 │   ├── lib/                   # Shared code (frontend & API)
@@ -119,13 +122,15 @@ speakeasy/
 │   │   ├── generateImproved.ts # Prompts + schema for improved-text generation
 │   │   ├── changeTypes.ts     # Change-type enums and labels (changesMade)
 │   │   ├── env.ts             # Env validation (Pair Foundry / Upstash)
+│   │   ├── geoForbiddenResponseHeaders.ts # Header names for geo 403 (API + useGenerateImproved)
 │   │   ├── cors.ts            # Allowed origins
 │   │   ├── getClientIp.ts     # Client IP from trusted headers (rate limiting)
 │   │   ├── redis.ts           # Upstash Redis client (rate limiting)
 │   │   ├── gradeLevel.ts     # Readability calculations
 │   │   ├── editorBlockFormat.ts # Editor block-formatting rules
 │   │   ├── htmlUtils.ts       # HTML/plain text helpers
-│   │   ├── apiErrors.ts       # API error handling
+│   │   ├── apiErrors.ts       # API errors: GeoAccessApiError, handleApiError (Sileo toasts)
+│   │   ├── isoAlpha2.ts       # ISO alpha-2 shape (regex) for country query + geo header value
 │   │   ├── guardrailRunner.ts  # Concurrent guardrail + abort handling
 │   │   ├── inputGuardrail.ts   # LLM classifier for unsafe/prompt-injection content
 │   │   ├── promptInjectionBlocklist.ts # Phrase/pattern-based prompt injection detection
@@ -133,7 +138,7 @@ speakeasy/
 │   │   ├── cn.ts              # className utility (tailwind-merge)
 │   │   ├── lazyWithPreload.ts # Lazy loading + preload helpers
 │   │   └── types.ts           # Shared types
-│   ├── pages/                 # Legal and static pages (terms-of-use, privacy-policy)
+│   ├── pages/                 # Legal + help (terms-of-use, privacy-policy, geo-access-help)
 │   ├── stores/                # Zustand app state (view step, content, etc.)
 │   ├── styles/                # Global CSS
 │   ├── utils/                 # Frontend text analysis
@@ -148,6 +153,8 @@ speakeasy/
 ├── tsconfig.json              # TypeScript (API)
 ├── tsconfig.app.json          # TypeScript (frontend)
 ├── .env.example               # Env template (Pair Foundry / KV)
+├── .github/workflows/
+│   └── chromatic.yml          # CI: Storybook build → Chromatic (on PR + push to main)
 └── vercel.json                # Rewrites, security headers
 ```
 
@@ -207,6 +214,8 @@ The backend derives readability metrics from the input and uses a fixed target l
 
 May return `429` when limits are exceeded, with `RateLimit-*` headers (IETF draft-6).
 
+**Geo (Singapore):** If the request is classified as outside Singapore (`x-vercel-ip-country` on Vercel), the API responds with **`403`**: JSON body **`{ "error": "…" }`** and header **`x-speakeasy-geo-troubleshoot-path`** set to **`/geo-access-help?country=XX`** (or `/geo-access-help` if no country code). The client uses that path for navigation and still parses JSON once for the message.
+
 ### GET /api/health
 
 Health check. Returns:
@@ -217,17 +226,20 @@ Health check. Returns:
 
 ## Scripts
 
-| Command              | Description                               |
-| -------------------- | ----------------------------------------- |
-| `bun run start`      | Start development server (frontend + API) |
-| `bun run dev`        | Start frontend only (faster)              |
-| `bun run build`      | Build for production                      |
-| `bun run lint`       | Run linter (oxlint)                       |
-| `bun run lint:fix`   | Lint and fix where possible               |
-| `bun run format`     | Check formatting (oxfmt)                  |
-| `bun run format:fix` | Format code                               |
-| `bun run typecheck`  | TypeScript type checking                  |
-| `bun run test`       | Run tests                                 |
+| Command                   | Description                                                     |
+| ------------------------- | --------------------------------------------------------------- |
+| `bun run start`           | Start development server (frontend + API)                       |
+| `bun run dev`             | Start frontend only (faster)                                    |
+| `bun run build`           | Build for production                                            |
+| `bun run lint`            | Run linter (oxlint)                                             |
+| `bun run lint:fix`        | Lint and fix where possible                                     |
+| `bun run format`          | Check formatting (oxfmt)                                        |
+| `bun run format:fix`      | Format code                                                     |
+| `bun run typecheck`       | TypeScript type checking                                        |
+| `bun run test`            | Run tests                                                       |
+| `bun run storybook`       | Storybook dev server (port 6006)                                |
+| `bun run build-storybook` | Static Storybook build → `storybook-static/`                    |
+| `bun run chromatic`       | Upload Storybook to Chromatic (needs `CHROMATIC_PROJECT_TOKEN`) |
 
 ## Deployment
 

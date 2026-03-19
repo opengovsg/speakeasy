@@ -3,8 +3,9 @@ import { z } from "zod";
 
 import type { GenerateImprovedApiRequest, GenerateImprovedResponse } from "../lib/types";
 
-import { handleApiError, type ApiError } from "../lib/apiErrors";
+import { GeoAccessApiError, handleApiError, type ApiError } from "../lib/apiErrors";
 import { CHANGE_TYPE_VALUES } from "../lib/changeTypes";
+import { GEO_403_TROUBLESHOOT_PATH_HEADER } from "../lib/geoForbiddenResponseHeaders";
 import { calculateGradeLevel } from "../lib/gradeLevel";
 import { extractPlainText } from "../lib/htmlUtils";
 
@@ -21,6 +22,32 @@ const improveResponseSchema = z.object({
   ),
 });
 
+const DEFAULT_GENERATE_ERROR = "Something went wrong. Please try again.";
+
+/**
+ * Geo 403 metadata travels in headers so the JSON body is only `{ error }` like other errors.
+ * We still call `response.json()` once for the message—`fetch` does not auto-parse bodies.
+ */
+async function readGenerateImprovedError(response: Response) {
+  const troubleshootPath =
+    response.headers.get(GEO_403_TROUBLESHOOT_PATH_HEADER)?.trim() || undefined;
+
+  let message = DEFAULT_GENERATE_ERROR;
+  try {
+    const data: unknown = await response.json();
+    if (data !== null && typeof data === "object" && !Array.isArray(data)) {
+      const err = (data as { error?: unknown }).error;
+      if (typeof err === "string" && err.trim()) {
+        message = err.trim();
+      }
+    }
+  } catch {
+    // non-JSON body
+  }
+
+  return { message, troubleshootPath };
+}
+
 const generateImprovedText = async (
   request: GenerateImprovedApiRequest,
 ): Promise<GenerateImprovedResponse> => {
@@ -33,20 +60,13 @@ const generateImprovedText = async (
   });
 
   if (!response.ok) {
-    // Try to parse error message from response
-    let errorMessage = "Something went wrong. Please try again.";
-    try {
-      const errorData = await response.json();
-      if (errorData.error) {
-        errorMessage = errorData.error;
-      }
-    } catch {
-      // If we can't parse the error response, use status-based messages
+    const { message, troubleshootPath } = await readGenerateImprovedError(response);
+    if (response.status === 403 && troubleshootPath) {
+      throw new GeoAccessApiError(message, troubleshootPath);
     }
-
-    const error = new Error(errorMessage) as ApiError;
-    error.status = response.status;
-    throw error;
+    const err = new Error(message) as ApiError;
+    err.status = response.status;
+    throw err;
   }
 
   const result = await response.json();

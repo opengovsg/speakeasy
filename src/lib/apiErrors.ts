@@ -8,6 +8,22 @@ export interface ApiError extends Error {
 }
 
 /**
+ * 403 from POST /generate-improved when Vercel geo is outside Singapore.
+ * `troubleshootPath` is a same-site path, often `/geo-access-help?country=XX` from the API header.
+ */
+export class GeoAccessApiError extends Error implements ApiError {
+  readonly status = 403;
+
+  constructor(
+    message: string,
+    readonly troubleshootPath: string,
+  ) {
+    super(message);
+    this.name = "GeoAccessApiError";
+  }
+}
+
+/**
  * Default error messages for different HTTP status codes
  */
 const DEFAULT_ERROR_MESSAGES = {
@@ -20,12 +36,7 @@ const DEFAULT_ERROR_MESSAGES = {
 /**
  * Custom error messages that can override defaults
  */
-interface ErrorMessages {
-  rateLimit?: string;
-  tooLarge?: string;
-  server?: string;
-  network?: string;
-}
+type ErrorMessages = Partial<typeof DEFAULT_ERROR_MESSAGES>;
 
 /**
  * Handles API errors and shows appropriate toast notifications
@@ -67,6 +78,21 @@ export const handleApiError = (error: ApiError, customMessages?: ErrorMessages):
   // Validation error - show server's message
   if (error.status === 400) {
     sileo.error({ title: error.message });
+    return;
+  }
+
+  // Geo restriction (Singapore-only); server sends full troubleshoot URL path in header
+  if (error instanceof GeoAccessApiError) {
+    sileo.error({
+      title: error.message,
+      description: "Open troubleshooting for steps that usually fix this.",
+      button: {
+        title: "Troubleshooting",
+        onClick: () => {
+          window.location.assign(error.troubleshootPath);
+        },
+      },
+    });
     return;
   }
 

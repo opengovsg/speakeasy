@@ -1,3 +1,7 @@
+/**
+ * Vercel serverless entry: Hono app for all `/api/*` routes (see vercel.json rewrite).
+ * Includes health, CORS/origin checks, rate limits, and POST /generate-improved (with SG geo check).
+ */
 import { handle } from "@hono/node-server/vercel";
 import { scan } from "@promptshield/core";
 import { Hono, type Context } from "hono";
@@ -9,6 +13,7 @@ import type { GenerateImprovedRequest } from "../src/lib/types";
 
 import { isAllowedOrigin } from "../src/lib/cors";
 import { env } from "../src/lib/env";
+import { GEO_403_TROUBLESHOOT_PATH_HEADER } from "../src/lib/geoForbiddenResponseHeaders";
 import { getClientIpFromHeaders } from "../src/lib/getClientIp";
 import { GuardrailBlockedError, runWithGuardrail } from "../src/lib/guardrailRunner";
 import { extractPlainText } from "../src/lib/htmlUtils";
@@ -17,6 +22,7 @@ import {
   containsInjectionPattern,
 } from "../src/lib/promptInjectionBlocklist";
 import { createStore } from "../src/lib/redis";
+import { countryFromVercelHeader, isSingaporeOrUnknownCountry } from "../src/lib/vercelGeo";
 import { runAnalysis } from "../src/utils/textAnalysis";
 
 const MIN_CONTENT_LENGTH = 10;
@@ -288,6 +294,25 @@ const globalDayLimiter = rateLimiter({
   store: createStore("rl:global:day:"),
 });
 
+const enforceSingaporeGeo = async (c: Context, next: () => Promise<void>) => {
+  const country = countryFromVercelHeader(c.req.header("x-vercel-ip-country"));
+  if (!isSingaporeOrUnknownCountry(country)) {
+    const troubleshoot =
+      country == null
+        ? "/geo-access-help"
+        : `/geo-access-help?country=${encodeURIComponent(country)}`;
+    c.header(GEO_403_TROUBLESHOOT_PATH_HEADER, troubleshoot);
+    return c.json(
+      {
+        error:
+          "This prototype is only available from Singapore. Your connection does not appear to be from an allowed region.",
+      },
+      403,
+    );
+  }
+  await next();
+};
+
 // Content-Length check middleware to reject oversized requests early
 const bodySizeLimiter = async (c: Context, next: () => Promise<void>) => {
   const contentLength = c.req.header("content-length");
@@ -310,6 +335,7 @@ const bodySizeLimiter = async (c: Context, next: () => Promise<void>) => {
 // Note: Origin validation is handled globally before CORS middleware
 app.use(
   "/generate-improved",
+  enforceSingaporeGeo,
   validateContentType,
   globalDayLimiter,
   perIpDayLimiter,
