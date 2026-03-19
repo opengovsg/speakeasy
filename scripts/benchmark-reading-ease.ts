@@ -13,6 +13,7 @@ const TARGET_READING_EASE = TARGET_READING_EASE_MIN;
 
 const BENCHMARK_INPUTS_DIR = join(import.meta.dir, "benchmark-inputs");
 const GENERATE_FLAG = "--generate";
+const CSV_FLAG = "--csv";
 const CONCURRENCY_FLAG = "--concurrency=";
 
 function parseConcurrency(): number {
@@ -116,6 +117,7 @@ function loadBenchmarkItems(): BenchmarkItem[] {
 
 const BENCHMARK_ITEMS = loadBenchmarkItems();
 const shouldGenerate = process.argv.includes(GENERATE_FLAG);
+const shouldPrintCsv = process.argv.includes(CSV_FLAG);
 
 type Row = {
   id: string;
@@ -247,13 +249,15 @@ if (hasOutputs && outputREs.length > 0) {
 }
 
 // CSV to stdout (for piping / artifacts)
-const csvHeader = hasOutputs ? "id,inputRE,outputRE,delta" : "id,inputRE";
-console.log(csvHeader);
+if (shouldPrintCsv) {
+  const csvHeader = hasOutputs ? "id,inputRE,outputRE,delta" : "id,inputRE";
+  console.log(csvHeader);
 
-for (const r of rows) {
-  const cells = [csvEscape(r.id), round(r.inputReadingEase)];
-  if (hasOutputs && r.outputReadingEase != null && r.delta != null) {
-    cells.push(String(round(r.outputReadingEase)), formatDelta(r.delta));
+  for (const r of rows) {
+    const cells = [csvEscape(r.id), round(r.inputReadingEase)];
+    if (hasOutputs && r.outputReadingEase != null && r.delta != null) {
+      cells.push(String(round(r.outputReadingEase)), formatDelta(r.delta));
+    }
+    console.log(cells.join(","));
   }
-  console.log(cells.join(","));
 }

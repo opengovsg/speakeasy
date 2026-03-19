@@ -18,7 +18,7 @@ jobs:
 
       - name: Run benchmark
         run: |
-          bun run benchmark > reading-ease.csv 2> summary.txt
+          bun run benchmark -- --csv > reading-ease.csv 2> summary.txt
           echo "## Benchmark summary" >> $GITHUB_STEP_SUMMARY
           cat summary.txt >> $GITHUB_STEP_SUMMARY
           cat summary.txt
