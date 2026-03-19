@@ -39,14 +39,20 @@ const preview: Preview = {
   decorators: [
     (Story) =>
       createElement(
-        QueryClientProvider,
-        { client: queryClient },
+        // Ensure `100%`/`flex-1` layouts behave in Storybook by giving the story area
+        // an explicit height matching the viewport Chromatic sets.
+        "div",
+        { style: { height: "100vh", overflow: "hidden" } },
         createElement(
-          MemoryRouter,
-          // Minimal router context for any `Link`/`useNavigate` usage in your Views.
-          null,
-          // `Story` is a component-like function; rendering it returns the story element.
-          createElement(Story),
+          QueryClientProvider,
+          { client: queryClient },
+          createElement(
+            MemoryRouter,
+            // Minimal router context for any `Link`/`useNavigate` usage in your Views.
+            null,
+            // `Story` is a component-like function; rendering it returns the story element.
+            createElement(Story),
+          ),
         ),
       ),
   ],
