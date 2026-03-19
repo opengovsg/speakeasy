@@ -3,7 +3,12 @@ import { z } from "zod";
 
 import type { GenerateImprovedApiRequest, GenerateImprovedResponse } from "../lib/types";
 
-import { handleApiError, type ApiError } from "../lib/apiErrors";
+import {
+  GeoAccessApiError,
+  handleApiError,
+  parseApiErrorBody,
+  type ApiError,
+} from "../lib/apiErrors";
 import { CHANGE_TYPE_VALUES } from "../lib/changeTypes";
 import { calculateGradeLevel } from "../lib/gradeLevel";
 import { extractPlainText } from "../lib/htmlUtils";
@@ -33,20 +38,20 @@ const generateImprovedText = async (
   });
 
   if (!response.ok) {
-    // Try to parse error message from response
-    let errorMessage = "Something went wrong. Please try again.";
-    try {
-      const errorData = await response.json();
-      if (errorData.error) {
-        errorMessage = errorData.error;
-      }
-    } catch {
-      // If we can't parse the error response, use status-based messages
-    }
+    const body = await parseApiErrorBody(response);
+    const errorMessage =
+      body.error?.trim() || "Something went wrong. Please try again.";
 
-    const error = new Error(errorMessage) as ApiError;
-    error.status = response.status;
-    throw error;
+    if (response.status === 403 && body.troubleshootPath) {
+      throw new GeoAccessApiError(
+        errorMessage,
+        body.troubleshootPath,
+        body.detectedCountry,
+      );
+    }
+    const err = new Error(errorMessage) as ApiError;
+    err.status = response.status;
+    throw err;
   }
 
   const result = await response.json();
