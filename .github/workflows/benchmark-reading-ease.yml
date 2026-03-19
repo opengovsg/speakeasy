@@ -19,6 +19,9 @@ jobs:
       - name: Run benchmark
         env:
           PAIR_FOUNDRY_API_KEY: ${{ secrets.PAIR_FOUNDRY_API_KEY }}
+          # Required by env validation when loading improve pipeline; benchmark does not use Redis
+          KV_REST_API_URL: https://placeholder.invalid
+          KV_REST_API_TOKEN: placeholder
         run: |
           bun run benchmark -- --generate --csv > reading-ease.csv 2> summary.txt
           echo "## Benchmark summary" >> $GITHUB_STEP_SUMMARY
