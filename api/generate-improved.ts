@@ -218,10 +218,10 @@ const getClientIp = (c: Context) =>
 // Per-minute rate limiters (burst protection)
 // =============================================================================
 
-// Per-IP rate limiter: 20 requests per minute per IP
+// Per-IP rate limiter: 10 requests per minute per IP
 const perIpMinuteLimiter = rateLimiter({
   windowMs: 60 * 1000, // 1 minute
-  limit: 20, // max 20 requests per window per IP
+  limit: 10, // max 10 requests per window per IP
   standardHeaders: "draft-6",
   keyGenerator: getClientIp,
   store: createStore("rl:ip:min:"),
