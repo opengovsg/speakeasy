@@ -1,0 +1,30 @@
+name: Benchmark reading ease
+
+on:
+  workflow_dispatch:
+
+jobs:
+  benchmark:
+    name: Reading ease CSV
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup
+        uses: ./tooling/github/setup
+
+      - name: Run benchmark
+        run: |
+          bun run benchmark > reading-ease.csv 2> summary.txt
+          echo "## Benchmark summary" >> $GITHUB_STEP_SUMMARY
+          cat summary.txt >> $GITHUB_STEP_SUMMARY
+          cat summary.txt
+
+      - name: Upload CSV
+        uses: actions/upload-artifact@v4
+        with:
+          name: reading-ease-results
+          path: reading-ease.csv
