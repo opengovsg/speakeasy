@@ -34,7 +34,7 @@
     "ai": "^6.0.116",
     "entities": "^7.0.1",
     "framer-motion": "^12.36.0",
-    "hono": "^4.12.7",
+    "hono": "^4.12.8",
     "hono-rate-limiter": "^0.5.3",
     "lodash-es": "^4.17.23",
     "lucide-react": "^0.577.0",
