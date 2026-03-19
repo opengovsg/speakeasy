@@ -124,6 +124,7 @@ type Row = {
   inputReadingEase: number;
   outputReadingEase?: number;
   delta?: number;
+  error?: string;
 };
 
 function round(value: number): number {
@@ -170,22 +171,41 @@ async function generateOutputs(items: BenchmarkItem[]): Promise<Map<string, stri
 
   const results = await runWithConcurrency(toGenerate, CONCURRENCY, async (item) => {
     summaryOut(`  Starting ${item.id}...`);
-    const request = buildFullRequest(item.input);
-    const plainText = extractPlainText(item.input);
-    const result = await runWithGuardrail(request, plainText);
-    return { id: item.id, improvedText: result.improvedText };
+    const start = Date.now();
+    try {
+      const request = buildFullRequest(item.input);
+      const plainText = extractPlainText(item.input);
+      const result = await runWithGuardrail(request, plainText);
+      summaryOut(`  Done    ${item.id} (${Date.now() - start} ms)`);
+      return {
+        id: item.id,
+        improvedText: result.improvedText,
+        error: undefined as string | undefined,
+      };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      summaryOut(`  Failed  ${item.id} (${Date.now() - start} ms): ${msg}`);
+      return { id: item.id, improvedText: "", error: msg };
+    }
   });
 
   const map = new Map<string, string>();
+  const errorMap = new Map<string, string>();
   for (const r of results) {
-    map.set(r.id, r.improvedText);
+    if (r.improvedText) map.set(r.id, r.improvedText);
+    if (r.error) errorMap.set(r.id, r.error);
   }
+  // Attach errors to the map object via a symbol-like property
+  (map as Map<string, string> & { __errors?: Map<string, string> }).__errors = errorMap;
   return map;
 }
 
 const generatedOutputs = shouldGenerate
   ? await generateOutputs(BENCHMARK_ITEMS)
   : new Map<string, string>();
+const generatedErrors =
+  (generatedOutputs as Map<string, string> & { __errors?: Map<string, string> }).__errors ??
+  new Map<string, string>();
 
 const rows: Row[] = [];
 
@@ -201,11 +221,14 @@ for (const item of BENCHMARK_ITEMS) {
     row.outputReadingEase = outputMetrics.readingEase;
     row.delta = outputMetrics.readingEase - inputRE;
   }
+  const genErr = generatedErrors.get(item.id);
+  if (genErr) row.error = genErr;
 
   rows.push(row);
 }
 
 const hasOutputs = rows.some((r) => r.outputReadingEase != null);
+const hasErrors = rows.some((r) => r.error != null && r.error !== "");
 const inputREs = rows.map((r) => r.inputReadingEase);
 const outputREs = rows.filter((r) => r.outputReadingEase != null).map((r) => r.outputReadingEase!);
 const deltas = rows.filter((r) => r.delta != null).map((r) => r.delta!);
@@ -216,12 +239,15 @@ const summaryOut = (msg: string) => {
   console.error(msg);
   summaryLines.push(msg);
 };
-const tableHeader = hasOutputs ? [["id", "inputRE", "outputRE", "delta"]] : [["id", "inputRE"]];
+const tableHeader = hasOutputs
+  ? [["id", "inputRE", "outputRE", "delta", ...(hasErrors ? ["error"] : [])]]
+  : [["id", "inputRE", ...(hasErrors ? ["error"] : [])]];
 const tableRows = rows.map((r) => {
   const row: string[] = [r.id, String(round(r.inputReadingEase))];
   if (hasOutputs && r.outputReadingEase != null && r.delta != null) {
     row.push(String(round(r.outputReadingEase)), formatDelta(r.delta));
   }
+  if (hasErrors) row.push(r.error ? r.error.slice(0, 80) : "");
   return row;
 });
 const tableConfig = {
@@ -229,6 +255,7 @@ const tableConfig = {
     { alignment: "left" },
     { alignment: "right" },
     ...(hasOutputs ? [{ alignment: "right" as const }, { alignment: "right" as const }] : []),
+    ...(hasErrors ? [{ alignment: "left" as const }] : []),
   ],
 };
 summaryOut(table([...tableHeader, ...tableRows], tableConfig));
@@ -252,6 +279,11 @@ if (hasOutputs && outputREs.length > 0) {
   }
 }
 
+if (hasErrors) {
+  const errorCount = rows.filter((r) => r.error != null && r.error !== "").length;
+  summaryOut(`Errors:           ${errorCount}/${rows.length}`);
+}
+
 // In CI, write summary to file for job summary and artifact (workflow doesn't capture stderr)
 if (process.env.GITHUB_ACTIONS === "true") {
   const { writeFileSync } = await import("node:fs");
@@ -260,14 +292,17 @@ if (process.env.GITHUB_ACTIONS === "true") {
 
 // CSV to stdout (for piping / artifacts)
 if (shouldPrintCsv) {
-  const csvHeader = hasOutputs ? "id,inputRE,outputRE,delta" : "id,inputRE";
+  const csvHeader = hasOutputs
+    ? `id,inputRE,outputRE,delta${hasErrors ? ",error" : ""}`
+    : `id,inputRE${hasErrors ? ",error" : ""}`;
   console.log(csvHeader);
 
   for (const r of rows) {
-    const cells = [csvEscape(r.id), round(r.inputReadingEase)];
+    const cells: string[] = [csvEscape(r.id), String(round(r.inputReadingEase))];
     if (hasOutputs && r.outputReadingEase != null && r.delta != null) {
       cells.push(String(round(r.outputReadingEase)), formatDelta(r.delta));
     }
+    if (hasErrors) cells.push(csvEscape(r.error ?? ""));
     console.log(cells.join(","));
   }
 }
