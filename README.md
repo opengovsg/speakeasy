@@ -4,11 +4,12 @@ A text readability analysis tool that helps make government and public communica
 
 ## Features
 
-- **Readability Analysis**: Calculates reading level, grade level, and reading ease scores
+- **Readability Analysis**: Calculates Flesch-Kincaid grade level, reading ease, and supporting stats
 - **Jargon Detection**: Identifies technical terms
 - **Acronym Detection**: Finds acronyms that may need explanation
 - **Long Sentence Detection**: Highlights sentences with 20+ words
-- **AI-Powered Improvement**: Generates simplified versions of text using Pair Foundry (https://engine.pair.gov.sg/)
+- **Prompt Injection Protection**: Rejects instruction-like inputs (blocklist/patterns + PromptShield + guardrail classification)
+- **AI-Powered Improvement**: Generates a Secondary 1-2 rewrite (aiming for Flesch Reading Ease 60+)
 
 ## Tech Stack
 
@@ -18,14 +19,15 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 
 - 🔷 **TypeScript** - Type-safe development with ES2020 target
 - 🚀 **Bun** - Fast JavaScript runtime and package manager
-- ⚛️ **React 19** - UI framework with Vite and SWC
+- ⚛️ **React 19** - UI framework with Vite
 - ⚡ **Vite** - Build tool and dev server for the frontend
-- 🔥 **Hono** - Lightweight web framework for the API (Vercel Edge Runtime)
+- 🔥 **Hono** - API framework for `api/generate-improved` (Vercel Node runtime via `@hono/node-server/vercel`)
 
 ### LLM Integration
 
 - 🤖 **Vercel AI SDK (ai)** - Core AI SDK for LLM structured outputs (`generateObject`)
 - 🏛️ **@ai-sdk/openai-compatible** - Pair Foundry provider (https://engine.pair.gov.sg/)
+- 🛡️ **PromptShield (`@promptshield/core`)** - Detects prompt-injection-like and hidden-character inputs
 
 ### Frontend
 
@@ -43,7 +45,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 
 - 🚦 **hono-rate-limiter** - Per-IP and global rate limiting
 - 📦 **@hono-rate-limiter/redis** - Redis-backed store via Upstash
-- ☁️ **Vercel** - Serverless API routes and deployment
+- ☁️ **Vercel** - Node runtime + deployment (routing, security headers)
 
 ### Utilities
 
@@ -81,6 +83,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
    ```
 
    Configure:
+   - **`NODEJS_HELPERS=0`** — Required for local `vercel dev` so the API can read request bodies.
    - **`PAIR_FOUNDRY_API_KEY`** — Pair Foundry API key ([engine.pair.gov.sg](https://engine.pair.gov.sg/))
 
    **Required:** **`KV_REST_API_URL`** and **`KV_REST_API_TOKEN`** (Upstash Redis for rate limiting). Create a database at [Upstash](https://upstash.com/) and use the REST API URL and token from the console.
@@ -106,7 +109,7 @@ bun run dev
 ```
 speakeasy/
 ├── api/
-│   └── generate-improved.ts   # AI text improvement endpoint (Hono, Edge Runtime)
+│   └── generate-improved.ts   # AI text improvement endpoint (Hono, Vercel Node runtime)
 ├── src/
 │   ├── components/            # React UI (editor, modals, viewer, footer, banner, etc.)
 │   ├── constants/             # App constants (e.g. demo content)
@@ -119,9 +122,13 @@ speakeasy/
 │   │   ├── cors.ts            # Allowed origins
 │   │   ├── redis.ts           # Upstash Redis client (rate limiting)
 │   │   ├── gradeLevel.ts     # Readability calculations
+│   │   ├── editorBlockFormat.ts # Editor block-formatting rules
 │   │   ├── htmlUtils.ts       # HTML/plain text helpers
 │   │   ├── apiErrors.ts       # API error handling
-│   │   ├── schemas.ts         # Zod schemas for API requests
+│   │   ├── guardrailRunner.ts  # Concurrent guardrail + abort handling
+│   │   ├── inputGuardrail.ts   # LLM classifier for unsafe/prompt-injection content
+│   │   ├── promptInjectionBlocklist.ts # Phrase/pattern-based prompt injection detection
+│   │   ├── sanitizeHtmlConfig.ts # Sanitizer options for safe rendering/analysis
 │   │   ├── cn.ts              # className utility (tailwind-merge)
 │   │   ├── lazyWithPreload.ts # Lazy loading + preload helpers
 │   │   └── types.ts           # Shared types
@@ -147,7 +154,13 @@ speakeasy/
 
 ### POST /api/generate-improved
 
-Generates an improved version of text with simplified language. The backend derives readability metrics from the content and uses a fixed target level (Secondary 1-2, ages 13-14).
+Generates an improved version of text with simplified language.
+
+The backend derives readability metrics from the input and uses a fixed target level (Secondary 1-2, ages 13-14). Inputs are also screened for prompt-injection / unsafe content.
+
+**Headers:**
+
+- `Content-Type: application/json`
 
 **Request:**
 
@@ -157,7 +170,8 @@ Generates an improved version of text with simplified language. The backend deri
 }
 ```
 
-- `htmlText` is required (min length 10 characters after trimming). Content can be HTML or plain text; the API runs analysis (jargon, acronyms, long sentences) server-side.
+- `htmlText` is required (min length 10 characters after trimming, max 50,000 characters).
+- The request body is limited to 100KB (defense against abuse).
 
 **Response:**
 
@@ -171,16 +185,36 @@ Generates an improved version of text with simplified language. The backend deri
       "original": "utilise",
       "replacement": "use"
     }
-  ],
-  "achievedGradeLevel": 7.2
+  ]
 }
 ```
 
-- `achievedGradeLevel` is computed by the client from the returned improved text.
+- `achievedGradeLevel` is computed by the client from the returned `improvedText`.
 - `changesMade` is an array of change-type codes; see `src/lib/changeTypes.ts` for allowed values.
 - `replacements` lists jargon and acronym substitutions (`type`, `original`, `replacement`).
 
-The API is rate-limited (per-IP and global, per minute and per hour) using Upstash Redis.
+**Security & validation notes:**
+
+- POST requests must be JSON (`Content-Type` must include `application/json`), otherwise the API returns `415`.
+- In production, an allowed `Origin` header is required; otherwise the API returns `403` (validated by `src/lib/cors.ts`).
+- Prompt-injection-like inputs are rejected with `400` (blocklist/pattern checks + PromptShield + an LLM guardrail classifier).
+
+**Rate limiting (Upstash Redis):**
+
+- 20 requests per minute per IP
+- 30 requests per minute global
+- 100 requests per hour per IP
+- 500 requests per hour global
+
+May return `429` when limits are exceeded.
+
+### GET /api/health
+
+Health check. Returns:
+
+```json
+{ "status": "ok", "timestamp": "..." }
+```
 
 ## Scripts
 
