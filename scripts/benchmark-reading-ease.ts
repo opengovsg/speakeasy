@@ -173,14 +173,12 @@ async function generateOutputs(items: BenchmarkItem[]): Promise<GeneratedResult[
   const { runWithGuardrail } = await import("../src/lib/guardrailRunner");
 
   const results = await runWithConcurrency(toGenerate, CONCURRENCY, async (item) => {
-    summaryOut(`  Starting ${item.id}...`);
     const start = Date.now();
     try {
       const request = buildFullRequest(item.input);
       const plainText = extractPlainText(item.input);
       const result = await runWithGuardrail(request, plainText);
       const latencyMs = Date.now() - start;
-      summaryOut(`  Done    ${item.id} (${latencyMs} ms)`);
       return {
         id: item.id,
         improvedText: result.improvedText,
@@ -190,7 +188,6 @@ async function generateOutputs(items: BenchmarkItem[]): Promise<GeneratedResult[
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       const latencyMs = Date.now() - start;
-      summaryOut(`  Failed  ${item.id} (${latencyMs} ms): ${msg}`);
       return { id: item.id, improvedText: "", error: msg, latencyMs };
     }
   });
@@ -292,6 +289,16 @@ if (hasOutputs && outputREs.length > 0) {
     const deltaStats = stats(deltas);
     summaryOut(
       `Deltas:            min=${formatDelta(deltaStats.min)}  max=${formatDelta(deltaStats.max)}  avg=${formatDelta(round(deltaStats.avg))}`,
+    );
+  }
+}
+
+if (hasLatency) {
+  const latencyValues = rows.map((r) => r.latencyMs).filter((v): v is number => v != null);
+  if (latencyValues.length > 0) {
+    const latencyStats = stats(latencyValues);
+    summaryOut(
+      `Latency (ms):    min=${latencyStats.min}  max=${latencyStats.max}  avg=${round(latencyStats.avg)}`,
     );
   }
 }
