@@ -192,10 +192,21 @@ export const ImprovedView = () => {
                 <div className="w-full overflow-hidden rounded-md border border-[#ddd] bg-white text-left">
                   <div className="flex flex-col gap-2 p-3">
                     <div className="mb-2">
-                      <div className="mb-0.5 flex items-center pr-7 sm:mb-1">
+                      <div className="mb-0.5 flex items-center gap-1.5 sm:mb-1">
                         <h3 className="text-[15px] font-semibold text-[#333] sm:text-[16px]">
                           Reading level
                         </h3>
+                        <button
+                          type="button"
+                          onClick={setIsMethodologyModalOpenTrue}
+                          onMouseEnter={preloadMethodologyModal}
+                          onFocus={preloadMethodologyModal}
+                          onTouchStart={preloadMethodologyModal}
+                          className="shrink-0 cursor-pointer touch-manipulation text-[#2c492e] hover:text-[#1f3321]"
+                          aria-label="How we calculate reading level"
+                        >
+                          <CircleHelp className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                        </button>
                       </div>
                       <p className="text-[11px] text-[#606060] sm:text-[12px]">
                         Target: Secondary 1-2.
@@ -255,19 +266,6 @@ export const ImprovedView = () => {
                     <ChevronRight className="h-4 w-4 shrink-0 text-[#999]" aria-hidden />
                   </button>
                 </div>
-
-                {/* Methodology trigger (sibling to avoid nested <button>) */}
-                <button
-                  type="button"
-                  onClick={setIsMethodologyModalOpenTrue}
-                  onMouseEnter={preloadMethodologyModal}
-                  onFocus={preloadMethodologyModal}
-                  onTouchStart={preloadMethodologyModal}
-                  className="absolute top-[20px] right-3 z-10 cursor-pointer touch-manipulation text-[#2c492e] hover:text-[#1f3321]"
-                  aria-label="How we calculate reading level"
-                >
-                  <CircleHelp className="h-4 w-4 sm:h-5 sm:w-5" />
-                </button>
               </div>
             </div>
           </div>

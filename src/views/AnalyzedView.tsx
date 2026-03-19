@@ -108,7 +108,7 @@ export const AnalyzedView = () => {
               <div className="flex shrink-0 flex-col overflow-hidden rounded-md border border-[#ddd] bg-white">
                 <div className="p-3 sm:p-4">
                   <div className="mb-2 sm:mb-4">
-                    <div className="mb-0.5 flex items-center justify-between sm:mb-1">
+                      <div className="mb-0.5 flex items-center gap-2 sm:mb-1">
                       <h3 className="text-[15px] font-semibold text-[#333] sm:text-[16px]">
                         Reading level
                       </h3>
@@ -117,10 +117,10 @@ export const AnalyzedView = () => {
                         onMouseEnter={preloadMethodologyModal}
                         onFocus={preloadMethodologyModal}
                         onTouchStart={preloadMethodologyModal}
-                        className="cursor-pointer touch-manipulation text-[#2c492e] hover:text-[#1f3321]"
+                          className="shrink-0 cursor-pointer touch-manipulation text-[#2c492e] hover:text-[#1f3321]"
                         aria-label="How we calculate reading level"
                       >
-                        <CircleHelp className="h-4 w-4 sm:h-5 sm:w-5" />
+                        <CircleHelp className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                       </button>
                     </div>
                     <p className="text-[11px] text-[#606060] sm:text-[12px]">
@@ -249,7 +249,7 @@ export const AnalyzedView = () => {
                   <div className="flex shrink-0 flex-col overflow-hidden rounded-md border border-[#ddd] bg-white lg:hidden">
                     <div className="p-3 sm:p-4">
                       <div className="mb-2 sm:mb-4">
-                        <div className="mb-0.5 flex items-center justify-between sm:mb-1">
+                      <div className="mb-0.5 flex items-center gap-1.5 sm:mb-1">
                           <h3 className="text-[15px] font-semibold text-[#333] sm:text-[16px]">
                             Reading level
                           </h3>
@@ -258,10 +258,10 @@ export const AnalyzedView = () => {
                             onMouseEnter={preloadMethodologyModal}
                             onFocus={preloadMethodologyModal}
                             onTouchStart={preloadMethodologyModal}
-                            className="cursor-pointer touch-manipulation text-[#2c492e] hover:text-[#1f3321]"
+                          className="shrink-0 cursor-pointer touch-manipulation text-[#2c492e] hover:text-[#1f3321]"
                             aria-label="How we calculate reading level"
                           >
-                            <CircleHelp className="h-4 w-4 sm:h-5 sm:w-5" />
+                          <CircleHelp className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                           </button>
                         </div>
                         <p className="text-[11px] text-[#606060] sm:text-[12px]">
