@@ -222,7 +222,7 @@ export const AnalyzedView = () => {
           <div className="flex grid-cols-12 flex-col-reverse gap-3 overflow-hidden rounded-[12px] border border-[#ddd] sm:gap-5 lg:grid lg:h-[calc(100vh-222px)] lg:min-h-0 lg:flex-1 lg:grid-cols-5 lg:flex-col lg:gap-0">
             {/* Left side (40%): Analysis title, CTAs, cards, footer */}
             <div className="flex shrink-0 flex-col lg:col-span-2 lg:h-full lg:min-h-0 lg:overflow-y-auto">
-              <div className="flex h-full flex-col bg-[#fdfdfd] p-9 lg:border-r lg:border-[#ddd]">
+              <div className="flex h-full flex-col bg-[#fdfdfd] p-7 lg:border-r lg:border-[#ddd]">
                 {/* Top section: title + Edit text to the right of header */}
                 <div className="flex flex-col gap-6">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -434,7 +434,7 @@ export const AnalyzedView = () => {
 
             {/* Right side (60%): Analysis editor + Generate improved version CTA (same UI as DefaultView "Start analysis") */}
             <div className="flex flex-col bg-[rgba(100,123,105,1)] lg:col-span-3 lg:h-full lg:min-h-0 lg:overflow-hidden">
-              <div className="min-h-0 flex-1 p-[36px] lg:h-full lg:max-h-[calc(100vh-100px)]">
+              <div className="min-h-0 flex-1 p-7 lg:h-full lg:max-h-[calc(100vh-100px)]">
                 <div className="relative h-full">
                   <AnalysisEditor
                     value={text}

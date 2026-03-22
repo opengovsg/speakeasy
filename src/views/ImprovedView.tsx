@@ -399,7 +399,7 @@ export const ImprovedView = () => {
           {/* Main container: header + 3-column grid */}
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[12px] border border-[#ddd] bg-white lg:h-[calc(100vh-222px)] lg:min-h-0">
             {/* Header row: title + Start new (inside container) */}
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 p-5">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 p-7">
               <h1
                 className="text-[24px] leading-[28px] text-[#1A201B] lg:text-[32px] lg:leading-[36px]"
                 style={{ fontFamily: "Instrument Serif" }}
@@ -420,10 +420,10 @@ export const ImprovedView = () => {
             </div>
 
             {/* Content grid: on mobile/tablet, natural height + flow; on desktop (lg+), fixed height + scroll regions */}
-            <div className="flex min-h-0 flex-1 grid-cols-12 flex-col-reverse gap-3 overflow-hidden px-3 pt-0 pb-3 sm:gap-5 sm:px-5 sm:pt-0 sm:pb-5 lg:grid lg:h-0 lg:grid-cols-[minmax(0,30fr)_minmax(0,35fr)_minmax(0,35fr)] lg:flex-col lg:gap-5 lg:px-5 lg:pt-0 lg:pb-5">
+            <div className="flex min-h-0 flex-1 grid-cols-12 flex-col-reverse gap-3 overflow-hidden px-3 pt-0 pb-3 sm:gap-5 sm:px-7 sm:pt-0 sm:pb-5 lg:grid lg:h-0 lg:grid-cols-[minmax(0,30fr)_minmax(0,35fr)_minmax(0,35fr)] lg:flex-col lg:gap-5 lg:px-5 lg:pt-0 lg:pb-7">
               {/* Left side (40%): title, Start new, Reading level, Changes made — same order as AnalyzedView */}
               <div className="flex shrink-0 flex-col lg:col-span-1 lg:h-full lg:min-h-0 lg:overflow-y-auto">
-                <div className="flex h-full flex-col bg-[#fdfdfd] p-9 lg:p-0">
+                <div className="flex h-full flex-col bg-[#fdfdfd] p-7 lg:p-0">
                   {/* Desktop: Reading level card */}
                   <div className="shrink-0 lg:block">
                     <div className="rounded-md bg-white">

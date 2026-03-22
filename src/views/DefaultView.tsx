@@ -106,7 +106,7 @@ export const DefaultView = () => {
             {/* Left side (40%) */}
             <div className="flex shrink-0 flex-col bg-white lg:col-span-2 lg:h-full lg:min-h-0 lg:overflow-y-auto">
               {/* Left panel container */}
-              <div className="flex h-full flex-col bg-[#fdfdfd] p-9 lg:border-r lg:border-[#ddd]">
+              <div className="flex h-full flex-col bg-[#fdfdfd] p-7 lg:border-r lg:border-[#ddd]">
                 {/* Top section (A) */}
                 <div className="flex flex-col gap-6">
                   {/* A1: Logo */}
@@ -199,7 +199,7 @@ export const DefaultView = () => {
 
             {/* Right side: Editor (60%) */}
             <div className="flex flex-col bg-[rgba(100,123,105,1)] lg:col-span-3 lg:h-full lg:min-h-0 lg:overflow-hidden">
-              <div className="min-h-0 flex-1 p-[36px] lg:h-full lg:max-h-[calc(100vh-100px)]">
+              <div className="min-h-0 flex-1 p-7 lg:h-full lg:max-h-[calc(100vh-100px)]">
                 <div className="relative h-full">
                   <RichTextEditor
                     value={text}
