@@ -196,7 +196,7 @@ export const AnalyzedView = () => {
                     onClick={generateImprovedVersion}
                     disabled={generateDisabled}
                     className={cn(
-                      "flex w-full items-start justify-center gap-5 rounded-[6px] bg-[#39513B] px-6 py-3 text-[14px] font-medium text-white shadow-[0_4px_5.4px_rgba(24,34,24,0.46)]",
+                      "flex w-full items-start justify-center gap-5 rounded-[6px] bg-[#39513B] px-6 py-2 text-[14px] font-medium text-white shadow-[0_4px_5.4px_rgba(24,34,24,0.46)]",
                       generateDisabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
                     )}
                   >

@@ -85,7 +85,7 @@ export const DefaultView = () => {
                   !isEmpty ? (
                     <button
                       onClick={handleStartAnalysis}
-                      className="flex w-full cursor-pointer items-start justify-center gap-5 rounded-[6px] bg-[#39513B] px-6 py-3 text-[14px] font-medium text-white shadow-[0_4px_5.4px_rgba(24,34,24,0.46)]"
+                      className="flex w-full cursor-pointer items-start justify-center gap-5 rounded-[6px] bg-[#39513B] px-6 py-2 text-[14px] font-medium text-white shadow-[0_4px_5.4px_rgba(24,34,24,0.46)]"
                     >
                       Analyse this text →
                     </button>
@@ -220,7 +220,7 @@ export const DefaultView = () => {
                         <div className="w-full">
                           <button
                             onClick={handleStartAnalysis}
-                            className="w-full cursor-pointer rounded-md bg-[#2c492e] px-4 py-3 text-[14px] font-medium text-white shadow-[0_10px_25px_rgba(0,0,0,0.12)] transition-colors"
+                            className="w-full cursor-pointer rounded-md bg-[#2c492e] px-4 py-2 text-[14px] font-medium text-white shadow-[0_10px_25px_rgba(0,0,0,0.12)] transition-colors"
                           >
                             Analyse this text →
                           </button>
