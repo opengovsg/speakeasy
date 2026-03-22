@@ -51,13 +51,13 @@ export const StartNewModal = ({
               <div className="min-w-0">
                 <h2
                   id="start-new-modal-title"
-                  className="font-dm-sans text-[17px] font-semibold text-[#1a1a1a] sm:text-[18px]"
+                  className="text-[17px] font-semibold text-[#1a1a1a] sm:text-[18px]"
                 >
                   Start a new analysis?
                 </h2>
                 <p
                   id="start-new-modal-desc"
-                  className="mt-1 font-dm-sans text-[13px] leading-snug text-[#606060] sm:text-[14px]"
+                  className="mt-1  text-[13px] leading-snug text-[#606060] sm:text-[14px]"
                 >
                   Your current analysis and improved text will be cleared. Copy your improved text
                   first if you’d like to keep it.

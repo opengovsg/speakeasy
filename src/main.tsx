@@ -32,7 +32,7 @@ const AppShell = () => {
   const [acknowledged, setAcknowledged] = useSessionStorage("speakeasy-disclaimer-ack", false);
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-[#f4f5f4] font-dm-sans">
+    <div className="flex h-dvh flex-col overflow-hidden bg-[#f4f5f4]">
       <EntryDisclaimerModal isOpen={!acknowledged} onAcknowledge={() => setAcknowledged(true)} />
       <StickyBanner />
       <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">

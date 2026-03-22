@@ -60,7 +60,7 @@ export const EntryDisclaimerModal = ({ isOpen, onAcknowledge }: EntryDisclaimerM
               <img src={ogpLogo} alt="OGP" className="h-10 w-auto self-start object-contain" />
               <p
                 id="entry-disclaimer-desc"
-                className="font-dm-sans text-[14px] leading-normal text-[#333333] sm:text-[15px]"
+                className="text-[14px] leading-normal text-[#333333] sm:text-[15px]"
               >
                 This is an experimental prototype built during OGP's{" "}
                 <a
@@ -78,7 +78,7 @@ export const EntryDisclaimerModal = ({ isOpen, onAcknowledge }: EntryDisclaimerM
                 <button
                   type="button"
                   onClick={onAcknowledge}
-                  className="min-h-[44px] cursor-pointer touch-manipulation rounded-lg bg-[#030213] px-5 py-2.5 font-dm-sans text-[14px] font-semibold text-white hover:bg-[#0f0e1a] focus:ring-2 focus:ring-[#030213] focus:ring-offset-2 focus:outline-none sm:px-6 sm:text-[15px]"
+                  className="min-h-[44px] cursor-pointer touch-manipulation rounded-lg bg-[#030213] px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-[#0f0e1a] focus:ring-2 focus:ring-[#030213] focus:ring-offset-2 focus:outline-none sm:px-6 sm:text-[15px]"
                 >
                   I understand
                 </button>
