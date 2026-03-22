@@ -112,7 +112,7 @@ export const DefaultView = () => {
               {/* Left panel container */}
               <div className="flex h-full flex-col bg-[#fdfdfd] p-7 lg:border-r lg:border-[#ddd]">
                 {/* Top section (A) */}
-                <div className="flex flex-col gap-6">
+                <div className="flex flex-col gap-4">
                   {/* A1: Logo */}
                   <div
                     className="text-[24px] leading-[24px] text-[#1A201B]"
@@ -123,7 +123,7 @@ export const DefaultView = () => {
 
                   {/* A2: Heading */}
                   <h1
-                    className="text-[56px] leading-[56px] text-[#1A201B]"
+                    className="text-[clamp(32px,6vh,56px)] leading-[110%] text-[#1A201B]"
                     style={{ fontFamily: "Instrument Serif" }}
                   >
                     Make your
