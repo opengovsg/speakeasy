@@ -169,7 +169,7 @@ export const ImprovedView = () => {
             <div className="flex flex-col gap-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h1
-                  className="text-[40px] leading-[40px] text-[#1A201B]"
+                  className="text-[24px] sm:text-[40px] leading-[100%] text-[#1A201B]"
                   style={{ fontFamily: "Instrument Serif" }}
                 >
                   Improved
@@ -271,7 +271,7 @@ export const ImprovedView = () => {
           </div>
 
           {/* Rich text editor area */}
-          <div className="min-h-0 flex-1 bg-[rgba(100,123,105,1)] p-6">
+          <div className="min-h-120 flex-1 bg-[rgba(100,123,105,1)] p-6">
             <div className="flex h-full min-h-0 flex-col gap-3">
               <div className="flex min-h-[36px] shrink-0 items-center justify-between gap-3">
                 <div
@@ -420,7 +420,7 @@ export const ImprovedView = () => {
             </div>
 
             {/* Content grid: on mobile/tablet, natural height + flow; on desktop (lg+), fixed height + scroll regions */}
-            <div className="flex min-h-0 flex-1 grid-cols-12 flex-col-reverse gap-3 overflow-hidden px-3 pt-0 pb-3 sm:gap-5 sm:px-7 sm:pt-0 sm:pb-5 lg:grid lg:h-0 lg:grid-cols-[minmax(0,30fr)_minmax(0,35fr)_minmax(0,35fr)] lg:flex-col lg:gap-5 lg:px-5 lg:pt-0 lg:pb-7">
+            <div className="flex min-h-0 flex-1 grid-cols-12 flex-col-reverse gap-3 overflow-y-scroll px-3 pt-0 pb-3 sm:gap-5 sm:px-7 sm:pt-0 sm:pb-5 lg:grid lg:h-0 lg:grid-cols-[minmax(0,30fr)_minmax(0,35fr)_minmax(0,35fr)] lg:flex-col lg:gap-5 lg:px-5 lg:pt-0 lg:pb-7">
               {/* Left side (40%): title, Start new, Reading level, Changes made — same order as AnalyzedView */}
               <div className="flex shrink-0 flex-col lg:col-span-1 lg:h-full lg:min-h-0 lg:overflow-y-auto">
                 <div className="flex h-full flex-col bg-[#fdfdfd] p-7 lg:p-0">

@@ -82,14 +82,14 @@ export const AnalyzedView = () => {
     <>
       {/* Tablet and below: 3 sections within the view (hero, analysis editor, footer)
           Disclaimer banner is provided globally by `StickyBanner` above the view. */}
-      <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden lg:hidden">
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden border border-[#ddd]">
+      <div className="flex min-h-0 w-full flex-1 flex-col overflow-y-scroll lg:hidden">
+        <div className="flex min-h-0 flex-1 flex-col border border-[#ddd]">
           {/* Hero */}
           <div className="shrink-0 bg-[#fdfdfd] p-6">
             <div className="flex flex-col gap-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h1
-                  className="text-[40px] leading-[40px] text-[#1A201B]"
+                  className="text-[24px] sm:text-[40px] sm:leading-[40px] text-[#1A201B]"
                   style={{ fontFamily: "Instrument Serif" }}
                 >
                   Analysis
@@ -184,8 +184,7 @@ export const AnalyzedView = () => {
           </div>
 
           {/* Rich text editor */}
-          <div className="min-h-0 flex-1 bg-[rgba(100,123,105,1)] p-6">
-            <div className="h-full min-h-0">
+          <div className="flex-1 min-h-120 bg-[rgba(100,123,105,1)] p-6">
               <AnalysisEditor
                 value={text}
                 onChange={useAppStore.getState().setText}
@@ -205,7 +204,6 @@ export const AnalyzedView = () => {
                   </button>
                 }
               />
-            </div>
           </div>
 
           {/* Footer (sticky bottom within the view) */}
@@ -221,8 +219,8 @@ export const AnalyzedView = () => {
           {/* Content grid: on mobile/tablet, natural height + flow; on desktop (lg+), fixed height + scroll regions */}
           <div className="flex grid-cols-12 flex-col-reverse gap-3 overflow-hidden rounded-[12px] border border-[#ddd] sm:gap-5 lg:grid lg:h-[calc(100vh-222px)] lg:min-h-0 lg:flex-1 lg:grid-cols-5 lg:flex-col lg:gap-0">
             {/* Left side (40%): Analysis title, CTAs, cards, footer */}
-            <div className="flex shrink-0 flex-col lg:col-span-2 lg:h-full lg:min-h-0 lg:overflow-y-auto">
-              <div className="flex h-full flex-col bg-[#fdfdfd] p-7 lg:border-r lg:border-[#ddd]">
+            <div className="flex shrink-0 flex-col  bg-[#fdfdfd] lg:col-span-2 lg:h-full lg:min-h-0 lg:overflow-y-auto">
+              <div className="flex h-full flex-col p-7 lg:border-r lg:border-[#ddd]">
                 {/* Top section: title + Edit text to the right of header */}
                 <div className="flex flex-col gap-6">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -483,7 +481,6 @@ export const AnalyzedView = () => {
             title="Analysis details"
             titleId="analysis-details-modal-title"
             modalKey="analysis-details-modal"
-            panelClassName="font-dm-sans"
             contentClassName="rounded-b-none"
           >
             {/* Long sentences */}

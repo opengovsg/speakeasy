@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import landingImage1 from "../assets/landing-image-1.svg";
 import landingImage2 from "../assets/landing-image-2.svg";
 import { Footer } from "../components/Footer";
@@ -8,6 +9,7 @@ import { extractPlainTextFromHTML, getWords } from "../utils/textAnalysis";
 
 export const DefaultView = () => {
   const { text, setText, analyseText, setViewStep } = useAppStore();
+  const editorRef = useRef<HTMLDivElement>(null);
 
   const plainText = extractPlainTextFromHTML(text, document);
   const wordCount = getWords(plainText).length;
@@ -22,8 +24,8 @@ export const DefaultView = () => {
     <>
       {/* Tablet and below: 3 sections within the view (hero, RTE, footer).
           The disclaimer banner is provided globally by `StickyBanner` above the view. */}
-      <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden lg:hidden">
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden border border-[#ddd]">
+      <div className="flex min-h-0 w-full flex-1 flex-col lg:hidden">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-scroll border border-[#ddd]">
           {/* Hero */}
           <div className="shrink-0 bg-[#fdfdfd] p-6">
             <div className="flex flex-col gap-5">
@@ -43,7 +45,6 @@ export const DefaultView = () => {
 
               <div
                 className="grid grid-cols-2 gap-6 text-[#4E5550]"
-                style={{ fontFamily: "Plus Jakarta Sans" }}
               >
                 <p className="text-[12px] leading-[18px] font-medium">
                   ✷ Understand your writing’s reading level to comply with Digital Service Standards
@@ -58,17 +59,20 @@ export const DefaultView = () => {
               {isEmpty && (
                 <button
                   type="button"
-                  onClick={() => setText(DEMO_TEXT)}
+                  onClick={() => {
+                    setText(DEMO_TEXT);
+                    editorRef.current?.scrollIntoView({ behavior: "smooth" });
+                  }}
                   className="inline-flex w-full cursor-pointer items-center justify-center gap-[10px] rounded-[6px] bg-[#39513B] px-4 py-[10px] text-[14px] font-medium text-white transition-colors hover:bg-[#2c3c2d]"
                 >
-                  View sample text
+                  Try with sample text
                 </button>
               )}
             </div>
           </div>
 
           {/* Rich text editor */}
-          <div className="min-h-0 flex-1 bg-[rgba(100,123,105,1)] p-6">
+          <div ref={editorRef} className="min-h-120 flex-1 bg-[rgba(100,123,105,1)] p-6">
             <div className="h-full min-h-0">
               <RichTextEditor
                 value={text}
@@ -168,13 +172,12 @@ export const DefaultView = () => {
                       <div className="flex flex-col gap-2">
                         <h2
                           className="text-[20px] leading-[30px] font-semibold text-[#1A201B]"
-                          style={{ fontFamily: "Plus Jakarta Sans" }}
+                        
                         >
                           See it in action
                         </h2>
                         <p
                           className="text-[14px] leading-[21px] font-medium text-[#1A201B]"
-                          style={{ fontFamily: "Plus Jakarta Sans" }}
                         >
                           See how we can simplify guidelines on what to do if you’ve lost your
                           passport.
@@ -186,7 +189,7 @@ export const DefaultView = () => {
                         onClick={() => setText(DEMO_TEXT)}
                         className="inline-flex cursor-pointer items-center justify-center gap-[10px] self-start rounded-[6px] bg-[#39513B] px-4 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#2c3c2d]"
                       >
-                        View sample text
+                        Try with sample text
                       </button>
                     </div>
                   </div>
