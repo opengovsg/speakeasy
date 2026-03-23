@@ -169,7 +169,7 @@ export const ImprovedView = () => {
             <div className="flex flex-col gap-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h1
-                  className="text-[24px] sm:text-[40px] leading-[100%] text-[#1A201B]"
+                  className="text-[24px] leading-[100%] text-[#1A201B] sm:text-[40px]"
                   style={{ fontFamily: "Instrument Serif" }}
                 >
                   Improved

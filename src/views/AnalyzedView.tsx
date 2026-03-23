@@ -89,7 +89,7 @@ export const AnalyzedView = () => {
             <div className="flex flex-col gap-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h1
-                  className="text-[24px] sm:text-[40px] sm:leading-[40px] text-[#1A201B]"
+                  className="text-[24px] text-[#1A201B] sm:text-[40px] sm:leading-[40px]"
                   style={{ fontFamily: "Instrument Serif" }}
                 >
                   Analysis
@@ -184,26 +184,26 @@ export const AnalyzedView = () => {
           </div>
 
           {/* Rich text editor */}
-          <div className="flex-1 min-h-120 bg-[rgba(100,123,105,1)] p-6">
-              <AnalysisEditor
-                value={text}
-                onChange={useAppStore.getState().setText}
-                longSentences={detectedLongSentences}
-                acronyms={detectedAcronyms}
-                floatingBottom={
-                  <button
-                    type="button"
-                    onClick={generateImprovedVersion}
-                    disabled={generateDisabled}
-                    className={cn(
-                      "flex w-full items-start justify-center gap-5 rounded-[6px] bg-[#39513B] px-6 py-2 text-[14px] font-medium text-white shadow-[0_4px_5.4px_rgba(24,34,24,0.46)]",
-                      generateDisabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
-                    )}
-                  >
-                    {isGenerating ? "Generating..." : "Generate improved version"}
-                  </button>
-                }
-              />
+          <div className="min-h-120 flex-1 bg-[rgba(100,123,105,1)] p-6">
+            <AnalysisEditor
+              value={text}
+              onChange={useAppStore.getState().setText}
+              longSentences={detectedLongSentences}
+              acronyms={detectedAcronyms}
+              floatingBottom={
+                <button
+                  type="button"
+                  onClick={generateImprovedVersion}
+                  disabled={generateDisabled}
+                  className={cn(
+                    "flex w-full items-start justify-center gap-5 rounded-[6px] bg-[#39513B] px-6 py-2 text-[14px] font-medium text-white shadow-[0_4px_5.4px_rgba(24,34,24,0.46)]",
+                    generateDisabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
+                  )}
+                >
+                  {isGenerating ? "Generating..." : "Generate improved version"}
+                </button>
+              }
+            />
           </div>
 
           {/* Footer (sticky bottom within the view) */}
