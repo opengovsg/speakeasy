@@ -22,7 +22,7 @@
     "@ai-sdk/openai-compatible": "^2.0.35",
     "@hono-rate-limiter/redis": "^0.1.4",
     "@hono/node-server": "^1.19.11",
-    "@opengovsg/confetti": "^0.1.3",
+    "@opengovsg/confetti": "^0.1.4",
     "@promptshield/core": "^1.0.0",
     "@tanstack/react-query": "^5.91.2",
     "@tiptap/core": "^3.20.4",
