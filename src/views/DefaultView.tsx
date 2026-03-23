@@ -1,4 +1,5 @@
 import { useRef } from "react";
+
 import landingImage1 from "../assets/landing-image-1.svg";
 import landingImage2 from "../assets/landing-image-2.svg";
 import { Footer } from "../components/Footer";
@@ -43,9 +44,7 @@ export const DefaultView = () => {
                 Make your government writing readable.
               </h1>
 
-              <div
-                className="grid grid-cols-2 gap-6 text-[#4E5550]"
-              >
+              <div className="grid grid-cols-2 gap-6 text-[#4E5550]">
                 <p className="text-[12px] leading-[18px] font-medium">
                   ✷ Understand your writing’s reading level to comply with Digital Service Standards
                   (DSS).
@@ -170,15 +169,10 @@ export const DefaultView = () => {
                   <div className="rounded-[4px] bg-[rgba(241,244,241,1)] p-5">
                     <div className="flex flex-col gap-4">
                       <div className="flex flex-col gap-2">
-                        <h2
-                          className="text-[20px] leading-[30px] font-semibold text-[#1A201B]"
-                        
-                        >
+                        <h2 className="text-[20px] leading-[30px] font-semibold text-[#1A201B]">
                           See it in action
                         </h2>
-                        <p
-                          className="text-[14px] leading-[21px] font-medium text-[#1A201B]"
-                        >
+                        <p className="text-[14px] leading-[21px] font-medium text-[#1A201B]">
                           See how we can simplify guidelines on what to do if you’ve lost your
                           passport.
                         </p>
