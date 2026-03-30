@@ -82,14 +82,14 @@ export const AnalyzedView = () => {
     <>
       {/* Tablet and below: 3 sections within the view (hero, analysis editor, footer)
           Disclaimer banner is provided globally by `StickyBanner` above the view. */}
-      <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden lg:hidden">
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden border border-[#ddd]">
+      <div className="flex min-h-0 w-full flex-1 flex-col overflow-y-scroll lg:hidden">
+        <div className="flex min-h-0 flex-1 flex-col border border-[#ddd]">
           {/* Hero */}
           <div className="shrink-0 bg-[#fdfdfd] p-6">
             <div className="flex flex-col gap-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h1
-                  className="text-[40px] leading-[40px] text-[#1A201B]"
+                  className="text-[24px] text-[#1A201B] sm:text-[40px] sm:leading-[40px]"
                   style={{ fontFamily: "Instrument Serif" }}
                 >
                   Analysis
@@ -184,28 +184,26 @@ export const AnalyzedView = () => {
           </div>
 
           {/* Rich text editor */}
-          <div className="min-h-0 flex-1 bg-[rgba(100,123,105,1)] p-6">
-            <div className="h-full min-h-0">
-              <AnalysisEditor
-                value={text}
-                onChange={useAppStore.getState().setText}
-                longSentences={detectedLongSentences}
-                acronyms={detectedAcronyms}
-                floatingBottom={
-                  <button
-                    type="button"
-                    onClick={generateImprovedVersion}
-                    disabled={generateDisabled}
-                    className={cn(
-                      "flex w-full items-start justify-center gap-5 rounded-[6px] bg-[#39513B] px-6 py-3 text-[14px] font-medium text-white shadow-[0_4px_5.4px_rgba(24,34,24,0.46)]",
-                      generateDisabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
-                    )}
-                  >
-                    {isGenerating ? "Generating..." : "Generate improved version"}
-                  </button>
-                }
-              />
-            </div>
+          <div className="min-h-120 flex-1 bg-[rgba(100,123,105,1)] p-6">
+            <AnalysisEditor
+              value={text}
+              onChange={useAppStore.getState().setText}
+              longSentences={detectedLongSentences}
+              acronyms={detectedAcronyms}
+              floatingBottom={
+                <button
+                  type="button"
+                  onClick={generateImprovedVersion}
+                  disabled={generateDisabled}
+                  className={cn(
+                    "flex w-full items-start justify-center gap-5 rounded-[6px] bg-[#39513B] px-6 py-2 text-[14px] font-medium text-white shadow-[0_4px_5.4px_rgba(24,34,24,0.46)]",
+                    generateDisabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
+                  )}
+                >
+                  {isGenerating ? "Generating..." : "Generate improved version"}
+                </button>
+              }
+            />
           </div>
 
           {/* Footer (sticky bottom within the view) */}
@@ -221,8 +219,8 @@ export const AnalyzedView = () => {
           {/* Content grid: on mobile/tablet, natural height + flow; on desktop (lg+), fixed height + scroll regions */}
           <div className="flex grid-cols-12 flex-col-reverse gap-3 overflow-hidden rounded-[12px] border border-[#ddd] sm:gap-5 lg:grid lg:h-[calc(100vh-222px)] lg:min-h-0 lg:flex-1 lg:grid-cols-5 lg:flex-col lg:gap-0">
             {/* Left side (40%): Analysis title, CTAs, cards, footer */}
-            <div className="flex shrink-0 flex-col lg:col-span-2 lg:h-full lg:min-h-0 lg:overflow-y-auto">
-              <div className="flex h-full flex-col bg-[#fdfdfd] p-9 lg:border-r lg:border-[#ddd]">
+            <div className="flex shrink-0 flex-col  bg-[#fdfdfd] lg:col-span-2 lg:h-full lg:min-h-0 lg:overflow-y-auto">
+              <div className="flex h-full flex-col p-7 lg:border-r lg:border-[#ddd]">
                 {/* Top section: title + Edit text to the right of header */}
                 <div className="flex flex-col gap-6">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -434,7 +432,7 @@ export const AnalyzedView = () => {
 
             {/* Right side (60%): Analysis editor + Generate improved version CTA (same UI as DefaultView "Start analysis") */}
             <div className="flex flex-col bg-[rgba(100,123,105,1)] lg:col-span-3 lg:h-full lg:min-h-0 lg:overflow-hidden">
-              <div className="min-h-0 flex-1 p-[36px] lg:h-full lg:max-h-[calc(100vh-100px)]">
+              <div className="min-h-0 flex-1 p-7 lg:h-full lg:max-h-[calc(100vh-100px)]">
                 <div className="relative h-full">
                   <AnalysisEditor
                     value={text}
@@ -483,7 +481,6 @@ export const AnalyzedView = () => {
             title="Analysis details"
             titleId="analysis-details-modal-title"
             modalKey="analysis-details-modal"
-            panelClassName="font-dm-sans"
             contentClassName="rounded-b-none"
           >
             {/* Long sentences */}

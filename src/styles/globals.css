@@ -2,9 +2,9 @@
 
 :root {
   --font-size: 16px;
-  --font-dm-sans: "DM Sans", sans-serif;
   --font-inter: "Inter", sans-serif;
   --font-instrument-serif: "Instrument Serif", serif;
+  --font-dm-sans: "DM Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-plus-jakarta-sans:
     "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --background: #ffffff;
@@ -122,7 +122,6 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --font-dm-sans: "DM Sans", sans-serif;
   --font-inter: "Inter", sans-serif;
 }
 
@@ -199,9 +198,6 @@ html {
 }
 
 /* Global font family utilities (use :root variables so they work everywhere) */
-.font-dm-sans {
-  font-family: var(--font-dm-sans);
-}
 .font-inter {
   font-family: var(--font-inter);
 }

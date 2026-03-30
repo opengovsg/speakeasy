@@ -13,7 +13,7 @@ export const MethodologyModal = ({ isOpen, onClose }: MethodologyModalProps) => 
       title="Understanding Readability Scores"
       titleId="methodology-modal-title"
       modalKey="methodology-modal"
-      panelClassName="max-w-2xl min-h-0 max-h-[90vh] sm:max-h-[80vh] font-dm-sans"
+      panelClassName="max-w-2xl min-h-0 max-h-[90vh] sm:max-h-[80vh]"
       contentClassName="p-4 sm:p-6 space-y-4 sm:space-y-6 rounded-b-none"
     >
       {/* Flesch Reading Ease */}

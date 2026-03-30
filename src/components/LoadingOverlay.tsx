@@ -46,7 +46,7 @@ export const LoadingOverlay = () => {
         </div>
 
         {/* Typing message below progress bar — single message, slower typing */}
-        <div className="flex w-full min-w-0 shrink-0 items-center justify-center overflow-hidden font-dm-sans text-[13px] font-medium text-[#333] sm:text-[14px] lg:text-[16px]">
+        <div className="flex w-full min-w-0 shrink-0 items-center justify-center overflow-hidden text-[13px] font-medium text-[#333] sm:text-[14px] lg:text-[16px]">
           <TypeAnimation
             sequence={[messageText]}
             wrapper="span"
