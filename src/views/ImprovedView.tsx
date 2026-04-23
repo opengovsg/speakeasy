@@ -162,8 +162,8 @@ export const ImprovedView = () => {
   const mobileView = (
     <>
       {/* Tablet and below: 3 sections within the view (hero, editor, sticky footer) */}
-      <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden lg:hidden">
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden border border-[#ddd]">
+      <div className="flex min-h-0 w-full flex-1 flex-col lg:hidden">
+        <div className="flex min-h-0 flex-1 flex-col border border-[#ddd]">
           {/* Hero */}
           <div className="shrink-0 bg-[#fdfdfd] p-6">
             <div className="flex flex-col gap-5">
