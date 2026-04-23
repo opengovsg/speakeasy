@@ -268,7 +268,7 @@ export const ImprovedVersionViewer = ({
   }, [handleMouseOver, handleMouseOut]);
 
   return (
-    <div className="flex h-full min-h-0 flex-col rounded-lg border border-[#ddd] bg-white">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-[#ddd] bg-white">
       {/* Legend — responsive padding (AnalysisTextViewer-style) */}
       <div className="flex shrink-0 items-center gap-4 border-b border-[#ddd] bg-[#f8f9fa] p-3 text-xs">
         <div className="flex items-center gap-2 text-xs">
