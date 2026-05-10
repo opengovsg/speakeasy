@@ -3,9 +3,7 @@ import { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Routes, Route, Outlet } from "react-router-dom";
 import { Toaster } from "sileo";
-import { useSessionStorage } from "usehooks-ts";
 
-import { EntryDisclaimerModal } from "./components/EntryDisclaimerModal.tsx";
 import { StickyBanner } from "./components/StickyBanner.tsx";
 import { HomeView } from "./views/HomeView.tsx";
 import "./index.css";
@@ -29,11 +27,8 @@ const queryClient = new QueryClient({
 });
 
 const AppShell = () => {
-  const [acknowledged, setAcknowledged] = useSessionStorage("speakeasy-disclaimer-ack", false);
-
   return (
     <div className="flex h-dvh flex-col bg-[#f4f5f4]">
-      <EntryDisclaimerModal isOpen={!acknowledged} onAcknowledge={() => setAcknowledged(true)} />
       <StickyBanner />
       <div className="flex min-h-0 w-full flex-1 flex-col">
         <Outlet />
