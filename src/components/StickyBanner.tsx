@@ -5,8 +5,8 @@ export const StickyBanner = () => (
     <div className="mx-auto flex max-w-[1400px] items-center justify-center gap-1.5 sm:gap-2">
       <Info className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
       <p className="text-[14px] leading-[20px]">
-        This is a prototype, available for testing and feedback purposes only. It may change or be
-        discontinued without notice.{" "}
+        This product is a limited release. It is available for use, but may change or be
+        discontinued in the future.{" "}
         <a
           href="https://www.hack.gov.sg/about-hfpg/"
           target="_blank"
