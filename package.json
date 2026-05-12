@@ -72,7 +72,7 @@
     "storybook": "^10.3.6",
     "table": "^6.9.0",
     "tailwindcss": "^4.3.0",
-    "vercel": "^50.44.0",
+    "vercel": "^53.4.0",
     "vite": "^8.0.11"
   }
 }
