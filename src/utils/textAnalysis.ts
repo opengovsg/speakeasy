@@ -2,7 +2,7 @@ import { decodeHTML } from "entities";
 import sanitizeHtml from "sanitize-html";
 
 import { SANITIZE_HTML_ANALYSIS_OPTIONS } from "../lib/sanitizeHtmlConfig";
-import { isAcronym } from "./acronyms";
+import { detectAcronymForm } from "./acronyms";
 import { allWhitelistedWords } from "./allWhitelistedWords";
 import { getWords } from "./getWords";
 import { countSyllables, detectJargon } from "./jargon";
@@ -196,8 +196,9 @@ export const getSentences = (text: string): string[] => {
     abbreviationMap[placeholder] = abbr;
     // Escape abbreviation for safe use in RegExp
     const escaped = escapeRegExp(abbr);
-    // Use simple replace with regex - much faster
-    processedText = processedText.replace(new RegExp(escaped, "gi"), placeholder);
+    // Anchor with \b so short abbreviations (e.g. "Ms.") don't match as suffixes
+    // of regular words (e.g. "forms."), which would swallow the sentence period.
+    processedText = processedText.replace(new RegExp(`\\b${escaped}`, "gi"), placeholder);
   });
 
   // Protect numbered list markers (1., 2., 3., etc.) and lettered lists (a., b., c.)
@@ -316,10 +317,20 @@ function analyzePlainText(plainText: string): PlainTextAnalysisResult {
   const jargonWords = jargonDetectionResult.jargon;
 
   const acronyms = new Set<string>();
-  words.forEach((word) => {
-    const cleanWord = word.replace(/[^a-zA-Z&]/g, "");
-    if (isAcronym(cleanWord, allWhitelistedWords)) acronyms.add(cleanWord);
-  });
+  for (let i = 0; i < words.length; i++) {
+    const form = detectAcronymForm(words[i], allWhitelistedWords);
+    if (form) acronyms.add(form);
+
+    // Also check consecutive word pairs so blacklist entries with internal
+    // whitespace (e.g. "Sec 1") remain reachable.
+    if (i + 1 < words.length) {
+      const pairForm = detectAcronymForm(
+        `${words[i]} ${words[i + 1]}`,
+        allWhitelistedWords,
+      );
+      if (pairForm) acronyms.add(pairForm);
+    }
+  }
 
   return {
     metrics: {

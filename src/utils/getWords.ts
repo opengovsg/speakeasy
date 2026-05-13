@@ -13,6 +13,10 @@ export const getWords = (text: string): string[] => {
     .split(/\s+/)
     .filter((w) => w.length > 0)
     .map((w) => {
+      // Detect list markers ("1.", "23.", "a.") before stripping punctuation so
+      // we can drop them entirely instead of leaving a bare digit/letter behind.
+      if (/^(\d{1,3}|[a-z])\.$/i.test(w)) return "";
+
       // Strip trailing punctuation for word detection
       // But keep hyphens, apostrophes, and periods in numbers (3.5)
       return w.replace(/[.,!?;:]+$/, "");
@@ -22,15 +26,6 @@ export const getWords = (text: string): string[] => {
 
       // Filter out standalone punctuation
       if (/^[.,!?;:]+$/.test(w)) return false;
-
-      // Filter out list markers: 1-3 digits or single letter followed by period
-      // This matches: "1.", "2.", "99." but NOT "2025", "2025" (after stripping period)
-      // We check the original pattern before stripping
-      if (/^(\d{1,3}|[a-z])$/i.test(w)) {
-        // Could be a list marker number, but we need context
-        // For now, keep all numbers
-        return true;
-      }
 
       // Filter out bullet point symbols
       if (/^[•\-*+]$/.test(w)) return false;
