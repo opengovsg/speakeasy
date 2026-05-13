@@ -118,6 +118,26 @@ describe("getSentences", () => {
     const text = "First paragraph.\n\nSecond paragraph.";
     expect(getSentences(text)).toEqual(["First paragraph.", "Second paragraph."]);
   });
+
+  // Regression: abbreviation regex had no word boundary, so "Ms." was
+  // matching inside "forms.", "Co." inside "Mexico.", etc. — swallowing
+  // the trailing period and merging adjacent sentences.
+  describe("abbreviation suffix matches", () => {
+    test("splits 'forms. Please' into two sentences (Ms. should not match inside forms.)", () => {
+      const text = "Many forms. Please check them.";
+      expect(getSentences(text)).toEqual(["Many forms.", "Please check them."]);
+    });
+
+    test("splits 'Mexico. Then' into two sentences (Co. should not match inside Mexico.)", () => {
+      const text = "I visited Mexico. Then home.";
+      expect(getSentences(text)).toEqual(["I visited Mexico.", "Then home."]);
+    });
+
+    test("still treats real Ms./Co. abbreviations as non-terminal", () => {
+      const text = "Ms. Smith works at Acme Co. and visits often.";
+      expect(getSentences(text)).toEqual(["Ms. Smith works at Acme Co. and visits often."]);
+    });
+  });
 });
 
 describe("calculateReadability", () => {

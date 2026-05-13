@@ -1,6 +1,6 @@
 import { describe, test, expect } from "bun:test";
 
-import { isAcronym } from "./acronyms";
+import { detectAcronymForm, isAcronym } from "./acronyms";
 
 describe("isAcronym", () => {
   test("returns true for uppercase words of 3 or more characters", () => {
@@ -67,5 +67,45 @@ describe("isAcronym", () => {
   test("strips non-letter characters before checking (except &)", () => {
     expect(isAcronym("CPF.")).toBe(true);
     expect(isAcronym("(MRT)")).toBe(true);
+  });
+
+  // Regression: blacklist entries with digits (e.g. "P1") or internal
+  // whitespace (e.g. "Sec 1") were unreachable because the regex strip ran
+  // before the lookup.
+  describe("blacklist entries with digits/whitespace", () => {
+    test("detects P1 (digit-suffixed blacklist entry)", () => {
+      expect(isAcronym("P1")).toBe(true);
+    });
+
+    test("detects Sec 1 (multi-token blacklist entry) via raw lookup", () => {
+      expect(isAcronym("Sec 1")).toBe(true);
+    });
+  });
+});
+
+describe("detectAcronymForm", () => {
+  test("returns the cleaned form for standard acronyms", () => {
+    expect(detectAcronymForm("CPF")).toBe("CPF");
+    expect(detectAcronymForm("(MRT)")).toBe("MRT");
+  });
+
+  test("returns null for non-acronyms", () => {
+    expect(detectAcronymForm("hello")).toBe(null);
+    expect(detectAcronymForm("Cpf")).toBe(null);
+  });
+
+  test("returns the raw form when blacklist matches before cleaning", () => {
+    expect(detectAcronymForm("P1")).toBe("P1");
+    expect(detectAcronymForm("Sec 1")).toBe("Sec 1");
+  });
+
+  test("respects commonWords exclusion", () => {
+    const commonWords = new Set(["usa"]);
+    expect(detectAcronymForm("USA", commonWords)).toBe(null);
+  });
+
+  test("respects file type and units exclusion", () => {
+    expect(detectAcronymForm("PDF")).toBe(null);
+    expect(detectAcronymForm("KG")).toBe(null);
   });
 });

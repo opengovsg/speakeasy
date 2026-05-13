@@ -42,4 +42,34 @@ describe("getWords", () => {
     const text = "Travel tips\nGuidance here";
     expect(getWords(text)).toEqual(["Travel", "tips", "Guidance", "here"]);
   });
+
+  // Regression: list markers were leaking through as bare digits/letters
+  // ("1." -> "1") and inflating word count, skewing Flesch-Kincaid grade.
+  describe("list markers", () => {
+    test("excludes numeric list marker at start of phrase", () => {
+      expect(getWords("1. Property tax")).toEqual(["Property", "tax"]);
+    });
+
+    test("excludes multi-digit list markers", () => {
+      expect(getWords("23. Property tax")).toEqual(["Property", "tax"]);
+    });
+
+    test("excludes lettered list markers", () => {
+      expect(getWords("a. First option")).toEqual(["First", "option"]);
+      expect(getWords("B. Second option")).toEqual(["Second", "option"]);
+    });
+
+    test("still keeps year-like numbers (4+ digits)", () => {
+      expect(getWords("Budget 2025")).toEqual(["Budget", "2025"]);
+    });
+
+    test("still keeps decimal numbers", () => {
+      expect(getWords("The rate is 3.5 percent")).toEqual(["The", "rate", "is", "3.5", "percent"]);
+    });
+
+    test("excludes markers across multi-line numbered lists", () => {
+      const text = "1. First item\n2. Second item\n3. Third item";
+      expect(getWords(text)).toEqual(["First", "item", "Second", "item", "Third", "item"]);
+    });
+  });
 });
