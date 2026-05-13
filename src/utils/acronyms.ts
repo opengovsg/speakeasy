@@ -291,10 +291,7 @@ const unitsAndMeasurements = new Set([
 // Returns the detected acronym form (raw or cleaned) or null.
 // Checks the raw input against the blacklist first so entries with digits or
 // spaces (e.g. "P1", "Sec 1") remain reachable.
-export const detectAcronymForm = (
-  word: string,
-  commonWords?: Set<string>,
-): string | null => {
+export const detectAcronymForm = (word: string, commonWords?: Set<string>): string | null => {
   const trimmed = word.trim();
 
   // Check raw input against blacklist (supports entries with digits/whitespace)

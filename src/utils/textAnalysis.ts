@@ -325,10 +325,7 @@ function analyzePlainText(plainText: string): PlainTextAnalysisResult {
     // Also check consecutive word pairs so blacklist entries with internal
     // whitespace (e.g. "Sec 1") remain reachable.
     if (i + 1 < words.length) {
-      const pairForm = detectAcronymForm(
-        `${words[i]} ${words[i + 1]}`,
-        allWhitelistedWords,
-      );
+      const pairForm = detectAcronymForm(`${words[i]} ${words[i + 1]}`, allWhitelistedWords);
       if (pairForm) acronyms.add(pairForm);
     }
   }
