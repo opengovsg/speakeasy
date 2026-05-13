@@ -38,9 +38,9 @@ Scanned **{filesScanned}** files, **{filesTimedOut}** timed out, **{filesErrored
 
 ### Findings ({totalFindings} total)
 
-| # | Severity | Skill | File | Title |
-|---|----------|-------|------|-------|
-| 1 | **HIGH** | security-review | `src/db/query.ts:42` | SQL injection in query builder |
+| #   | Severity | Skill           | File                 | Title                          |
+| --- | -------- | --------------- | -------------------- | ------------------------------ |
+| 1   | **HIGH** | security-review | `src/db/query.ts:42` | SQL injection in query builder |
 ```
 
 Bold severity for high and above.

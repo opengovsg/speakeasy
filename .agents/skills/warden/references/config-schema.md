@@ -92,18 +92,21 @@ fixBranchPrefix = "security-fix"       # Branch name prefix
 ```
 
 **Trigger types:**
+
 - `pull_request` - Triggers on PR events
 - `local` - Local CLI only (will not run in CI)
 - `schedule` - Cron schedule (GitHub Action only)
 
-All skills run locally regardless of trigger type. Skills with no triggers run everywhere (wildcard). Use `type = "local"` for skills that should *only* run locally.
+All skills run locally regardless of trigger type. Skills with no triggers run everywhere (wildcard). Use `type = "local"` for skills that should _only_ run locally.
 
 **Actions (for pull_request):**
+
 - `opened`, `synchronize`, `reopened`, `closed`
 
 ## Severity Values
 
 Used in `failOn` and `reportOn`:
+
 - `high` - Must fix before merge
 - `medium` - Worth reviewing
 - `low` - Minor improvement
@@ -112,6 +115,7 @@ Used in `failOn` and `reportOn`:
 ## Built-in Skip Patterns
 
 Always skipped (cannot be overridden):
+
 - Package locks: `pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`, `Cargo.lock`, etc.
 - Minified files: `**/*.min.js`, `**/*.min.css`
 - Build artifacts: `dist/`, `build/`, `node_modules/`, `.next/`, `__pycache__/`
@@ -119,12 +123,12 @@ Always skipped (cannot be overridden):
 
 ## Environment Variables
 
-| Variable | Purpose |
-|----------|---------|
-| `WARDEN_ANTHROPIC_API_KEY` | Claude API key (required) |
-| `WARDEN_MODEL` | Default model (lowest priority) |
-| `WARDEN_STATE_DIR` | Override cache location (default: `~/.local/warden`) |
-| `WARDEN_SKILL_CACHE_TTL` | Cache TTL in seconds for unpinned remotes (default: 86400) |
+| Variable                   | Purpose                                                    |
+| -------------------------- | ---------------------------------------------------------- |
+| `WARDEN_ANTHROPIC_API_KEY` | Claude API key (required)                                  |
+| `WARDEN_MODEL`             | Default model (lowest priority)                            |
+| `WARDEN_STATE_DIR`         | Override cache location (default: `~/.local/warden`)       |
+| `WARDEN_SKILL_CACHE_TTL`   | Cache TTL in seconds for unpinned remotes (default: 86400) |
 
 ## Model Precedence (highest to lowest)
 

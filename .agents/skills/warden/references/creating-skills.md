@@ -26,10 +26,12 @@ allowed-tools: Read Grep Glob
 [Analysis instructions for the agent]
 
 ## What to Look For
+
 - Specific issue type 1
 - Specific issue type 2
 
 ## Output Format
+
 Report findings with severity, location, and suggested fix.
 ```
 

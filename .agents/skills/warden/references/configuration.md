@@ -55,6 +55,7 @@ actions = ["opened", "synchronize"]
 ## Common Patterns
 
 **Strict checks on critical files:**
+
 ```toml
 [[skills]]
 name = "my-skill"
@@ -69,6 +70,7 @@ actions = ["opened", "synchronize"]
 ```
 
 **Skip test files:**
+
 ```toml
 [[skills]]
 name = "my-skill"
@@ -77,6 +79,7 @@ ignorePaths = ["**/*.test.ts", "**/*.spec.ts"]
 ```
 
 **Whole-file analysis for configs:**
+
 ```toml
 [[defaults.chunking.filePatterns]]
 pattern = "*.config.*"
@@ -106,26 +109,29 @@ From highest to lowest priority:
 
 ## Environment Variables
 
-| Variable | Purpose |
-|----------|---------|
+| Variable                   | Purpose                                                         |
+| -------------------------- | --------------------------------------------------------------- |
 | `WARDEN_ANTHROPIC_API_KEY` | Claude API key (required unless using Claude Code subscription) |
-| `WARDEN_MODEL` | Default model (lowest priority) |
-| `WARDEN_STATE_DIR` | Override cache location (default: `~/.local/warden`) |
-| `WARDEN_SKILL_CACHE_TTL` | Cache TTL in seconds for unpinned remotes (default: 86400) |
+| `WARDEN_MODEL`             | Default model (lowest priority)                                 |
+| `WARDEN_STATE_DIR`         | Override cache location (default: `~/.local/warden`)            |
+| `WARDEN_SKILL_CACHE_TTL`   | Cache TTL in seconds for unpinned remotes (default: 86400)      |
 
 ## Troubleshooting
 
 **No findings reported:**
+
 - Check `--report-on` threshold (default shows all)
 - Verify skill matches file types in `paths`
 - Use `-v` to see which files are being analyzed
 
 **Files being skipped:**
+
 - Built-in skip patterns: lock files, minified, `node_modules/`, `dist/`
 - Check `ignorePaths` in config
 - Use `-vv` to see skip reasons
 
 **Token/cost issues:**
+
 - Reduce `maxTurns` (default: 50)
 - Use chunking settings to control chunk size
 - Filter to relevant files with `paths`

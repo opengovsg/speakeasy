@@ -20,11 +20,11 @@ uv run <skill-root>/scripts/organize.py ${SWEEP_DIR}
 ```markdown
 ## Sweep Complete
 
-| Metric | Count |
-|--------|-------|
-| Files scanned | {filesScanned} |
-| Findings verified | {verified} |
-| PRs created | {prsCreated} |
+| Metric            | Count              |
+| ----------------- | ------------------ |
+| Files scanned     | {filesScanned}     |
+| Findings verified | {verified}         |
+| PRs created       | {prsCreated}       |
 | Security findings | {securityFindings} |
 
 Full report: `{summaryPath}`

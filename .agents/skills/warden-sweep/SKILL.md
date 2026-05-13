@@ -18,17 +18,17 @@ Output goes to `.warden/sweeps/<run-id>/`.
 
 Load only the reference for the current phase:
 
-| Need | Read |
-|------|------|
-| Script arguments, outputs, and side effects | `references/script-interfaces.md` |
-| Phase 1 scan workflow | `references/scan-phase.md` |
-| Phase 2 verification workflow | `references/verify-phase.md` |
-| Phase 3 tracking issue workflow | `references/issue-phase.md` |
-| Phase 4 patch and draft PR workflow | `references/patch-phase.md` |
-| Phase 5 organize and final report workflow | `references/organize-phase.md` |
-| Resume behavior and artifact layout | `references/resume-and-artifacts.md` |
-| Verification task prompt template | `references/verify-prompt.md` |
-| Patch task prompt template | `references/patch-prompt.md` |
+| Need                                        | Read                                 |
+| ------------------------------------------- | ------------------------------------ |
+| Script arguments, outputs, and side effects | `references/script-interfaces.md`    |
+| Phase 1 scan workflow                       | `references/scan-phase.md`           |
+| Phase 2 verification workflow               | `references/verify-phase.md`         |
+| Phase 3 tracking issue workflow             | `references/issue-phase.md`          |
+| Phase 4 patch and draft PR workflow         | `references/patch-phase.md`          |
+| Phase 5 organize and final report workflow  | `references/organize-phase.md`       |
+| Resume behavior and artifact layout         | `references/resume-and-artifacts.md` |
+| Verification task prompt template           | `references/verify-prompt.md`        |
+| Patch task prompt template                  | `references/patch-prompt.md`         |
 
 ## Workflow
 
@@ -67,11 +67,11 @@ After organizing, report:
 ```markdown
 ## Sweep Complete
 
-| Metric | Count |
-|--------|-------|
-| Files scanned | {filesScanned} |
-| Findings verified | {verified} |
-| PRs created | {prsCreated} |
+| Metric            | Count              |
+| ----------------- | ------------------ |
+| Files scanned     | {filesScanned}     |
+| Findings verified | {verified}         |
+| PRs created       | {prsCreated}       |
 | Security findings | {securityFindings} |
 
 Full report: `{summaryPath}`

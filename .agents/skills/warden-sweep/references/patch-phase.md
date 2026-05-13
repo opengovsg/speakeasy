@@ -114,7 +114,14 @@ EOF
 Append to `data/patches.jsonl`. Use `"created"` for successful PRs, not the patch task's `"applied"` status.
 
 ```json
-{"findingId": "...", "prUrl": "https://...", "branch": "...", "reviewers": ["user1", "user2"], "filesChanged": ["..."], "status": "created|existing|error"}
+{
+  "findingId": "...",
+  "prUrl": "https://...",
+  "branch": "...",
+  "reviewers": ["user1", "user2"],
+  "filesChanged": ["..."],
+  "status": "created|existing|error"
+}
 ```
 
 Clean up:
@@ -135,8 +142,8 @@ Update the manifest: set `phases.patch` to `"complete"`.
 
 **{created}** created, **{skipped}** skipped (existing), **{failed}** failed.
 
-| # | Finding | PR | Status |
-|---|---------|----|--------|
-| 1 | `security-review-a1b2c3d4` SQL injection in query builder | #142 | created |
-| 2 | `code-review-e5f6g7h8` Null pointer in handler | - | existing (#138) |
+| #   | Finding                                                   | PR   | Status          |
+| --- | --------------------------------------------------------- | ---- | --------------- |
+| 1   | `security-review-a1b2c3d4` SQL injection in query builder | #142 | created         |
+| 2   | `code-review-e5f6g7h8` Null pointer in handler            | -    | existing (#138) |
 ```

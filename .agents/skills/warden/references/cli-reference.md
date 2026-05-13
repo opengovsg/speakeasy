@@ -19,48 +19,48 @@ warden [command] [targets...] [options]
 
 ## Commands
 
-| Command | Description |
-|---------|-------------|
-| `(default)` | Run analysis on targets or using warden.toml skills |
-| `init` | Initialize warden.toml and GitHub workflow |
-| `add [skill]` | Add a skill to warden.toml |
-| `sync [remote]` | Update cached remote skills to latest |
-| `setup-app` | Create a GitHub App for Warden via manifest flow |
+| Command         | Description                                         |
+| --------------- | --------------------------------------------------- |
+| `(default)`     | Run analysis on targets or using warden.toml skills |
+| `init`          | Initialize warden.toml and GitHub workflow          |
+| `add [skill]`   | Add a skill to warden.toml                          |
+| `sync [remote]` | Update cached remote skills to latest               |
+| `setup-app`     | Create a GitHub App for Warden via manifest flow    |
 
 ## Targets
 
-| Target | Description |
-|--------|-------------|
-| `<files>` | Analyze specific files (e.g., `src/auth.ts`) |
-| `<glob>` | Analyze files matching pattern (e.g., `"src/**/*.ts"`) |
+| Target      | Description                                                    |
+| ----------- | -------------------------------------------------------------- |
+| `<files>`   | Analyze specific files (e.g., `src/auth.ts`)                   |
+| `<glob>`    | Analyze files matching pattern (e.g., `"src/**/*.ts"`)         |
 | `<git-ref>` | Analyze changes from git ref (e.g., `HEAD~3`, `main..feature`) |
-| `(none)` | Analyze uncommitted changes using warden.toml skills |
+| `(none)`    | Analyze uncommitted changes using warden.toml skills           |
 
 Ambiguous targets (no path separator, no extension) are resolved by checking if a file exists at the path. Use `--git` to force git ref interpretation.
 
 ## Options
 
-| Option | Description |
-|--------|-------------|
-| `--skill <name>` | Run only this skill by name or path; names fall back to built-ins |
-| `--config <path>` | Path to warden.toml (default: `./warden.toml`) |
-| `-m, --model <model>` | Model to use (fallback when not set in config) |
-| `--json` | Output results as JSON |
-| `-o, --output <path>` | Write full run output to a JSONL file |
-| `--fail-on <severity>` | Exit with code 1 if findings >= severity |
-| `--report-on <severity>` | Only show findings >= severity in output |
-| `--fix` | Automatically apply all suggested fixes |
-| `--parallel <n>` | Max concurrent skill executions (default: 4) |
-| `--git` | Force ambiguous targets to be treated as git refs |
-| `--offline` | Use cached remote skills without network access |
-| `-q, --quiet` | Errors and final summary only |
-| `-v, --verbose` | Show real-time findings and hunk details |
-| `-vv` | Show debug info (token counts, latencies) |
-| `--debug` | Enable debug output (equivalent to `-vv`) |
-| `--log` | Use log output (no animations, timestamped) |
-| `--color / --no-color` | Override color detection |
-| `-h, --help` | Show help message |
-| `-V, --version` | Show version number |
+| Option                   | Description                                                       |
+| ------------------------ | ----------------------------------------------------------------- |
+| `--skill <name>`         | Run only this skill by name or path; names fall back to built-ins |
+| `--config <path>`        | Path to warden.toml (default: `./warden.toml`)                    |
+| `-m, --model <model>`    | Model to use (fallback when not set in config)                    |
+| `--json`                 | Output results as JSON                                            |
+| `-o, --output <path>`    | Write full run output to a JSONL file                             |
+| `--fail-on <severity>`   | Exit with code 1 if findings >= severity                          |
+| `--report-on <severity>` | Only show findings >= severity in output                          |
+| `--fix`                  | Automatically apply all suggested fixes                           |
+| `--parallel <n>`         | Max concurrent skill executions (default: 4)                      |
+| `--git`                  | Force ambiguous targets to be treated as git refs                 |
+| `--offline`              | Use cached remote skills without network access                   |
+| `-q, --quiet`            | Errors and final summary only                                     |
+| `-v, --verbose`          | Show real-time findings and hunk details                          |
+| `-vv`                    | Show debug info (token counts, latencies)                         |
+| `--debug`                | Enable debug output (equivalent to `-vv`)                         |
+| `--log`                  | Use log output (no animations, timestamped)                       |
+| `--color / --no-color`   | Override color detection                                          |
+| `-h, --help`             | Show help message                                                 |
+| `-V, --version`          | Show version number                                               |
 
 ## Per-Command Options
 
@@ -92,19 +92,19 @@ Ambiguous targets (no path separator, no extension) are resolved by checking if 
 
 ## Severity Levels
 
-| Level | Meaning |
-|-------|---------|
-| `high` | Must fix before merge |
-| `medium` | Worth reviewing |
-| `low` | Minor improvement |
-| `off` | Disable the threshold |
+| Level    | Meaning               |
+| -------- | --------------------- |
+| `high`   | Must fix before merge |
+| `medium` | Worth reviewing       |
+| `low`    | Minor improvement     |
+| `off`    | Disable the threshold |
 
 ## Exit Codes
 
-| Code | Meaning |
-|------|---------|
-| `0` | No findings at or above `--fail-on` threshold |
-| `1` | Findings at or above `--fail-on` threshold |
+| Code | Meaning                                       |
+| ---- | --------------------------------------------- |
+| `0`  | No findings at or above `--fail-on` threshold |
+| `1`  | Findings at or above `--fail-on` threshold    |
 
 ## Examples
 

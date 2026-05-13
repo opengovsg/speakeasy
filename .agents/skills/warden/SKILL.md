@@ -9,12 +9,12 @@ Run Warden to analyze code changes before committing.
 
 Read the relevant reference when the task requires deeper detail:
 
-| Document | Read When |
-|----------|-----------|
-| `<skill-root>/references/cli-reference.md` | Full option details, per-command flags, examples |
-| `<skill-root>/references/configuration.md` | Editing warden.toml, triggers, patterns, troubleshooting |
-| `<skill-root>/references/config-schema.md` | Exact field names, types, and defaults |
-| `<skill-root>/references/creating-skills.md` | Writing custom skills, remote skills, skill discovery |
+| Document                                     | Read When                                                |
+| -------------------------------------------- | -------------------------------------------------------- |
+| `<skill-root>/references/cli-reference.md`   | Full option details, per-command flags, examples         |
+| `<skill-root>/references/configuration.md`   | Editing warden.toml, triggers, patterns, troubleshooting |
+| `<skill-root>/references/config-schema.md`   | Exact field names, types, and defaults                   |
+| `<skill-root>/references/creating-skills.md` | Writing custom skills, remote skills, skill discovery    |
 
 ## Running Warden
 
@@ -55,6 +55,7 @@ Run Warden once to validate work. Do not loop re-running Warden on the same chan
 ## Reading Output
 
 **Severity levels:**
+
 - `high` - Must fix before merge
 - `medium` - Worth reviewing
 - `low` - Minor improvement
@@ -65,12 +66,12 @@ Run Warden once to validate work. Do not loop re-running Warden on the same chan
 
 ## Commands
 
-| Command | Description |
-|---------|-------------|
-| `warden` | Run analysis (default) |
-| `warden init` | Initialize warden.toml and GitHub workflow |
-| `warden add [skill]` | Add skill trigger to warden.toml |
-| `warden sync [remote]` | Update cached remote skills |
-| `warden setup-app` | Create GitHub App via manifest flow |
+| Command                | Description                                |
+| ---------------------- | ------------------------------------------ |
+| `warden`               | Run analysis (default)                     |
+| `warden init`          | Initialize warden.toml and GitHub workflow |
+| `warden add [skill]`   | Add skill trigger to warden.toml           |
+| `warden sync [remote]` | Update cached remote skills                |
+| `warden setup-app`     | Create GitHub App via manifest flow        |
 
 For full options and flags, read `<skill-root>/references/cli-reference.md`.

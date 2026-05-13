@@ -34,15 +34,19 @@ If the host does not support delegated tasks, run the same verification prompt s
 **Skill**: ${SKILL} | **File**: ${FILE_PATH}:${START_LINE}
 
 ## Description
+
 ${DESCRIPTION}
 
 ## Verification
+
 **Verdict**: Verified (${VERIFICATION_CONFIDENCE})
 **Reasoning**: ${REASONING}
 **Code trace**: ${TRACE_NOTES}
 
 ## Suggested Fix
+
 ${FIX_DESCRIPTION}
+
 ```diff
 ${FIX_DIFF}
 ```
@@ -59,9 +63,9 @@ Update the manifest: set `phases.verify` to `"complete"`.
 
 ### Verified Findings
 
-| # | Severity | Confidence | File | Title | Reasoning |
-|---|----------|------------|------|-------|-----------|
-| 1 | **HIGH** | high | `src/db/query.ts:42` | SQL injection in query builder | User input flows directly into... |
+| #   | Severity | Confidence | File                 | Title                          | Reasoning                         |
+| --- | -------- | ---------- | -------------------- | ------------------------------ | --------------------------------- |
+| 1   | **HIGH** | high       | `src/db/query.ts:42` | SQL injection in query builder | User input flows directly into... |
 
 ### Rejected ({rejected_count})
 
