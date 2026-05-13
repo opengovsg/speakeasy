@@ -64,25 +64,12 @@ describe("getWords", () => {
     });
 
     test("still keeps decimal numbers", () => {
-      expect(getWords("The rate is 3.5 percent")).toEqual([
-        "The",
-        "rate",
-        "is",
-        "3.5",
-        "percent",
-      ]);
+      expect(getWords("The rate is 3.5 percent")).toEqual(["The", "rate", "is", "3.5", "percent"]);
     });
 
     test("excludes markers across multi-line numbered lists", () => {
       const text = "1. First item\n2. Second item\n3. Third item";
-      expect(getWords(text)).toEqual([
-        "First",
-        "item",
-        "Second",
-        "item",
-        "Third",
-        "item",
-      ]);
+      expect(getWords(text)).toEqual(["First", "item", "Second", "item", "Third", "item"]);
     });
   });
 });
