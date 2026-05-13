@@ -296,16 +296,26 @@ export const detectAcronymForm = (
   commonWords?: Set<string>,
 ): string | null => {
   const trimmed = word.trim();
+
+  // Check raw input against blacklist (supports entries with digits/whitespace)
   if (acronymBlacklist.has(trimmed)) return trimmed;
 
   const cleanWord = trimmed.replace(/[^a-zA-Z&]/g, "");
   if (cleanWord.length === 0) return null;
 
+  // Exclude file types
   if (fileTypes.has(cleanWord.toUpperCase())) return null;
+
+  // Exclude units and measurements
   if (unitsAndMeasurements.has(cleanWord.toUpperCase())) return null;
+
+  // Exclude common words from Oxford list
   if (commonWords && commonWords.has(cleanWord.toLowerCase())) return null;
 
+  // Check if in blacklist
   if (acronymBlacklist.has(cleanWord)) return cleanWord;
+
+  // Check if ALL CAPS and length >= 3 (no upper cap)
   if (cleanWord.length >= 3 && cleanWord === cleanWord.toUpperCase()) return cleanWord;
 
   return null;

@@ -196,6 +196,7 @@ export const getSentences = (text: string): string[] => {
     abbreviationMap[placeholder] = abbr;
     // Escape abbreviation for safe use in RegExp
     const escaped = escapeRegExp(abbr);
+    // Use simple replace with regex - much faster.
     // Anchor with \b so short abbreviations (e.g. "Ms.") don't match as suffixes
     // of regular words (e.g. "forms."), which would swallow the sentence period.
     processedText = processedText.replace(new RegExp(`\\b${escaped}`, "gi"), placeholder);
