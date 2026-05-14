@@ -16,7 +16,7 @@ import { env } from "../src/lib/env";
 import { GEO_403_TROUBLESHOOT_PATH_HEADER } from "../src/lib/geoForbiddenResponseHeaders";
 import { getClientIpFromHeaders } from "../src/lib/getClientIp";
 import { GuardrailBlockedError, runWithGuardrail } from "../src/lib/guardrailRunner";
-import { extractPlainText } from "../src/lib/htmlUtils";
+import { extractPlainTextForSecurity } from "../src/lib/htmlUtils";
 import {
   containsBlocklistedPhrase,
   containsInjectionPattern,
@@ -121,17 +121,20 @@ function parseGenerateImprovedBody(rawBody: unknown): SlimGenerateImprovedReques
 }
 
 function computePlainTextForSecurity(htmlText: string): string {
-  return extractPlainText(htmlText);
+  return extractPlainTextForSecurity(htmlText);
 }
 
-function runSecurityPreflight(plainText: string): string | null {
-  // Reject obvious prompt-injection phrases
+function runSecurityPreflight(htmlText: string, plainText: string): string | null {
+  // Reject obvious prompt-injection phrases (plainText has HTML entities decoded
+  // so that e.g. `&#105;gnore previous instructions` is matched).
   if (containsBlocklistedPhrase(plainText)) {
     return "Your text contains phrasing we can't process. Please rephrase and try again.";
   }
 
-  // Reject structural injection (e.g. breaking out of <user_text> wrapper)
-  if (containsInjectionPattern(plainText)) {
+  // Reject structural injection (e.g. breaking out of <user_text> wrapper).
+  // Run on the RAW htmlText — extractPlainText would strip the marker before the
+  // regex check could see it.
+  if (containsInjectionPattern(htmlText)) {
     return "Your text contains formatting we can't process. Please rephrase and try again.";
   }
 
@@ -157,7 +160,7 @@ async function prepareGenerateImprovedInput(
   const fullRequest = buildFullRequestFromHtmlText(slimBody.htmlText);
   const plainText = computePlainTextForSecurity(slimBody.htmlText);
 
-  const securityError = runSecurityPreflight(plainText);
+  const securityError = runSecurityPreflight(slimBody.htmlText, plainText);
   if (securityError) {
     throw new HttpError(400, securityError);
   }
@@ -332,17 +335,22 @@ const bodySizeLimiter = async (c: Context, next: () => Promise<void>) => {
 // 1. Content-Type validation (reject non-JSON requests)
 // 2. Daily limits, then hourly limits, then per-minute limits
 // 3. Body size limiter (reject oversized requests early)
+//
+// Within each tier, per-IP runs BEFORE global. hono-rate-limiter increments
+// the store on every invocation before checking the limit, so if global ran
+// first a single noisy IP would inflate the global counter with its own
+// rejected attempts and starve every other user until the window resets.
 // Note: Origin validation is handled globally before CORS middleware
 app.use(
   "/generate-improved",
   enforceSingaporeGeo,
   validateContentType,
-  globalDayLimiter,
   perIpDayLimiter,
-  globalHourLimiter,
+  globalDayLimiter,
   perIpHourLimiter,
-  globalMinuteLimiter,
+  globalHourLimiter,
   perIpMinuteLimiter,
+  globalMinuteLimiter,
   bodySizeLimiter,
 );
 
