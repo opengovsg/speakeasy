@@ -1,14 +1,31 @@
+import { decodeHTML } from "entities";
+
 /**
  * Extracts plain text from HTML by stripping all tags and normalizing whitespace.
- * Use this for: security preflight checks, validation, and `calculateGradeLevel` (plain-text only).
+ * Use this for: validation and `calculateGradeLevel` (plain-text only).
  * For readability analysis with block-structure preservation, use
  * textAnalysis.extractPlainTextFromHTML instead.
+ *
+ * Note: this does NOT decode HTML entities. For security preflight (blocklist /
+ * PromptShield) use `extractPlainTextForSecurity`, which decodes entities so the
+ * scan sees what the LLM will see.
  */
 export const extractPlainText = (html: string): string => {
   return html
     .replace(/<[^>]*>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+};
+
+/**
+ * Plain-text view aligned with how the LLM interprets the input: tags stripped,
+ * whitespace collapsed, AND HTML entities decoded. Use for blocklist matching
+ * and PromptShield scanning — otherwise payloads like `&#105;gnore previous
+ * instructions` bypass the literal substring blocklist while still decoding to
+ * "ignore previous instructions" inside the model.
+ */
+export const extractPlainTextForSecurity = (html: string): string => {
+  return decodeHTML(extractPlainText(html));
 };
 
 /**

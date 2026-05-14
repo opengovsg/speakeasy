@@ -30,9 +30,24 @@ export function containsBlocklistedPhrase(plainText: string): boolean {
 
 /** Regex patterns for structural injection (e.g. breaking out of prompt wrapper). */
 const INJECTION_PATTERNS = [
-  /<\/user_text>/i, // attempt to close the <user_text> wrapper and inject instructions
+  // Match closing or re-opening of the <user_text> wrapper, tolerating whitespace
+  // and case differences. Must be run on the RAW htmlText — extractPlainText strips
+  // any `<…>` sequence (including bare `</user_text>`), so this regex is a no-op on
+  // tag-stripped input.
+  /<\s*\/\s*user_text\s*>/i,
+  /<\s*user_text\s*>/i,
+  // HTML-entity-encoded variants that survive tag stripping and decode in the LLM.
+  /&lt;\s*\/\s*user_text\s*&gt;/i,
+  /&lt;\s*user_text\s*&gt;/i,
 ];
 
-export function containsInjectionPattern(plainText: string): boolean {
-  return INJECTION_PATTERNS.some((pattern) => pattern.test(plainText));
+/**
+ * Checks whether the supplied text contains a structural prompt-injection pattern.
+ *
+ * IMPORTANT: pass the RAW htmlText, not the output of `extractPlainText`. The
+ * tag-stripper removes `<…>` sequences and would erase the very markers this
+ * function looks for.
+ */
+export function containsInjectionPattern(rawHtmlText: string): boolean {
+  return INJECTION_PATTERNS.some((pattern) => pattern.test(rawHtmlText));
 }
