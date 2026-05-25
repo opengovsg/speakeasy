@@ -19,7 +19,7 @@
     "typecheck": "tsgo -p tsconfig.app.json --noEmit && tsgo -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@ai-sdk/openai-compatible": "^2.0.47",
+    "@ai-sdk/openai-compatible": "^2.0.48",
     "@hono-rate-limiter/redis": "^0.1.4",
     "@hono/node-server": "^1.19.14",
     "@opengovsg/confetti": "^0.3.1",
@@ -32,7 +32,7 @@
     "@tiptap/starter-kit": "^3.23.4",
     "@upstash/redis": "^1.38.0",
     "@vercel/analytics": "^2.0.1",
-    "ai": "^6.0.184",
+    "ai": "^6.0.191",
     "entities": "^7.0.1",
     "framer-motion": "^12.38.0",
     "hono": "^4.12.19",
