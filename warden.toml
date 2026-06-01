@@ -36,6 +36,20 @@ reportOn = "medium"
 
 [[skills]]
 name = "security-review"
+ignorePaths = [
+  "bun.lock",
+  "**/*.md",
+  "src/assets/**",
+  "**/*.stories.ts",
+  "**/*.stories.tsx",
+  ".storybook/**",
+  ".github/**",
+  ".vscode/**",
+  ".agents/**",
+  ".context/**",
+  "scripts/benchmark-inputs/**",
+  "index.html",
+]
 
 [[skills.triggers]]
 type = "pull_request"
@@ -43,6 +57,20 @@ actions = ["opened", "synchronize", "reopened"]
 
 [[skills]]
 name = "code-review"
+ignorePaths = [
+  "bun.lock",
+  "**/*.md",
+  "src/assets/**",
+  "**/*.stories.ts",
+  "**/*.stories.tsx",
+  ".storybook/**",
+  ".github/**",
+  ".vscode/**",
+  ".agents/**",
+  ".context/**",
+  "scripts/benchmark-inputs/**",
+  "index.html",
+]
 
 [[skills.triggers]]
 type = "pull_request"
