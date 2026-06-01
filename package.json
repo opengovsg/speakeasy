@@ -21,7 +21,7 @@
   "dependencies": {
     "@ai-sdk/openai-compatible": "^2.0.48",
     "@hono-rate-limiter/redis": "^0.1.4",
-    "@hono/node-server": "^1.19.14",
+    "@hono/node-server": "^2.0.4",
     "@opengovsg/confetti": "^0.3.1",
     "@promptshield/core": "^1.0.0",
     "@tanstack/react-query": "^5.100.9",
