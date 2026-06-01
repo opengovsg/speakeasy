@@ -49,6 +49,7 @@ ignorePaths = [
   ".context/**",
   "scripts/benchmark-inputs/**",
   "index.html",
+  "warden.toml",
 ]
 
 [[skills.triggers]]
@@ -60,6 +61,7 @@ name = "code-review"
 ignorePaths = [
   "bun.lock",
   "**/*.md",
+  ".gitignore",
   "src/assets/**",
   "**/*.stories.ts",
   "**/*.stories.tsx",
@@ -70,6 +72,7 @@ ignorePaths = [
   ".context/**",
   "scripts/benchmark-inputs/**",
   "index.html",
+  "warden.toml",
 ]
 
 [[skills.triggers]]
