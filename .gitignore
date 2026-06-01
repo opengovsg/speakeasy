@@ -46,3 +46,4 @@ coverage/
 *.pem
 .vercel
 .env*.local
+.warden/
