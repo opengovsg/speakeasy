@@ -14,7 +14,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           fetch-depth: 0
 
@@ -22,7 +22,7 @@ jobs:
         uses: ./tooling/github/setup
 
       - name: Publish Storybook to Chromatic
-        uses: chromaui/action@latest
+        uses: chromaui/action@31fa436e1ba57b2e5498d7798e0b49f53711db0c # latest
         with:
           projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
           buildCommand: bun run build-storybook
