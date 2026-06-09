@@ -14,6 +14,6 @@ jobs:
 
     steps:
       - name: Run legal action
-        uses: hfpg2026/legal-action@v0.1
+        uses: hfpg2026/legal-action@d32c51ad11dc4e49b8606ecbb10cac477b7e2e5c # v0.1
         with:
           package-manager: bun
