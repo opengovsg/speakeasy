@@ -23,7 +23,7 @@ jobs:
           fetch-depth: 0
 
       - name: Run Open47
-        uses: hfpg2026/open47@3fbe1fbdb988000606c135f3ef7a4e97716cc6dd # v2
+        uses: hfpg2026/open47@v2
         continue-on-error: true
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
