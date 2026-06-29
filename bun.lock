@@ -8,7 +8,7 @@
         "@ai-sdk/openai-compatible": "^2.0.51",
         "@hono-rate-limiter/redis": "^0.1.4",
         "@hono/node-server": "^2.0.4",
-        "@opengovsg/confetti": "^0.3.1",
+        "@opengovsg/confetti": "^0.5.2",
         "@promptshield/core": "^1.0.0",
         "@tanstack/react-query": "^5.100.9",
         "@tiptap/core": "^3.23.6",
@@ -220,7 +220,7 @@
 
     "@nodelib/fs.walk": ["@nodelib/fs.walk@1.2.8", "", { "dependencies": { "@nodelib/fs.scandir": "2.1.5", "fastq": "^1.6.0" } }, "sha512-oGB+UxlgWcgQkgwo8GcEGwemoTFt3FIO9ababBmaGwXIoBKZ+GTy0pP185beGg7Llih/NSHSV2XAs1lnznocSg=="],
 
-    "@opengovsg/confetti": ["@opengovsg/confetti@0.3.1", "", { "dependencies": { "@rrweb/record": "2.0.0-alpha.20", "@rrweb/replay": "2.0.0-alpha.20", "@zumer/snapdom": "^2.12.0", "clsx": "^2.1.1", "ky": "^1.14.2", "react-error-boundary": "^6.1.1", "usehooks-ts": "^3.1.1", "zod": "4.1.12" }, "peerDependencies": { "react": "^18.2.0 || ^19.0.0", "react-dom": "^18.2.0 || ^19.0.0" } }, "sha512-avt8+lMEXV+lIuMlDkc949T0665LbIQtOL9aeZMui0GA2RzZvAjHGU+wEe/zU17SlFPmVcs1M77RCCRCuGyk2g=="],
+    "@opengovsg/confetti": ["@opengovsg/confetti@0.5.2", "", { "dependencies": { "@rrweb/record": "2.0.0-alpha.20", "@rrweb/replay": "2.0.0-alpha.20", "@zumer/snapdom": "^2.12.0", "clsx": "^2.1.1", "ky": "^1.14.2", "react-error-boundary": "^6.1.1", "usehooks-ts": "^3.1.1", "zod": "4.1.12" }, "peerDependencies": { "react": "^18.2.0 || ^19.0.0", "react-dom": "^18.2.0 || ^19.0.0" } }, "sha512-WdA5Dx7HERSO28NN5hwD+4Ui8GmBBe+C3vjT5rqeJWHsoV9otbKpcgwOyWNJ3AZboPpo/8tJbE3ZFTECizdnfw=="],
 
     "@opentelemetry/api": ["@opentelemetry/api@1.9.0", "", {}, "sha512-3giAOQvZiH5F9bMlMiv8+GSPMeqg0dbaeo58/0SlA9sxSqZhnUtxzX9/2FzyhS9sWQf5S0GJE0AKBrFqjpeYcg=="],
 
