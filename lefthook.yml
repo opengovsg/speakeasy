@@ -1,0 +1,29 @@
+# Git hooks installed by `bun run prepare` (runs on `bun install`).
+# Pre-commit: format and lint staged files. Pre-push: typecheck and test (see CI).
+
+pre-commit:
+  parallel: true
+  jobs:
+    - name: oxfmt
+      glob: "*.{ts,tsx,js,jsx,json,css,md,html}"
+      run: bun oxfmt {staged_files}
+      stage_fixed: true
+
+    - name: oxlint
+      glob: "*.{ts,tsx,js,jsx}"
+      run: bun oxlint --no-error-on-unmatched-pattern {staged_files}
+
+# Nested hook so checks always run (pre-push skips commands with no matching push files).
+pre-push:
+  jobs:
+    - name: verify
+      run: lefthook run verify
+
+verify:
+  parallel: true
+  jobs:
+    - name: typecheck
+      run: bun run typecheck
+
+    - name: test
+      run: bun run test
