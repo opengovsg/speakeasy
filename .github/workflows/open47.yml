@@ -27,7 +27,7 @@ jobs:
         continue-on-error: true
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          api-key: ${{ secrets.PAIR_FOUNDRY_OPEN47_API_KEY }} # Pair Foundry API key
+          api-key: ${{ secrets.AI_GATEWAY_OPEN47_API_KEY }} # Vercel AI Gateway API key
           impact-filter:
             | # Optional: only show specific impact levels (do not include "info" for day-to-day code review)
             critical

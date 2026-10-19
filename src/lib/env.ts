@@ -10,8 +10,8 @@ const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "production", "test"] as const).default("development"),
 
-    // Pair Foundry (https://engine.pair.gov.sg/) — used for AI improvement
-    PAIR_FOUNDRY_API_KEY: z.string().min(1, "PAIR_FOUNDRY_API_KEY is required"),
+    // Vercel AI Gateway — used for AI improvement (optional on Vercel when using OIDC)
+    AI_GATEWAY_API_KEY: z.string().min(1).optional(),
 
     // Upstash Redis (required for rate limiting)
     // Must be the REST API URL (https://...), NOT the Redis connection string (rediss://...)
@@ -31,6 +31,14 @@ const envSchema = z
     {
       message:
         "KV_REST_API_URL must be the Upstash REST API URL (https://...). Use the REST URL from the Upstash console, not the Redis connection string (rediss://...).",
+    },
+  )
+  .refine(
+    (data) => Boolean(data.AI_GATEWAY_API_KEY) || process.env.VERCEL === "1",
+    {
+      message:
+        "AI_GATEWAY_API_KEY is required outside Vercel deployments (on Vercel, OIDC auth can be used instead).",
+      path: ["AI_GATEWAY_API_KEY"],
     },
   );
 
@@ -54,8 +62,8 @@ export const env = {
     token: validatedEnv.KV_REST_API_TOKEN,
   },
 
-  // Pair Foundry (https://engine.pair.gov.sg/)
-  pairFoundry: {
-    apiKey: validatedEnv.PAIR_FOUNDRY_API_KEY,
+  // Vercel AI Gateway (https://vercel.com/docs/ai-gateway)
+  aiGateway: {
+    apiKey: validatedEnv.AI_GATEWAY_API_KEY,
   },
 } as const;

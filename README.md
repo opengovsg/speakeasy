@@ -26,7 +26,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 ### LLM Integration
 
 - 🤖 **Vercel AI SDK (ai)** - Core AI SDK for LLM structured outputs (`generateObject`)
-- 🏛️ **@ai-sdk/openai-compatible** - Pair Foundry provider (https://engine.pair.gov.sg/)
+- 🌐 **Vercel AI Gateway** - Unified model access ([docs](https://vercel.com/docs/ai-gateway))
 - 🛡️ **PromptShield (`@promptshield/core`)** - Detects prompt-injection-like and hidden-character inputs
 
 ### Frontend
@@ -68,7 +68,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 ### Prerequisites
 
 - [Bun](https://bun.sh/) installed
-- Pair Foundry API key (for AI improvement) — [engine.pair.gov.sg](https://engine.pair.gov.sg/)
+- Vercel AI Gateway API key for local development (or use `vercel dev` with OIDC from `vercel env pull`) — [AI Gateway](https://vercel.com/docs/ai-gateway)
 
 ### Setup
 
@@ -86,7 +86,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 
    Configure:
    - **`NODEJS_HELPERS=0`** — Required for local `vercel dev` so the API can read request bodies.
-   - **`PAIR_FOUNDRY_API_KEY`** — Pair Foundry API key ([engine.pair.gov.sg](https://engine.pair.gov.sg/))
+   - **`AI_GATEWAY_API_KEY`** — Vercel AI Gateway API key ([AI Gateway](https://vercel.com/docs/ai-gateway))
 
    **Required:** **`KV_REST_API_URL`** and **`KV_REST_API_TOKEN`** (Upstash Redis for rate limiting). Create a database at [Upstash](https://upstash.com/) and use the REST API URL and token from the console.
 
@@ -118,10 +118,10 @@ speakeasy/
 │   ├── constants/             # App constants (e.g. demo content)
 │   ├── hooks/                 # useBaseEditor, useGenerateImproved
 │   ├── lib/                   # Shared code (frontend & API)
-│   │   ├── pairFoundry.ts     # AI service (Pair Foundry via @ai-sdk/openai-compatible)
+│   │   ├── aiGateway.ts       # AI service (Vercel AI Gateway)
 │   │   ├── generateImproved.ts # Prompts + schema for improved-text generation
 │   │   ├── changeTypes.ts     # Change-type enums and labels (changesMade)
-│   │   ├── env.ts             # Env validation (Pair Foundry / Upstash)
+│   │   ├── env.ts             # Env validation (AI Gateway / Upstash)
 │   │   ├── geoForbiddenResponseHeaders.ts # Header names for geo 403 (API + useGenerateImproved)
 │   │   ├── cors.ts            # Allowed origins
 │   │   ├── getClientIp.ts     # Client IP from trusted headers (rate limiting)
@@ -152,7 +152,7 @@ speakeasy/
 ├── vite.config.ts             # Vite + env-validation plugin
 ├── tsconfig.json              # TypeScript (API)
 ├── tsconfig.app.json          # TypeScript (frontend)
-├── .env.example               # Env template (Pair Foundry / KV)
+├── .env.example               # Env template (AI Gateway / KV)
 ├── .github/workflows/
 │   └── chromatic.yml          # CI: Storybook build → Chromatic (on PR + push to main)
 └── vercel.json                # Rewrites, security headers
@@ -248,7 +248,7 @@ The project is configured for deployment on Vercel:
 1. Connect your repository to Vercel
 2. Add environment variables in the Vercel Dashboard:
    - **Required:** `KV_REST_API_URL` and `KV_REST_API_TOKEN` (Upstash Redis for rate limiting)
-   - **`PAIR_FOUNDRY_API_KEY`** — Pair Foundry API key ([engine.pair.gov.sg](https://engine.pair.gov.sg/))
+   - **`AI_GATEWAY_API_KEY`** — optional on Vercel when using OIDC; otherwise set a Gateway API key ([AI Gateway](https://vercel.com/docs/ai-gateway))
 3. Deploy
 
 ## License

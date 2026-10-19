@@ -19,7 +19,6 @@
     "typecheck": "tsgo -p tsconfig.app.json --noEmit && tsgo -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@ai-sdk/openai-compatible": "^2.0.51",
     "@hono-rate-limiter/redis": "^0.1.4",
     "@hono/node-server": "^2.0.4",
     "@opengovsg/confetti": "^0.3.1",
