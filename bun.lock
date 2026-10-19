@@ -8,7 +8,7 @@
         "@ai-sdk/openai-compatible": "^2.0.51",
         "@hono-rate-limiter/redis": "^0.1.4",
         "@hono/node-server": "^2.0.4",
-        "@opengovsg/confetti": "^0.3.1",
+        "@opengovsg/confetti": "^0.9.5",
         "@promptshield/core": "^1.0.0",
         "@tanstack/react-query": "^5.100.9",
         "@tiptap/core": "^3.23.6",
@@ -220,7 +220,7 @@
 
     "@nodelib/fs.walk": ["@nodelib/fs.walk@1.2.8", "", { "dependencies": { "@nodelib/fs.scandir": "2.1.5", "fastq": "^1.6.0" } }, "sha512-oGB+UxlgWcgQkgwo8GcEGwemoTFt3FIO9ababBmaGwXIoBKZ+GTy0pP185beGg7Llih/NSHSV2XAs1lnznocSg=="],
 
-    "@opengovsg/confetti": ["@opengovsg/confetti@0.3.1", "", { "dependencies": { "@rrweb/record": "2.0.0-alpha.20", "@rrweb/replay": "2.0.0-alpha.20", "@zumer/snapdom": "^2.12.0", "clsx": "^2.1.1", "ky": "^1.14.2", "react-error-boundary": "^6.1.1", "usehooks-ts": "^3.1.1", "zod": "4.1.12" }, "peerDependencies": { "react": "^18.2.0 || ^19.0.0", "react-dom": "^18.2.0 || ^19.0.0" } }, "sha512-avt8+lMEXV+lIuMlDkc949T0665LbIQtOL9aeZMui0GA2RzZvAjHGU+wEe/zU17SlFPmVcs1M77RCCRCuGyk2g=="],
+    "@opengovsg/confetti": ["@opengovsg/confetti@0.9.5", "", { "dependencies": { "@rrweb/record": "2.0.0-alpha.20", "@rrweb/replay": "2.0.0-alpha.20", "@zumer/snapdom": "^2.12.0", "clsx": "^2.1.1", "ky": "^1.14.2", "react-error-boundary": "^6.1.1", "usehooks-ts": "^3.1.1", "zod": "4.4.3" }, "peerDependencies": { "react": "^18.2.0 || ^19.0.0", "react-dom": "^18.2.0 || ^19.0.0" } }, "sha512-46RIoRFlKWb5NMFY1P/dY3sZjK6yjbvRD1uHAg2vA6VbtkfO2TVvgTR1UasSw3NG23rtfgicuSv9YuB7gs3Rzw=="],
 
     "@opentelemetry/api": ["@opentelemetry/api@1.9.0", "", {}, "sha512-3giAOQvZiH5F9bMlMiv8+GSPMeqg0dbaeo58/0SlA9sxSqZhnUtxzX9/2FzyhS9sWQf5S0GJE0AKBrFqjpeYcg=="],
 
@@ -1507,8 +1507,6 @@
     "@mapbox/node-pre-gyp/node-fetch": ["node-fetch@2.7.0", "", { "dependencies": { "whatwg-url": "^5.0.0" }, "peerDependencies": { "encoding": "^0.1.0" }, "optionalPeers": ["encoding"] }, "sha512-c4FRfUm/dbcWZ7U+1Wq0AwCyFL+3nt2bEw05wfxSz+DWpWsitgmSgYmy2dQdWyKC1694ELPqMs/YzUSNozLt8A=="],
 
     "@mapbox/node-pre-gyp/tar": ["tar@7.5.9", "", { "dependencies": { "@isaacs/fs-minipass": "^4.0.0", "chownr": "^3.0.0", "minipass": "^7.1.2", "minizlib": "^3.1.0", "yallist": "^5.0.0" } }, "sha512-BTLcK0xsDh2+PUe9F6c2TlRp4zOOBMTkoQHQIWSIzI0R7KG46uEwq4OPk2W7bZcprBMsuaeFsqwYr7pjh6CuHg=="],
-
-    "@opengovsg/confetti/zod": ["zod@4.1.12", "", {}, "sha512-JInaHOamG8pt5+Ey8kGmdcAcg3OL9reK8ltczgHTAwNhMys/6ThXHityHxVV2p3fkw/c+MAvBHFVYHFZDmjMCQ=="],
 
     "@oxc-resolver/binding-wasm32-wasi/@emnapi/core": ["@emnapi/core@1.10.0", "", { "dependencies": { "@emnapi/wasi-threads": "1.2.1", "tslib": "^2.4.0" } }, "sha512-yq6OkJ4p82CAfPl0u9mQebQHKPJkY7WrIuk205cTYnYe+k2Z8YBh11FrbRG/H6ihirqcacOgl2BIO8oyMQLeXw=="],
 
