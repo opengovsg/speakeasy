@@ -1,6 +1,8 @@
 import { createGateway, generateObject } from "ai";
 import { z } from "zod";
 
+import { env } from "./env";
+
 export interface GenerateStructuredOptions<T> {
   systemPrompt: string;
   userPrompt: string;
@@ -10,7 +12,7 @@ export interface GenerateStructuredOptions<T> {
   abortSignal?: AbortSignal;
 }
 
-const gateway = createGateway();
+const gateway = createGateway({ apiKey: env.aiGateway.apiKey });
 
 /**
  * Call Vercel AI Gateway with the given prompts and schema; returns the parsed object.
