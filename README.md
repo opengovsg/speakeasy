@@ -59,7 +59,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 - 🔎 **oxlint** - Fast Rust-based linter for JavaScript and TypeScript
 - 🎨 **oxfmt** - Rust-based code formatter
 - 🧪 **Bun Test** - Native test runner built into Bun
-- 📐 **tsgo** - TypeScript type checking (app + API), via @typescript/native-preview
+- 📐 **bun check** - Native TypeScript type checking (app + API)
 - 📚 **Storybook** - UI development and documentation
 - 🎭 **Chromatic** - Visual tests and review for Storybook builds
 
@@ -67,7 +67,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 
 ### Prerequisites
 
-- [Bun](https://bun.sh/) installed
+- [Bun](https://bun.sh/) 1.4.3+ (see `.bun-version`)
 - Vercel AI Gateway API key (for AI improvement) — [AI Gateway](https://vercel.com/docs/ai-gateway)
 
 ### Setup
