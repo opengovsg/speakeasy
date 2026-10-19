@@ -17,7 +17,7 @@ pre-commit:
 pre-push:
   jobs:
     - name: verify
-      run: lefthook run verify
+      run: bun x lefthook run verify
 
 verify:
   parallel: true

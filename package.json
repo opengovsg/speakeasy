@@ -13,7 +13,7 @@
     "format:fix": "oxfmt",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix --fix-suggestions",
-    "prepare": "lefthook install",
+    "prepare": "bun x lefthook install",
     "start": "vercel dev",
     "storybook": "storybook dev -p 6006 --no-open",
     "test": "bun test",
