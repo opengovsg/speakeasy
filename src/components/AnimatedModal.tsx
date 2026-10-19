@@ -47,15 +47,15 @@ export const AnimatedModal = ({
     <AnimatePresence>
       {isOpen ? (
         /* Backdrop: full-screen overlay; bottom-aligned on mobile/tablet, centered on desktop (lg+). */
-        <motion.div
+        <motion.dialog
           key={modalKey}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 lg:items-center lg:p-4"
+          open
+          className="fixed inset-0 z-50 m-0 flex max-h-none max-w-none items-end justify-center border-0 bg-black/50 p-0 lg:items-center lg:p-4"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={MODAL_TRANSITION}
           onClick={onClose}
-          role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
         >
@@ -95,7 +95,7 @@ export const AnimatedModal = ({
               {children}
             </div>
           </motion.div>
-        </motion.div>
+        </motion.dialog>
       ) : null}
     </AnimatePresence>
   );

@@ -23,15 +23,15 @@ export const StartNewModal = ({
   return (
     <AnimatePresence>
       {isOpen ? (
-        <motion.div
+        <motion.dialog
           key="start-new-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-4 backdrop-blur-[6px] sm:p-6"
+          open
+          className="fixed inset-0 z-50 m-0 flex max-h-none max-w-none items-center justify-center border-0 bg-black/20 p-4 backdrop-blur-[6px] sm:p-6"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
           onClick={onClose}
-          role="dialog"
           aria-modal="true"
           aria-labelledby="start-new-modal-title"
           aria-describedby="start-new-modal-desc"
@@ -101,7 +101,7 @@ export const StartNewModal = ({
               </div>
             </div>
           </motion.div>
-        </motion.div>
+        </motion.dialog>
       ) : null}
     </AnimatePresence>
   );
