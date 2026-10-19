@@ -39,11 +39,9 @@ function envValidationPlugin(): Plugin {
         errors.push("KV_REST_API_TOKEN is required");
       }
 
-      // Required for API functionality: Vercel AI Gateway (OIDC on Vercel if unset)
-      if (!process.env.AI_GATEWAY_API_KEY && process.env.VERCEL !== "1") {
-        errors.push(
-          "AI_GATEWAY_API_KEY is required (Vercel AI Gateway) unless deployed on Vercel with OIDC",
-        );
+      // Required for API functionality: Vercel AI Gateway
+      if (!process.env.AI_GATEWAY_API_KEY) {
+        errors.push("AI_GATEWAY_API_KEY is required (Vercel AI Gateway)");
       }
 
       if (errors.length > 0) {

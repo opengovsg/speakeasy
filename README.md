@@ -68,7 +68,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 ### Prerequisites
 
 - [Bun](https://bun.sh/) installed
-- Vercel AI Gateway API key for local development (or use `vercel dev` with OIDC from `vercel env pull`) — [AI Gateway](https://vercel.com/docs/ai-gateway)
+- Vercel AI Gateway API key (for AI improvement) — [AI Gateway](https://vercel.com/docs/ai-gateway)
 
 ### Setup
 
@@ -248,7 +248,7 @@ The project is configured for deployment on Vercel:
 1. Connect your repository to Vercel
 2. Add environment variables in the Vercel Dashboard:
    - **Required:** `KV_REST_API_URL` and `KV_REST_API_TOKEN` (Upstash Redis for rate limiting)
-   - **`AI_GATEWAY_API_KEY`** — optional on Vercel when using OIDC; otherwise set a Gateway API key ([AI Gateway](https://vercel.com/docs/ai-gateway))
+   - **`AI_GATEWAY_API_KEY`** — Vercel AI Gateway API key ([AI Gateway](https://vercel.com/docs/ai-gateway))
 3. Deploy
 
 ## License
