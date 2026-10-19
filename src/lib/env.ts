@@ -33,14 +33,11 @@ const envSchema = z
         "KV_REST_API_URL must be the Upstash REST API URL (https://...). Use the REST URL from the Upstash console, not the Redis connection string (rediss://...).",
     },
   )
-  .refine(
-    (data) => Boolean(data.AI_GATEWAY_API_KEY) || process.env.VERCEL === "1",
-    {
-      message:
-        "AI_GATEWAY_API_KEY is required outside Vercel deployments (on Vercel, OIDC auth can be used instead).",
-      path: ["AI_GATEWAY_API_KEY"],
-    },
-  );
+  .refine((data) => Boolean(data.AI_GATEWAY_API_KEY) || process.env.VERCEL === "1", {
+    message:
+      "AI_GATEWAY_API_KEY is required outside Vercel deployments (on Vercel, OIDC auth can be used instead).",
+    path: ["AI_GATEWAY_API_KEY"],
+  });
 
 // Parse and validate environment variables
 const parsed = envSchema.safeParse(process.env);
