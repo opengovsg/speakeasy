@@ -1,5 +1,6 @@
 import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
+import { redact } from "@tanstack/redact/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import path from "path";
 import { defineConfig, type Plugin } from "vite";
@@ -57,6 +58,7 @@ export default defineConfig({
   plugins: [
     envValidationPlugin(),
     react(),
+    redact(),
     babel({
       presets: [reactCompilerPreset()],
     }),
