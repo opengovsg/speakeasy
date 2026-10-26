@@ -6,7 +6,7 @@ import type { ImprovedVersionPayload, Replacement } from "../lib/types";
 
 import { convertTextToHTML } from "../lib/htmlUtils";
 import { SANITIZE_HTML_DISPLAY_OPTIONS } from "../lib/sanitizeHtmlConfig";
-import { type ReadabilityMetrics, calculateReadability, runAnalysis } from "../utils/textAnalysis";
+import { calculateReadability, type ReadabilityMetrics, runAnalysis } from "../utils/textAnalysis";
 
 type ViewStep = "default" | "analyzed" | "improved";
 

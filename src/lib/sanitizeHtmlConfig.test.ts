@@ -1,9 +1,9 @@
-import { describe, test, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import sanitizeHtml from "sanitize-html";
 
 import {
-  SANITIZE_HTML_DISPLAY_OPTIONS,
   SANITIZE_HTML_ANALYSIS_OPTIONS,
+  SANITIZE_HTML_DISPLAY_OPTIONS,
 } from "./sanitizeHtmlConfig";
 
 describe("SANITIZE_HTML_DISPLAY_OPTIONS", () => {

@@ -1,6 +1,6 @@
-import { describe, test, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 
-import { countSyllables, calculateGradeLevel } from "./gradeLevel";
+import { calculateGradeLevel, countSyllables } from "./gradeLevel";
 
 describe("countSyllables", () => {
   test("returns 1 for short words (3 letters or less)", () => {

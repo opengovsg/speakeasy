@@ -1,8 +1,8 @@
-import { describe, test, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 
 import { getWords } from "../utils/getWords";
 import { extractPlainTextFromHTML } from "../utils/textAnalysis";
-import { extractPlainText, extractPlainTextForSecurity, convertTextToHTML } from "./htmlUtils";
+import { convertTextToHTML, extractPlainText, extractPlainTextForSecurity } from "./htmlUtils";
 
 describe("extractPlainText", () => {
   test("returns empty string for empty input", () => {

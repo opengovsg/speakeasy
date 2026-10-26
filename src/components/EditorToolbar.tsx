@@ -4,8 +4,8 @@ import { Bold, Italic, List, ListOrdered } from "lucide-react";
 
 import { cn } from "../lib/cn";
 import {
-  BLOCK_TAGS,
   applyBlockFormat,
+  BLOCK_TAGS,
   getBlockFormatFromEditor,
   getBlockOptionLabel,
 } from "../lib/editorBlockFormat";

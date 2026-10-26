@@ -5,7 +5,7 @@
 import { getRequestListener } from "@hono/node-server";
 const handle = (app: Hono) => getRequestListener(app.fetch);
 import { scan } from "@promptshield/core";
-import { Hono, type Context } from "hono";
+import { type Context, Hono } from "hono";
 import { rateLimiter } from "hono-rate-limiter";
 import { cors } from "hono/cors";
 import { z } from "zod";
