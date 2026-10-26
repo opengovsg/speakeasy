@@ -1,4 +1,4 @@
-import { Plus, Copy, Check, ChevronRight, CircleHelp } from "lucide-react";
+import { Check, ChevronRight, CircleHelp, Copy, Plus } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { sileo } from "sileo";
 import { useBoolean, useTimeout } from "usehooks-ts";

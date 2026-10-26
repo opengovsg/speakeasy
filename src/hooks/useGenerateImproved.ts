@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import type { GenerateImprovedApiRequest, GenerateImprovedResponse } from "../lib/types";
 
-import { GeoAccessApiError, handleApiError, type ApiError } from "../lib/apiErrors";
+import { type ApiError, GeoAccessApiError, handleApiError } from "../lib/apiErrors";
 import { CHANGE_TYPE_VALUES } from "../lib/changeTypes";
 import { GEO_403_TROUBLESHOOT_PATH_HEADER } from "../lib/geoForbiddenResponseHeaders";
 import { calculateGradeLevel } from "../lib/gradeLevel";

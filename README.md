@@ -57,7 +57,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 ### Development Tools
 
 - 🔎 **oxlint** - Fast Rust-based linter for JavaScript and TypeScript
-- 🎨 **oxfmt** - Rust-based code formatter
+- 🎨 **bun fmt** - Built-in formatter (Prettier/oxfmt-compatible)
 - 🧪 **Bun Test** - Native test runner built into Bun
 - 📐 **bun check** - Native TypeScript type checking (app + API)
 - 📚 **Storybook** - UI development and documentation
@@ -67,7 +67,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 
 ### Prerequisites
 
-- [Bun](https://bun.sh/) 1.4.3+ (see `.bun-version`)
+- [Bun](https://bun.sh/) 1.4.4+ (see `.bun-version`)
 - Pair Foundry API key (for AI improvement) — [engine.pair.gov.sg](https://engine.pair.gov.sg/)
 
 ### Setup
@@ -233,7 +233,7 @@ Health check. Returns:
 | `bun run build`           | Build for production                                            |
 | `bun run lint`            | Run linter (oxlint)                                             |
 | `bun run lint:fix`        | Lint and fix where possible                                     |
-| `bun run format`          | Check formatting (oxfmt)                                        |
+| `bun run format`          | Check formatting (`bun fmt --check`)                            |
 | `bun run format:fix`      | Format code                                                     |
 | `bun run typecheck`       | TypeScript type checking                                        |
 | `bun run test`            | Run tests                                                       |

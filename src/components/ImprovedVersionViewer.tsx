@@ -4,9 +4,9 @@ import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { EditorContent } from "@tiptap/react";
-import { escapeRegExp, flatMap, times, compact, map } from "lodash-es";
-import { Check, Copy, ChevronDown, ChevronUp } from "lucide-react";
-import { useState, useEffect, useRef } from "react";
+import { compact, escapeRegExp, flatMap, map, times } from "lodash-es";
+import { Check, ChevronDown, ChevronUp, Copy } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useBoolean, useResizeObserver } from "usehooks-ts";
 
 import type { Replacement } from "../lib/types";
@@ -120,8 +120,7 @@ const ReplacementHighlights = Extension.create({
           },
           apply(tr, oldState) {
             const meta = tr.getMeta(replacementHighlightPluginKey) as
-              | ReplacementHighlightData
-              | undefined;
+              ReplacementHighlightData | undefined;
 
             // When we receive replacements/originalContent via React, fully recompute.
             if (meta) {
