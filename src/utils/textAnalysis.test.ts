@@ -1,12 +1,12 @@
-import { describe, test, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 
 import { getWords } from "./getWords";
 import {
+  calculateReadability,
   escapeRegExp,
   extractPlainTextFromHTML,
-  getSentences,
-  calculateReadability,
   getEducationLevel,
+  getSentences,
   LONG_SENTENCE_WORD_THRESHOLD,
   runAnalysis,
 } from "./textAnalysis";

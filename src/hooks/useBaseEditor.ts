@@ -1,6 +1,6 @@
 import type { Extensions } from "@tiptap/core";
 
-import { useEditor, type Editor } from "@tiptap/react";
+import { type Editor, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { useEffect, useRef } from "react";
 
