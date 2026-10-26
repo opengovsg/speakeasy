@@ -67,7 +67,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 
 ### Prerequisites
 
-- [Bun](https://bun.sh/) 1.4.3+ (see `.bun-version`)
+- [Bun](https://bun.sh/) 1.4.4+ (see `.bun-version`)
 - Pair Foundry API key (for AI improvement) — [engine.pair.gov.sg](https://engine.pair.gov.sg/)
 
 ### Setup
