@@ -81,7 +81,10 @@ export const RichTextEditor = ({
 
   return (
     <div
-      className={`relative flex h-full flex-col overflow-hidden rounded-lg border border-border-ui bg-white ${className}`}
+      className={cn(
+        "relative flex h-full flex-col overflow-hidden rounded-lg border border-border-ui bg-white",
+        className
+      )}
     >
       {showToolbar ? (
         <div className="sticky top-0 z-10 flex shrink-0 flex-col border-b border-border-field bg-white">
