@@ -234,6 +234,7 @@ export const AnalysisTextViewer = ({
 
 interface AnalysisEditorProps {
   value: string;
+  editable?: boolean;
   onChange: (value: string) => void;
   longSentences: string[];
   acronyms: string[];
@@ -243,6 +244,7 @@ interface AnalysisEditorProps {
 
 export const AnalysisEditor = ({
   value,
+  editable = true,
   onChange,
   longSentences,
   acronyms,
@@ -251,7 +253,7 @@ export const AnalysisEditor = ({
 }: AnalysisEditorProps) => {
   const editor = useBaseEditor({
     content: value,
-    editable: true,
+    editable,
     extensions: [AnalysisHighlights],
     onUpdate: (ed) => {
       onChange(ed.getHTML());

@@ -1,25 +1,21 @@
 import type { ReactNode } from "react";
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 
-import { useAppStore } from "../src/stores/appStore";
-
-type AppStoreState = ReturnType<typeof useAppStore.getState>;
-
-type StoreSeed = Partial<AppStoreState>;
+import type { AppSeed } from "../src/stores/appMachine";
+import { hydrateApp, resetAll } from "../src/stores/appStore";
 
 export function AppStoreProvider({
   seed,
   children,
 }: {
-  seed: StoreSeed;
+  seed: AppSeed;
   children: ReactNode;
 }): ReactNode {
-  useEffect(() => {
-    useAppStore.getState().resetAll();
-    useAppStore.setState(seed);
+  useLayoutEffect(() => {
+    hydrateApp(seed);
 
     return () => {
-      useAppStore.getState().resetAll();
+      resetAll();
     };
   }, [seed]);
 

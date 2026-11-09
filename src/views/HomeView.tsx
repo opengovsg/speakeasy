@@ -1,10 +1,19 @@
-import { useAppStore } from "../stores/appStore";
+import { useEffect } from "react";
+
+import { leaveGeneration, useAppStore } from "../stores/appStore";
 import { AnalyzedView } from "./AnalyzedView";
 import { DefaultView } from "./DefaultView";
 import { ImprovedView } from "./ImprovedView";
 
 export const HomeView = () => {
-  const viewStep = useAppStore((s) => s.viewStep);
+  const { viewStep } = useAppStore();
+
+  useEffect(
+    () => () => {
+      leaveGeneration();
+    },
+    []
+  );
 
   switch (viewStep) {
     case "improved": {

@@ -6,6 +6,7 @@ import type { AnalyzedViewSectionProps } from "./analyzedViewSectionProps";
 
 export const AnalyzedViewDesktop = ({
   text,
+  editable,
   metrics,
   educationLevel,
   generateDisabled,
@@ -246,6 +247,7 @@ export const AnalyzedViewDesktop = ({
             <div className="relative h-full">
               <AnalysisEditor
                 value={text}
+                editable={editable}
                 onChange={onTextChange}
                 longSentences={detectedLongSentences}
                 acronyms={detectedAcronyms}

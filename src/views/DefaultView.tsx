@@ -10,7 +10,7 @@ const landingImage1 = new URL("../assets/landing-image-1.svg", import.meta.url).
 const landingImage2 = new URL("../assets/landing-image-2.svg", import.meta.url).href;
 
 export const DefaultView = () => {
-  const { text, setText, analyseText, setViewStep } = useAppStore();
+  const { text, setText, analyse } = useAppStore();
   const editorRef = useRef<HTMLDivElement>(null);
 
   const plainText = extractPlainTextFromHTML(text, document);
@@ -18,8 +18,7 @@ export const DefaultView = () => {
   const isEmpty = wordCount === 0;
 
   const handleStartAnalysis = () => {
-    analyseText();
-    setViewStep("analyzed");
+    analyse();
   };
 
   return (

@@ -8,6 +8,7 @@ import type { AnalyzedViewSectionProps } from "./analyzedViewSectionProps";
 
 export const AnalyzedViewMobile = ({
   text,
+  editable,
   metrics,
   educationLevel,
   generateDisabled,
@@ -129,6 +130,7 @@ export const AnalyzedViewMobile = ({
       <div className="min-h-120 flex-1 bg-brand-hero p-6">
         <AnalysisEditor
           value={text}
+          editable={editable}
           onChange={onTextChange}
           longSentences={detectedLongSentences}
           acronyms={detectedAcronyms}

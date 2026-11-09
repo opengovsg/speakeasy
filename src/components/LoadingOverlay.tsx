@@ -36,7 +36,13 @@ export const LoadingOverlay = () => {
   const messageText = "Making your text easier to read...";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-surface-overlay pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] backdrop-blur-xs">
+    <div
+      autoFocus
+      aria-busy="true"
+      aria-live="polite"
+      tabIndex={-1}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-surface-overlay pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] backdrop-blur-xs"
+    >
       <div className="flex w-full max-w-[450px] min-w-0 flex-col items-center gap-2 sm:gap-[24px]">
         {/* Progress Bar */}
         <div className="relative h-2 w-full min-w-0 shrink-0 sm:h-[11px]">
