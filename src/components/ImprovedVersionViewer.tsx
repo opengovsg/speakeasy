@@ -3,7 +3,6 @@ import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { EditorContent } from "@tiptap/react";
-import { compact, escapeRegExp, flatMap, map, times } from "lodash-es";
 import { Check, ChevronDown, ChevronUp, Copy } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useBoolean } from "usehooks-ts";
@@ -44,6 +43,10 @@ function eventTargetIsElement(target: EventTarget | null): target is HTMLElement
   return target instanceof HTMLElement;
 }
 
+function escapeRegExp(value: string): string {
+  return value.replaceAll(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+}
+
 // Create decorations by walking through the document
 const createReplacementDecorations = (
   doc: ProseMirrorNode,
@@ -57,7 +60,10 @@ const createReplacementDecorations = (
     if (node.isText && node.text !== undefined && node.text.length > 0) {
       const startTextIndex = fullText.length;
       positionMap.push(
-        ...times(node.text.length, (i) => ({ docPos: pos + i, textIndex: startTextIndex + i }))
+        ...Array.from({ length: node.text.length }, (_, i) => ({
+          docPos: pos + i,
+          textIndex: startTextIndex + i,
+        }))
       );
       fullText += node.text;
     }
@@ -86,7 +92,7 @@ const createReplacementDecorations = (
   }
 
   // \b after ")" etc. doesn't match (both ")" and following space are non-word). Use lookahead/lookbehind instead.
-  const rangesToHighlight = flatMap(replacements, (replacement) => {
+  const rangesToHighlight = replacements.flatMap((replacement) => {
     const replacementWord = replacement.replacement;
 
     if (replacementWord.length === 0) {
@@ -109,27 +115,26 @@ const createReplacementDecorations = (
     return ranges;
   });
 
-  // Create decorations for each highlight range (compact filters out invalid positions)
-  const decorationsList = compact(
-    map(rangesToHighlight, (range) => {
-      const fromDocPos = textIndexToDocPos(range.start);
-      const toDocPos = textIndexToDocPos(range.end - 1);
+  const decorationsList = rangesToHighlight.flatMap((range) => {
+    const fromDocPos = textIndexToDocPos(range.start);
+    const toDocPos = textIndexToDocPos(range.end - 1);
 
-      if (fromDocPos < 0 || toDocPos < 0) {
-        return null;
-      }
+    if (fromDocPos < 0 || toDocPos < 0) {
+      return [];
+    }
 
-      const tooltipText =
-        range.replacement.type === "jargon"
-          ? `Replaced "${range.replacement.original}"`
-          : `Expanded from "${range.replacement.original}"`;
+    const tooltipText =
+      range.replacement.type === "jargon"
+        ? `Replaced "${range.replacement.original}"`
+        : `Expanded from "${range.replacement.original}"`;
 
-      return Decoration.inline(fromDocPos, toDocPos + 1, {
+    return [
+      Decoration.inline(fromDocPos, toDocPos + 1, {
         class: "replacement-highlight",
         "data-tooltip": tooltipText,
-      });
-    })
-  );
+      }),
+    ];
+  });
 
   return DecorationSet.create(doc, decorationsList);
 };

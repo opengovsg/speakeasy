@@ -1,4 +1,3 @@
-import { isEmpty } from "lodash-es";
 import { Suspense, useEffect, useState } from "react";
 import { useBoolean } from "usehooks-ts";
 
@@ -172,7 +171,7 @@ export const AnalyzedView = () => {
                 Acronyms should be explained the first time they appear to ensure clarity for all
                 readers.
               </p>
-              {isEmpty(detectedAcronyms) ? (
+              {detectedAcronyms.length === 0 ? (
                 <p className="text-[13px] text-ink-placeholder sm:text-[14px]">
                   No acronyms detected
                 </p>
