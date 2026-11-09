@@ -9,6 +9,10 @@ import { CHANGE_TYPE_LABELS } from "../lib/changeTypes";
 import { lazyWithPreload } from "../lib/lazyWithPreload";
 import { useAppStore } from "../stores/appStore";
 import { getEducationLevel } from "../utils/textAnalysis";
+import {
+  changeListBulletClassName,
+  changeListTextClassName,
+} from "./improved-view/changeListItemClasses";
 import { ImprovedViewDesktop } from "./improved-view/ImprovedViewDesktop";
 import { ImprovedViewMobile } from "./improved-view/ImprovedViewMobile";
 
@@ -38,9 +42,6 @@ const Confetti = lazy(async () => {
 
   return { default: m.Confetti };
 });
-
-const bulletBase = "shrink-0 text-[14px] leading-normal text-ink-secondary";
-const textBase = "text-[14px] leading-normal wrap-break-word min-w-0 text-ink-secondary";
 
 export const ImprovedView = () => {
   const {
@@ -288,8 +289,10 @@ export const ImprovedView = () => {
                   <ul className="space-y-3">
                     {changesMade.map((change) => (
                       <li key={`modal-${change}`} className="flex min-w-0 items-baseline gap-2">
-                        <span className={bulletBase}>•</span>
-                        <span className={textBase}>{CHANGE_TYPE_LABELS[change]}</span>
+                        <span className={changeListBulletClassName}>•</span>
+                        <span className={changeListTextClassName}>
+                          {CHANGE_TYPE_LABELS[change]}
+                        </span>
                       </li>
                     ))}
                   </ul>
