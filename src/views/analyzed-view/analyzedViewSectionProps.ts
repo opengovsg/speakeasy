@@ -2,6 +2,7 @@ import type { ReadabilityMetrics } from "../../utils/textAnalysis";
 
 export interface AnalyzedViewSectionProps {
   text: string;
+  editable: boolean;
   metrics: ReadabilityMetrics | null;
   educationLevel: { level: string } | null;
   generateDisabled: boolean;

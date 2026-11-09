@@ -1,7 +1,6 @@
-import { useMutation } from "@tanstack/react-query";
 import { z } from "zod";
 
-import { GeoAccessApiError, handleApiError } from "../lib/apiErrors";
+import { GeoAccessApiError } from "../lib/apiErrors";
 import type { ApiError } from "../lib/apiErrors";
 import { CHANGE_TYPE_VALUES } from "../lib/changeTypes";
 import { GEO_403_TROUBLESHOOT_PATH_HEADER } from "../lib/geoForbiddenResponseHeaders";
@@ -57,8 +56,9 @@ async function readGenerateImprovedError(response: Response) {
   return { message, troubleshootPath };
 }
 
-const generateImprovedText = async (
-  request: GenerateImprovedApiRequest
+export const generateImprovedText = async (
+  request: GenerateImprovedApiRequest,
+  signal?: AbortSignal
 ): Promise<GenerateImprovedResponse> => {
   const response = await fetch("/api/generate-improved", {
     body: JSON.stringify(request),
@@ -66,6 +66,7 @@ const generateImprovedText = async (
       "Content-Type": "application/json",
     },
     method: "POST",
+    signal,
   });
 
   if (!response.ok) {
@@ -91,13 +92,3 @@ const generateImprovedText = async (
     replacements: output.replacements,
   };
 };
-
-export const useGenerateImproved = () =>
-  useMutation({
-    mutationFn: generateImprovedText,
-    onError: (error: ApiError) => {
-      handleApiError(error, {
-        tooLarge: "Your text is too long. Please shorten it and try again.",
-      });
-    },
-  });

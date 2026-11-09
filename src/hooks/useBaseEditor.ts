@@ -56,6 +56,14 @@ export const useBaseEditor = ({
     shouldRerenderOnTransaction: true,
   });
 
+  useEffect(() => {
+    if (editor === null || editor.isEditable === editable) {
+      return;
+    }
+
+    editor.setEditable(editable);
+  }, [editable, editor]);
+
   // Sync external content changes
   useEffect(() => {
     if (!syncContent) {
