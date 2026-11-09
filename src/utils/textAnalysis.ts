@@ -38,9 +38,8 @@ interface EducationLevel {
 /**
  * Escapes characters that have special meaning in regular expressions
  */
-export const escapeRegExp = (input: string): string => {
-  return input.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-};
+export const escapeRegExp = (input: string): string =>
+  input.replaceAll(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 
 /**
  * Extracts plain text from HTML, preserving line breaks between block elements.
@@ -62,7 +61,7 @@ export const extractPlainTextFromHTML = (
   html: string,
   domParser?: {
     createElement: (tag: string) => { innerHTML: string; childNodes: NodeListOf<ChildNode> };
-  },
+  }
 ): string => {
   // If DOM parser is provided (browser environment), use it
   if (domParser) {
@@ -75,17 +74,16 @@ export const extractPlainTextFromHTML = (
       // If it's a text node, return its content
       if (node.nodeType === 3) {
         // Node.TEXT_NODE = 3
-        return node.textContent || "";
+        return node.textContent ?? "";
       }
 
       // If it's an element node
-      if (node.nodeType === 1) {
-        // Node.ELEMENT_NODE = 1
-        const element = node as Element;
-        const tagName = element.tagName;
+      if (node.nodeType === 1 && node instanceof Element) {
+        const element = node;
+        const { tagName } = element;
 
         // Block elements should have newlines after them
-        const isBlockElement = /^(H[1-6]|P|LI|BLOCKQUOTE|DIV|UL|OL)$/.test(tagName);
+        const isBlockElement = /^(?<tagName>H[1-6]|P|LI|BLOCKQUOTE|DIV|UL|OL)$/u.test(tagName);
 
         // BR is a special case - just newline
         if (tagName === "BR") {
@@ -94,13 +92,14 @@ export const extractPlainTextFromHTML = (
 
         // Recursively process children
         let childText = "";
-        for (const child of Array.from(element.childNodes)) {
+
+        for (const child of element.childNodes) {
           childText += extractTextFromNode(child);
         }
 
         // Add newline after block elements
         if (isBlockElement) {
-          return childText + "\n";
+          return `${childText}\n`;
         }
 
         return childText;
@@ -110,39 +109,46 @@ export const extractPlainTextFromHTML = (
     };
 
     let plainText = "";
-    for (const child of Array.from(tempDiv.childNodes)) {
+
+    for (const child of tempDiv.childNodes) {
       plainText += extractTextFromNode(child);
     }
 
     // Clean up excessive spaces on the same line, but preserve line breaks
-    return plainText
-      .split("\n")
-      .map((line) => line.replace(/\s+/g, " ").trim())
-      .join("\n")
-      .replace(/\n{3,}/g, "\n\n") // Max 2 consecutive line breaks
-      .trim();
+    return (
+      plainText
+        .split("\n")
+        .map((line) => line.replaceAll(/\s+/gu, " ").trim())
+        .join("\n")
+        // Max 2 consecutive line breaks
+        .replaceAll(/\n{3,}/gu, "\n\n")
+        .trim()
+    );
   }
 
   // Regex-based fallback for non-browser environments (testing)
   let text = html;
 
   // Replace BR tags with newlines, then newlines after block elements (so structure is preserved after tag stripping)
-  text = text.replace(/<br\s*\/?>/gi, "\n");
-  text = text.replace(/<\/(h[1-6]|p|li|blockquote|div|ul|ol)>/gi, "\n");
+  text = text.replaceAll(/<br\s*\/?>/giu, "\n");
+  text = text.replaceAll(/<\/(?<tag>h[1-6]|p|li|blockquote|div|ul|ol)>/giu, "\n");
 
   // Strip all HTML tags using a well-tested sanitization library (handles malformed HTML, comments, etc.)
-  text = sanitizeHtml(text, { allowedTags: [], allowedAttributes: {} });
+  text = sanitizeHtml(text, { allowedAttributes: {}, allowedTags: [] });
 
   // Decode HTML entities using a well-tested library (handles named, numeric, hex, corner cases)
   text = decodeHTML(text);
 
   // Clean up excessive spaces on the same line, but preserve line breaks
-  return text
-    .split("\n")
-    .map((line) => line.replace(/\s+/g, " ").trim())
-    .join("\n")
-    .replace(/\n{3,}/g, "\n\n") // Max 2 consecutive line breaks
-    .trim();
+  return (
+    text
+      .split("\n")
+      .map((line) => line.replaceAll(/\s+/gu, " ").trim())
+      .join("\n")
+      // Max 2 consecutive line breaks
+      .replaceAll(/\n{3,}/gu, "\n\n")
+      .trim()
+  );
 };
 
 /**
@@ -191,46 +197,56 @@ export const getSentences = (text: string): string[] => {
   const abbreviationMap: { [key: string]: string } = {};
 
   // Pre-compile all regexes ONCE
-  abbreviations.forEach((abbr, index) => {
+  for (let index = 0; index < abbreviations.length; index += 1) {
+    const abbr = abbreviations[index];
+
+    if (abbr === undefined) {
+      continue;
+    }
+
     const placeholder = `|||ABBR_${index}|||`;
     abbreviationMap[placeholder] = abbr;
-    // Escape abbreviation for safe use in RegExp
+
     const escaped = escapeRegExp(abbr);
-    // Use simple replace with regex - much faster.
-    // Anchor with \b so short abbreviations (e.g. "Ms.") don't match as suffixes
-    // of regular words (e.g. "forms."), which would swallow the sentence period.
-    processedText = processedText.replace(new RegExp(`\\b${escaped}`, "gi"), placeholder);
-  });
+    processedText = processedText.replaceAll(new RegExp(`\\b${escaped}`, "giu"), placeholder);
+  }
 
   // Protect numbered list markers (1., 2., 3., etc.) and lettered lists (a., b., c.)
   // Replace with placeholders to prevent them from being treated as sentence boundaries
-  processedText = processedText.replace(
-    /(\n|^)(\s*)(\d+|[a-z])\.\s+/gi,
-    (_match, newline, spaces, num) => {
-      return `${newline}${spaces}|||LIST_${num}|||`;
-    },
+  processedText = processedText.replaceAll(
+    /(?<lineBreak>\n|^)(?<indent>\s*)(?<listMarker>\d+|[a-z])\.\s+/giu,
+    (_match, newline, spaces, num) => `${newline}${spaces}|||LIST_${num}|||`
   );
 
   // First, replace double line breaks with a special marker
-  processedText = processedText.replace(/\n\n+/g, "|||SENTENCE_BREAK|||");
+  processedText = processedText.replaceAll(/\n\n+/gu, "|||SENTENCE_BREAK|||");
 
   // NEW: Detect headings (lines without ending punctuation)
   // A heading is a line that doesn't end with .!? and is reasonably short
-  processedText = processedText.replace(/([^.!?\n]+)\n/g, (_match, text) => {
-    const trimmed = text.trim();
-    // If line is non-empty, reasonably short, and doesn't end with punctuation
-    // treat it as a heading (separate sentence)
-    if (trimmed.length > 0 && trimmed.length < 150) {
-      return text + "|||SENTENCE_BREAK|||";
+  processedText = processedText.replaceAll(
+    /(?<lineChunk>[^.!?\n]+)\n/gu,
+    (_match, lineChunk: string) => {
+      const trimmed = lineChunk.trim();
+
+      // If line is non-empty, reasonably short, and doesn't end with punctuation
+      // treat it as a heading (separate sentence)
+      if (trimmed.length > 0 && trimmed.length < 150) {
+        return `${lineChunk}|||SENTENCE_BREAK|||`;
+      }
+
+      // Keep original if too long (likely body text wrapping)
+      return _match;
     }
-    return _match; // Keep original if too long (likely body text wrapping)
-  });
+  );
 
   // Split on sentence boundaries (., ?, !)
-  processedText = processedText.replace(/([.!?])(\s+|$|(?=\|))/g, "$1|||SENTENCE_BREAK|||");
+  processedText = processedText.replaceAll(
+    /(?<punct>[.!?])(?<after>\s+|$|(?=\|))/gu,
+    "$1|||SENTENCE_BREAK|||"
+  );
 
   // Replace remaining single newlines with space (not sentence breaks)
-  processedText = processedText.replace(/\n/g, " ");
+  processedText = processedText.replaceAll("\n", " ");
 
   // Now split on our marker
   const sentences = processedText
@@ -238,21 +254,28 @@ export const getSentences = (text: string): string[] => {
     .map((s) => {
       // Restore abbreviations - OPTIMIZED
       let sentence = s;
-      for (const placeholder in abbreviationMap) {
-        // Use simple string replace instead of regex
-        sentence = sentence.split(placeholder).join(abbreviationMap[placeholder]);
+
+      for (const [placeholder, abbr] of Object.entries(abbreviationMap)) {
+        sentence = sentence.split(placeholder).join(abbr);
       }
 
       // Restore numbered/lettered list markers
-      sentence = sentence.replace(/\|\|\|LIST_(\d+|[a-z])\|\|\|/gi, (_match, num) => {
-        return `${num}. `;
-      });
+      sentence = sentence.replaceAll(
+        /\|\|\|LIST_(?<num>\d+|[a-z])\|\|\|/giu,
+        (_match, num) => `${num}. `
+      );
 
       return sentence.trim();
     })
     .filter((s) => {
-      if (s.length === 0) return false;
-      if (/^[.\-_*=…]+$/.test(s)) return false;
+      if (s.length === 0) {
+        return false;
+      }
+
+      if (/^[.\-_*=…]+$/u.test(s)) {
+        return false;
+      }
+
       return true;
     });
 
@@ -279,11 +302,11 @@ export const getSentences = (text: string): string[] => {
  */
 export { getWords } from "./getWords";
 
-type PlainTextAnalysisResult = {
+interface PlainTextAnalysisResult {
   metrics: ReadabilityMetrics;
   detectedAcronyms: string[];
   detectedLongSentences: string[];
-};
+}
 
 function analyzePlainText(plainText: string): PlainTextAnalysisResult {
   const sentences = getSentences(plainText);
@@ -306,11 +329,11 @@ function analyzePlainText(plainText: string): PlainTextAnalysisResult {
   const readingEase = 206.835 - 1.015 * avgWordsPerSentence - 84.6 * avgSyllablesPerWord;
 
   const longSentences = sentenceWordCounts.filter(
-    (count) => count >= LONG_SENTENCE_WORD_THRESHOLD,
+    (count) => count >= LONG_SENTENCE_WORD_THRESHOLD
   ).length;
 
   const detectedLongSentences = sentences.filter(
-    (_sentence, idx) => sentenceWordCounts[idx] >= LONG_SENTENCE_WORD_THRESHOLD,
+    (_sentence, idx) => sentenceWordCounts[idx] >= LONG_SENTENCE_WORD_THRESHOLD
   );
 
   // Detect jargon using the whitelist-based detection
@@ -318,31 +341,41 @@ function analyzePlainText(plainText: string): PlainTextAnalysisResult {
   const jargonWords = jargonDetectionResult.jargon;
 
   const acronyms = new Set<string>();
-  for (let i = 0; i < words.length; i++) {
-    const form = detectAcronymForm(words[i], allWhitelistedWords);
-    if (form) acronyms.add(form);
 
-    // Also check consecutive word pairs so blacklist entries with internal
-    // whitespace (e.g. "Sec 1") remain reachable.
+  for (let i = 0; i < words.length; i += 1) {
+    const form = detectAcronymForm(words[i], allWhitelistedWords);
+
+    if (form !== null && form.length > 0) {
+      acronyms.add(form);
+    }
+
     if (i + 1 < words.length) {
       const pairForm = detectAcronymForm(`${words[i]} ${words[i + 1]}`, allWhitelistedWords);
-      if (pairForm) acronyms.add(pairForm);
+
+      if (pairForm !== null && pairForm.length > 0) {
+        acronyms.add(pairForm);
+      }
     }
   }
 
   return {
-    metrics: {
-      gradeLevel: roundedGradeLevel,
-      readingEase: Math.max(0, Math.min(100, readingEase)),
-      wordCount,
-      sentenceCount,
-      avgWordsPerSentence: Math.round(avgWordsPerSentence * 10) / 10,
-      avgSyllablesPerWord: Math.round(avgSyllablesPerWord * 10) / 10,
-      longSentences,
-      jargonWords,
-    },
-    detectedAcronyms: Array.from(acronyms).sort(),
+    detectedAcronyms: (() => {
+      const sorted = [...acronyms];
+      sorted.sort((a: string, b: string) => a.localeCompare(b));
+
+      return sorted;
+    })(),
     detectedLongSentences,
+    metrics: {
+      avgSyllablesPerWord: Math.round(avgSyllablesPerWord * 10) / 10,
+      avgWordsPerSentence: Math.round(avgWordsPerSentence * 10) / 10,
+      gradeLevel: roundedGradeLevel,
+      jargonWords,
+      longSentences,
+      readingEase: Math.max(0, Math.min(100, readingEase)),
+      sentenceCount,
+      wordCount,
+    },
   };
 }
 
@@ -350,9 +383,8 @@ function analyzePlainText(plainText: string): PlainTextAnalysisResult {
  * Calculate Flesch-Kincaid readability metrics for already-extracted plain text.
  * Uses the same canonical pipeline as `runAnalysis()` so results stay consistent.
  */
-export const calculateReadabilityFromPlainText = (plainText: string): ReadabilityMetrics => {
-  return analyzePlainText(plainText).metrics;
-};
+export const calculateReadabilityFromPlainText = (plainText: string): ReadabilityMetrics =>
+  analyzePlainText(plainText).metrics;
 
 /**
  * Calculate Flesch-Kincaid readability metrics for text.
@@ -365,22 +397,23 @@ export const calculateReadability = (
   text: string,
   domParser?: {
     createElement: (tag: string) => { innerHTML: string; childNodes: NodeListOf<ChildNode> };
-  },
+  }
 ): ReadabilityMetrics => {
   const plainText = extractPlainTextFromHTML(text, domParser);
+
   return calculateReadabilityFromPlainText(plainText);
 };
 
 /** DOM parser type used for browser environments. */
-type DomParser = {
+interface DomParser {
   createElement: (tag: string) => { innerHTML: string; childNodes: NodeListOf<ChildNode> };
-};
+}
 
-type RunAnalysisResult = {
+interface RunAnalysisResult {
   metrics: ReadabilityMetrics;
   detectedAcronyms: string[];
   detectedLongSentences: string[];
-};
+}
 
 /**
  * Run full text analysis: metrics, acronyms, long sentences.
@@ -389,6 +422,7 @@ type RunAnalysisResult = {
 export const runAnalysis = (html: string, domParser?: DomParser): RunAnalysisResult => {
   const plainText = extractPlainTextFromHTML(html, domParser);
   const analysis = analyzePlainText(plainText);
+
   return analysis;
 };
 
@@ -408,11 +442,29 @@ export const runAnalysis = (html: string, domParser?: DomParser): RunAnalysisRes
  * - 13+: University
  */
 export const getEducationLevel = (gradeLevel: number): EducationLevel => {
-  if (gradeLevel < 1) return { level: "Preschool" };
-  if (gradeLevel <= 3) return { level: "Primary 1-3" };
-  if (gradeLevel <= 6) return { level: "Primary 4-6" };
-  if (gradeLevel <= PASSING_MAX_GRADE_LEVEL_SEC1_2) return { level: "Secondary 1-2" };
-  if (gradeLevel <= PASSING_MAX_GRADE_LEVEL_SEC3_4) return { level: "Secondary 3-4" };
-  if (gradeLevel <= 12) return { level: "Pre-University/JC" };
+  if (gradeLevel < 1) {
+    return { level: "Preschool" };
+  }
+
+  if (gradeLevel <= 3) {
+    return { level: "Primary 1-3" };
+  }
+
+  if (gradeLevel <= 6) {
+    return { level: "Primary 4-6" };
+  }
+
+  if (gradeLevel <= PASSING_MAX_GRADE_LEVEL_SEC1_2) {
+    return { level: "Secondary 1-2" };
+  }
+
+  if (gradeLevel <= PASSING_MAX_GRADE_LEVEL_SEC3_4) {
+    return { level: "Secondary 3-4" };
+  }
+
+  if (gradeLevel <= 12) {
+    return { level: "Pre-University/JC" };
+  }
+
   return { level: "University" };
 };

@@ -4,12 +4,34 @@
  * @returns The number of syllables (minimum 1)
  */
 export const countSyllables = (word: string): number => {
-  word = word.toLowerCase().replace(/[^a-z]/g, "");
-  if (word.length <= 3) return 1;
-  const vowels = word.match(/[aeiouy]+/g);
-  let count = vowels ? vowels.length : 1;
-  if (word.endsWith("e")) count--;
-  if (word.endsWith("le") && word.length > 2 && !/[aeiouy]/.test(word[word.length - 3])) count++;
+  const normalized = word.toLowerCase().replaceAll(/[^a-z]/gu, "");
+
+  if (normalized.length <= 3) {
+    return 1;
+  }
+
+  const vowels = normalized.match(/[aeiouy]+/gu);
+  let count = 1;
+
+  if (vowels !== null) {
+    count = vowels.length;
+  }
+
+  if (normalized.endsWith("e")) {
+    count -= 1;
+  }
+
+  const thirdFromEnd = normalized.at(-3) ?? "";
+
+  if (
+    normalized.endsWith("le") &&
+    normalized.length > 2 &&
+    thirdFromEnd.length > 0 &&
+    !/[aeiouy]/u.test(thirdFromEnd)
+  ) {
+    count += 1;
+  }
+
   return Math.max(1, count);
 };
 
@@ -19,10 +41,12 @@ export const countSyllables = (word: string): number => {
  * @returns Grade level (0 or higher)
  */
 export const calculateGradeLevel = (text: string): number => {
-  const sentences = text.split(/[.!?]+/).filter((s) => s.trim().length > 0);
-  const words = text.split(/\s+/).filter((w) => w.length > 0);
+  const sentences = text.split(/[.!?]+/u).filter((s) => s.trim().length > 0);
+  const words = text.split(/\s+/u).filter((w) => w.length > 0);
 
-  if (sentences.length === 0 || words.length === 0) return 0;
+  if (sentences.length === 0 || words.length === 0) {
+    return 0;
+  }
 
   const totalSyllables = words.reduce((sum, word) => sum + countSyllables(word), 0);
   const avgWordsPerSentence = words.length / sentences.length;

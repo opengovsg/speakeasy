@@ -1,5 +1,5 @@
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
-import { generateObject } from "ai";
+import { generateText, Output } from "ai";
 import { z } from "zod";
 
 import { env } from "./env";
@@ -15,9 +15,9 @@ export interface GenerateStructuredOptions<T> {
 
 const pairFoundryProvider = () =>
   createOpenAICompatible({
-    name: "pair-foundry",
-    baseURL: "https://engine.pair.gov.sg/",
     apiKey: env.pairFoundry.apiKey,
+    baseURL: "https://engine.pair.gov.sg/",
+    name: "pair-foundry",
     supportsStructuredOutputs: true,
   });
 
@@ -36,16 +36,18 @@ export const generateStructured = async <T>({
   const provider = pairFoundryProvider();
 
   let raw: unknown;
+
   try {
-    const response = await generateObject({
-      model: provider.chatModel(model),
-      system: systemPrompt,
-      prompt: userPrompt,
-      schema,
-      temperature,
+    const response = await generateText({
       abortSignal,
+      model: provider.chatModel(model),
+      output: Output.object({ schema }),
+      prompt: userPrompt,
+      system: systemPrompt,
+      temperature,
     });
-    raw = response.object;
+
+    raw = response.output;
   } catch (error) {
     // Preserve AbortError so upstream guardrail logic can detect and handle it
     if (error instanceof Error && error.name === "AbortError") {
@@ -53,20 +55,24 @@ export const generateStructured = async <T>({
     }
 
     const errorMessage = error instanceof Error ? error.message : "Unknown error";
-    throw new Error(`Failed to generate structured response: ${errorMessage}`);
+    throw new Error(`Failed to generate structured response: ${errorMessage}`, { cause: error });
   }
 
-  if (raw == null) {
+  if (raw === null) {
     throw new Error(
-      "Model response could not be parsed. The model may have refused to respond or the response format was invalid.",
+      "Model response could not be parsed. The model may have refused to respond or the response format was invalid."
     );
   }
 
   const parsed = schema.safeParse(raw);
+
   if (!parsed.success) {
-    console.error("Schema validation failed: " + z.treeifyError(parsed.error));
+    console.error(
+      "Schema validation failed:",
+      JSON.stringify(z.treeifyError(parsed.error), null, 2)
+    );
     throw new Error(
-      "Model response could not be parsed. The model may have refused to respond or the response format was invalid.",
+      "Model response could not be parsed. The model may have refused to respond or the response format was invalid."
     );
   }
 

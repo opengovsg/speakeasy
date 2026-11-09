@@ -4,8 +4,23 @@
 pre-commit:
   parallel: true
   jobs:
-    - name: bun fmt
-      run: bun fmt --staged
+    - name: oxfmt
+      glob:
+        - "*.ts"
+        - "*.tsx"
+        - "*.js"
+        - "*.jsx"
+        - "*.mjs"
+        - "*.cjs"
+        - "*.mts"
+        - "*.cts"
+        - "*.json"
+        - "*.jsonc"
+        - "*.css"
+        - "*.md"
+        - "*.mdx"
+      run: bun oxfmt {staged_files}
+      stage_fixed: true
 
     - name: oxlint
       glob: "*.{ts,tsx,js,jsx,mts,cts}"

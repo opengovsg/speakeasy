@@ -1,12 +1,13 @@
 import { useRef } from "react";
 
-import landingImage1 from "../assets/landing-image-1.svg";
-import landingImage2 from "../assets/landing-image-2.svg";
 import { Footer } from "../components/Footer";
 import { RichTextEditor } from "../components/RichTextEditor";
 import { DEMO_TEXT } from "../constants/demoContent";
 import { useAppStore } from "../stores/appStore";
 import { extractPlainTextFromHTML, getWords } from "../utils/textAnalysis";
+
+const landingImage1 = new URL("../assets/landing-image-1.svg", import.meta.url).href;
+const landingImage2 = new URL("../assets/landing-image-2.svg", import.meta.url).href;
 
 export const DefaultView = () => {
   const { text, setText, analyseText, setViewStep } = useAppStore();
@@ -81,14 +82,15 @@ export const DefaultView = () => {
                 showToolbar={true}
                 className="h-full min-h-0 rounded-[6px] border-0"
                 floatingBottom={
-                  !isEmpty ? (
+                  isEmpty ? null : (
                     <button
+                      type="button"
                       onClick={handleStartAnalysis}
                       className="flex w-full cursor-pointer items-start justify-center gap-5 rounded-[6px] bg-[#39513B] px-6 py-2 text-[14px] font-medium text-white shadow-[0_4px_5.4px_rgba(24,34,24,0.46)]"
                     >
                       Analyse this text →
                     </button>
-                  ) : null
+                  )
                 }
               />
             </div>
@@ -180,7 +182,9 @@ export const DefaultView = () => {
 
                       <button
                         type="button"
-                        onClick={() => setText(DEMO_TEXT)}
+                        onClick={() => {
+                          setText(DEMO_TEXT);
+                        }}
                         className="inline-flex cursor-pointer items-center justify-center gap-[10px] self-start rounded-[6px] bg-[#39513B] px-4 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#2c3c2d]"
                       >
                         Try with sample text
@@ -213,6 +217,7 @@ export const DefaultView = () => {
                       <div className="pointer-events-auto w-full">
                         <div className="w-full">
                           <button
+                            type="button"
                             onClick={handleStartAnalysis}
                             className="w-full cursor-pointer rounded-md bg-[#2c492e] px-4 py-2 text-[14px] font-medium text-white shadow-[0_10px_25px_rgba(0,0,0,0.12)] transition-colors"
                           >

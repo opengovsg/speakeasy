@@ -1,5 +1,4 @@
 import type { Editor } from "@tiptap/react";
-
 import { Bold, Italic, List, ListOrdered } from "lucide-react";
 
 import { cn } from "../lib/cn";
@@ -18,11 +17,13 @@ interface EditorToolbarClasses {
   buttonActive?: string;
 }
 
+const EMPTY_TOOLBAR_CLASSES: EditorToolbarClasses = {};
+
 const defaultClasses: EditorToolbarClasses = {
-  select: "cursor-pointer rounded border-0 bg-transparent px-2 py-1 text-sm focus:outline-none",
-  divider: "h-6 w-px",
   button: "cursor-pointer touch-manipulation rounded p-1 transition-colors",
   buttonActive: "",
+  divider: "h-6 w-px",
+  select: "cursor-pointer rounded border-0 bg-transparent px-2 py-1 text-sm focus:outline-none",
 };
 
 interface EditorToolbarProps {
@@ -38,11 +39,11 @@ interface EditorToolbarProps {
  * bold, italic, bullet list, ordered list. Styling is passed via `classes`;
  * both DefaultView (dark) and AnalyzedView (light) use this with different styles.
  */
-export function EditorToolbar({
+export const EditorToolbar = ({
   editor,
-  classes: custom = {},
+  classes: custom = EMPTY_TOOLBAR_CLASSES,
   showBlockFormat = true,
-}: EditorToolbarProps) {
+}: EditorToolbarProps) => {
   const blockValue = getBlockFormatFromEditor(editor);
   const selectClassName = cn(defaultClasses.select, custom.select);
   const dividerClassName = cn(defaultClasses.divider, custom.divider);
@@ -58,8 +59,12 @@ export function EditorToolbar({
             aria-label="Block format"
             value={blockValue}
             onChange={(e) => {
-              const val = e.target.value as (typeof BLOCK_TAGS)[number];
-              if (BLOCK_TAGS.includes(val)) applyBlockFormat(editor, val);
+              const val = e.target.value;
+              const tag = BLOCK_TAGS.find((blockTag) => blockTag === val);
+
+              if (tag !== undefined) {
+                applyBlockFormat(editor, tag);
+              }
             }}
             className={selectClassName}
           >
@@ -74,16 +79,23 @@ export function EditorToolbar({
       ) : null}
       <button
         type="button"
-        onClick={() => editor?.chain().focus().toggleBold().run()}
-        className={cn(buttonClassName, editor?.isActive("bold") && buttonActiveClassName)}
+        onClick={() => {
+          void editor?.chain().focus().toggleBold().run();
+        }}
+        className={cn(buttonClassName, editor?.isActive("bold") === true && buttonActiveClassName)}
         title="Bold"
       >
         <Bold className="h-4 w-4" />
       </button>
       <button
         type="button"
-        onClick={() => editor?.chain().focus().toggleItalic().run()}
-        className={cn(buttonClassName, editor?.isActive("italic") && buttonActiveClassName)}
+        onClick={() => {
+          void editor?.chain().focus().toggleItalic().run();
+        }}
+        className={cn(
+          buttonClassName,
+          editor?.isActive("italic") === true && buttonActiveClassName
+        )}
         title="Italic"
       >
         <Italic className="h-4 w-4" />
@@ -91,20 +103,30 @@ export function EditorToolbar({
       <div className={dividerClassName} aria-hidden />
       <button
         type="button"
-        onClick={() => editor?.chain().focus().toggleBulletList().run()}
-        className={cn(buttonClassName, editor?.isActive("bulletList") && buttonActiveClassName)}
+        onClick={() => {
+          void editor?.chain().focus().toggleBulletList().run();
+        }}
+        className={cn(
+          buttonClassName,
+          editor?.isActive("bulletList") === true && buttonActiveClassName
+        )}
         title="Bullet List"
       >
         <List className="h-4 w-4" />
       </button>
       <button
         type="button"
-        onClick={() => editor?.chain().focus().toggleOrderedList().run()}
-        className={cn(buttonClassName, editor?.isActive("orderedList") && buttonActiveClassName)}
+        onClick={() => {
+          void editor?.chain().focus().toggleOrderedList().run();
+        }}
+        className={cn(
+          buttonClassName,
+          editor?.isActive("orderedList") === true && buttonActiveClassName
+        )}
         title="Numbered List"
       >
         <ListOrdered className="h-4 w-4" />
       </button>
     </>
   );
-}
+};

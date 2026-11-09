@@ -232,7 +232,8 @@ const functionWords = new Set([
   "ll",
   "ve",
   "re",
-  "m", // Contractions
+  // Contractions
+  "m",
 ]);
 
 // Common world cities and Singapore locations
@@ -407,8 +408,8 @@ const isLikelyProperNoun = (word: string, originalText: string): boolean => {
 
   // Condition 1: Multi-word capitalised phrase (e.g., "Health Promotion Board", "National University")
   // Check if the word appears adjacent to other capitalised words
-  const multiWordBefore = new RegExp(`\\b[A-Z][a-z]+\\s+${capitalWord}\\b`);
-  const multiWordAfter = new RegExp(`\\b${capitalWord}\\s+[A-Z][a-z]+\\b`);
+  const multiWordBefore = new RegExp(`\\b[A-Z][a-z]+\\s+${capitalWord}\\b`, "u");
+  const multiWordAfter = new RegExp(`\\b${capitalWord}\\s+[A-Z][a-z]+\\b`, "u");
 
   if (multiWordBefore.test(originalText) || multiWordAfter.test(originalText)) {
     return true;
@@ -417,7 +418,7 @@ const isLikelyProperNoun = (word: string, originalText: string): boolean => {
   // Condition 2: Capitalised mid-sentence, preceded by a lowercase letter
   // Pattern: [lowercase letter][whitespace][Capital Word]
   // This excludes sentence-initial (". Word"), line-initial ("\n Word"), and bullet points ("- Word")
-  const midSentencePattern = new RegExp(`[a-z]\\s+${capitalWord}\\b`);
+  const midSentencePattern = new RegExp(`[a-z]\\s+${capitalWord}\\b`, "u");
 
   if (midSentencePattern.test(originalText)) {
     return true;
@@ -425,7 +426,8 @@ const isLikelyProperNoun = (word: string, originalText: string): boolean => {
 
   // Condition 3: ALL-CAPS acronym with 2+ letters
   if (word.length >= 2) {
-    const allCapsPattern = new RegExp(`\\b${word.toUpperCase()}\\b`);
+    const allCapsPattern = new RegExp(`\\b${word.toUpperCase()}\\b`, "u");
+
     if (allCapsPattern.test(originalText)) {
       return true;
     }
@@ -437,30 +439,58 @@ const isLikelyProperNoun = (word: string, originalText: string): boolean => {
 // Helper to check if a word is an acronym (all caps or multiple capitals)
 const isAcronymWord = (word: string, originalText: string): boolean => {
   // Find the original case of the word in the text
-  const wordPattern = new RegExp(`\\b${word}\\b`, "i");
+  const wordPattern = new RegExp(`\\b${word}\\b`, "iu");
   const match = originalText.match(wordPattern);
 
-  if (!match) return false;
+  if (!match) {
+    return false;
+  }
 
-  const originalWord = match[0];
+  const [originalWord] = match;
 
   // Check if it's all uppercase (2+ letters)
   if (
     originalWord.length >= 2 &&
     originalWord === originalWord.toUpperCase() &&
-    /^[A-Z]+$/.test(originalWord)
+    /^[A-Z]+$/u.test(originalWord)
   ) {
     return true;
   }
 
   // Check if it has multiple uppercase letters (like "PhD", "iOS")
-  const uppercaseCount = (originalWord.match(/[A-Z]/g) || []).length;
+  const uppercaseCount = (originalWord.match(/[A-Z]/gu) ?? []).length;
+
   if (uppercaseCount >= 2) {
     return true;
   }
 
   return false;
 };
+
+// Syllable counting function
+export const countSyllables = (word: string): number => {
+  let w = word.toLowerCase().trim();
+
+  if (w.length <= 3) {
+    return 1;
+  }
+
+  w = w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/u, "");
+  w = w.replace(/^y/u, "");
+
+  const syllables = w.match(/[aeiouy]{1,2}/gu);
+
+  if (syllables === null) {
+    return 1;
+  }
+
+  return syllables.length;
+};
+
+interface JargonDetectionResult {
+  found: boolean;
+  jargon: string[];
+}
 
 // Helper function to detect jargon using whitelist approach
 // A word is considered jargon if it's:
@@ -470,11 +500,11 @@ const isAcronymWord = (word: string, originalText: string): boolean => {
 // 4. NOT in the whitelisted words list (Oxford A1-C1 + countries + Singapore terms)
 // 5. Has 4+ letters
 // 6. Has 3 or more syllables
-export const detectJargon = (text: string): { found: boolean; jargon: string[] } => {
-  const wordPattern = /\b[a-zA-Z]+\b/g;
-  const words = text.match(wordPattern) || [];
+export const detectJargon = (text: string): JargonDetectionResult => {
+  const wordPattern = /\b[a-zA-Z]+\b/gu;
+  const words = text.match(wordPattern) ?? [];
 
-  const jargonWords: Set<string> = new Set();
+  const jargonWords = new Set<string>();
 
   for (const rawWord of words) {
     const word = rawWord.toLowerCase();
@@ -511,6 +541,7 @@ export const detectJargon = (text: string): { found: boolean; jargon: string[] }
 
     // Skip words with 3 or fewer syllables (only flag words with MORE than 3 syllables)
     const syllableCount = countSyllables(word);
+
     if (syllableCount <= 3) {
       continue;
     }
@@ -519,20 +550,11 @@ export const detectJargon = (text: string): { found: boolean; jargon: string[] }
     jargonWords.add(word);
   }
 
+  const jargon = [...jargonWords];
+  jargon.sort((a: string, b: string) => a.localeCompare(b));
+
   return {
-    found: jargonWords.size > 0,
-    jargon: Array.from(jargonWords).sort(),
+    found: jargon.length > 0,
+    jargon,
   };
-};
-
-// Syllable counting function
-export const countSyllables = (word: string): number => {
-  let w = word.toLowerCase().trim();
-  if (w.length <= 3) return 1;
-
-  w = w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, "");
-  w = w.replace(/^y/, "");
-
-  const syllables = w.match(/[aeiouy]{1,2}/g);
-  return syllables ? syllables.length : 1;
 };

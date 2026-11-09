@@ -295,25 +295,40 @@ export const detectAcronymForm = (word: string, commonWords?: Set<string>): stri
   const trimmed = word.trim();
 
   // Check raw input against blacklist (supports entries with digits/whitespace)
-  if (acronymBlacklist.has(trimmed)) return trimmed;
+  if (acronymBlacklist.has(trimmed)) {
+    return trimmed;
+  }
 
-  const cleanWord = trimmed.replace(/[^a-zA-Z&]/g, "");
-  if (cleanWord.length === 0) return null;
+  const cleanWord = trimmed.replaceAll(/[^a-zA-Z&]/gu, "");
+
+  if (cleanWord.length === 0) {
+    return null;
+  }
 
   // Exclude file types
-  if (fileTypes.has(cleanWord.toUpperCase())) return null;
+  if (fileTypes.has(cleanWord.toUpperCase())) {
+    return null;
+  }
 
   // Exclude units and measurements
-  if (unitsAndMeasurements.has(cleanWord.toUpperCase())) return null;
+  if (unitsAndMeasurements.has(cleanWord.toUpperCase())) {
+    return null;
+  }
 
   // Exclude common words from Oxford list
-  if (commonWords && commonWords.has(cleanWord.toLowerCase())) return null;
+  if (commonWords && commonWords.has(cleanWord.toLowerCase())) {
+    return null;
+  }
 
   // Check if in blacklist
-  if (acronymBlacklist.has(cleanWord)) return cleanWord;
+  if (acronymBlacklist.has(cleanWord)) {
+    return cleanWord;
+  }
 
   // Check if ALL CAPS and length >= 3 (no upper cap)
-  if (cleanWord.length >= 3 && cleanWord === cleanWord.toUpperCase()) return cleanWord;
+  if (cleanWord.length >= 3 && cleanWord === cleanWord.toUpperCase()) {
+    return cleanWord;
+  }
 
   return null;
 };

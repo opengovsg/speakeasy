@@ -1,10 +1,11 @@
-import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
-
 import { Extension } from "@tiptap/core";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { EditorContent } from "@tiptap/react";
-import { type ReactNode, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
+import type { ReactNode } from "react";
+import { z } from "zod";
 
 import { useBaseEditor } from "../hooks/useBaseEditor";
 import { cn } from "../lib/cn";
@@ -20,49 +21,64 @@ interface HighlightData {
 
 const highlightPluginKey = new PluginKey<DecorationSet>("analysisHighlights");
 
+const highlightDataSchema = z.object({
+  acronyms: z.array(z.string()),
+  longSentences: z.array(z.string()),
+});
+
 // Create decorations by walking through the document
 const createDecorations = (
   doc: ProseMirrorNode,
-  { longSentences, acronyms }: HighlightData,
+  { longSentences, acronyms }: HighlightData
 ): DecorationSet => {
   const decorations: Decoration[] = [];
 
   // Collect all text with positions for cross-node matching (long sentences)
-  const textSegments: Array<{ text: string; from: number; to: number }> = [];
+  const textSegments: { text: string; from: number; to: number }[] = [];
   let fullText = "";
-  const positionMap: Array<{ textIndex: number; docPos: number }> = [];
+  const positionMap: { textIndex: number; docPos: number }[] = [];
 
   doc.descendants((node, pos) => {
-    if (node.isText && node.text) {
+    if (node.isText && node.text !== undefined && node.text.length > 0) {
       const startTextIndex = fullText.length;
-      textSegments.push({ text: node.text, from: pos, to: pos + node.text.length });
+      textSegments.push({ from: pos, text: node.text, to: pos + node.text.length });
 
       // Map each character position
-      for (let i = 0; i < node.text.length; i++) {
-        positionMap.push({ textIndex: startTextIndex + i, docPos: pos + i });
+      for (let i = 0; i < node.text.length; i += 1) {
+        positionMap.push({ docPos: pos + i, textIndex: startTextIndex + i });
       }
+
       fullText += node.text;
     }
+
     return true;
   });
 
   // Helper to convert text index to document position
   const textIndexToDocPos = (textIndex: number): number => {
     const entry = positionMap[textIndex];
-    return entry ? entry.docPos : -1;
+
+    if (entry === undefined) {
+      return -1;
+    }
+
+    return entry.docPos;
   };
 
   // 1. Long Sentences (Blue Underline) - may span multiple nodes
-  longSentences.forEach((sentence) => {
-    if (!sentence) return;
+  for (const sentence of longSentences) {
+    if (sentence.length === 0) {
+      continue;
+    }
 
     // Normalize whitespace for matching
-    const normalizedSentence = sentence.trim().replace(/\s+/g, " ");
-    const pattern = escapeRegExp(normalizedSentence).replace(/\\ /g, "\\s+");
+    const normalizedSentence = sentence.trim().replaceAll(/\s+/gu, " ");
+    const pattern = escapeRegExp(normalizedSentence).replaceAll("\\ ", "\\s+");
 
     try {
-      const regex = new RegExp(pattern, "gi");
+      const regex = new RegExp(pattern, "giu");
       let match;
+
       while ((match = regex.exec(fullText)) !== null) {
         const fromTextIndex = match.index;
         const toTextIndex = match.index + match[0].length;
@@ -74,24 +90,28 @@ const createDecorations = (
           decorations.push(
             Decoration.inline(fromDocPos, toDocPos + 1, {
               class: "long-sentence-underline",
-            }),
+            })
           );
         }
       }
     } catch {
       console.warn("Invalid regex for long sentence:", sentence);
     }
-  });
+  }
 
   // 2. Acronyms (Yellow Highlight) - single words with word boundaries
-  acronyms.forEach((acronym) => {
-    if (!acronym) return;
+  for (const acronym of acronyms) {
+    if (acronym.length === 0) {
+      continue;
+    }
 
     const pattern = `\\b${escapeRegExp(acronym)}\\b`;
 
     try {
-      const regex = new RegExp(pattern, "g"); // Case sensitive for acronyms
+      // Case sensitive for acronyms
+      const regex = new RegExp(pattern, "gu");
       let match;
+
       while ((match = regex.exec(fullText)) !== null) {
         const fromTextIndex = match.index;
         const toTextIndex = match.index + match[0].length;
@@ -103,51 +123,55 @@ const createDecorations = (
           decorations.push(
             Decoration.inline(fromDocPos, toDocPos + 1, {
               class: "acronym-highlight",
-            }),
+            })
           );
         }
       }
     } catch {
       console.warn("Invalid regex for acronym:", acronym);
     }
-  });
+  }
 
   return DecorationSet.create(doc, decorations);
 };
 
 // Custom extension that adds the highlight decoration plugin
 const AnalysisHighlights = Extension.create({
-  name: "analysisHighlights",
-
   addProseMirrorPlugins() {
     return [
       new Plugin({
         key: highlightPluginKey,
-        state: {
-          init() {
-            return DecorationSet.empty;
-          },
-          apply(tr, oldState) {
-            const meta = tr.getMeta(highlightPluginKey);
-            if (meta) {
-              // Rebuild decorations from new highlight data
-              return createDecorations(tr.doc, meta);
-            }
-            // Map existing decorations to new positions if document changed
-            if (tr.docChanged) {
-              return oldState.map(tr.mapping, tr.doc);
-            }
-            return oldState;
-          },
-        },
         props: {
           decorations(state) {
             return highlightPluginKey.getState(state);
           },
         },
+        state: {
+          apply(tr, oldState) {
+            const parsedHighlight = highlightDataSchema.safeParse(tr.getMeta(highlightPluginKey));
+
+            if (parsedHighlight.success) {
+              // Rebuild decorations from new highlight data
+              return createDecorations(tr.doc, parsedHighlight.data);
+            }
+
+            // Map existing decorations to new positions if document changed
+            if (tr.docChanged) {
+              // oxlint-disable-next-line unicorn/no-array-method-this-argument -- ProseMirror DecorationSet#map, not Array#map
+              return oldState.map(tr.mapping, tr.doc);
+            }
+
+            return oldState;
+          },
+          init() {
+            return DecorationSet.empty;
+          },
+        },
       }),
     ];
   },
+
+  name: "analysisHighlights",
 });
 
 interface AnalysisTextViewerProps {
@@ -171,21 +195,23 @@ export const AnalysisTextViewer = ({
 
   // Reset highlight flag when content changes
   useEffect(() => {
-    if (editor && content !== editor.getHTML()) {
+    if (editor !== null && content !== editor.getHTML()) {
       initialContentSet.current = false;
     }
   }, [content, editor]);
 
   // Update decorations when highlight data changes
   useEffect(() => {
-    if (!editor) return;
+    if (editor === null) {
+      return;
+    }
 
     // Dispatch transaction with highlight metadata to trigger decoration rebuild
     const { tr } = editor.state;
-    tr.setMeta(highlightPluginKey, { longSentences, acronyms });
+    tr.setMeta(highlightPluginKey, { acronyms, longSentences });
     editor.view.dispatch(tr);
     initialContentSet.current = true;
-  }, [longSentences, acronyms, editor, content]);
+  }, [longSentences, acronyms, editor]);
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-[#ddd] bg-white">
@@ -235,12 +261,14 @@ export const AnalysisEditor = ({
   const hasFloatingBottom = Boolean(floatingBottom);
 
   useEffect(() => {
-    if (!editor) return;
+    if (editor === null) {
+      return;
+    }
 
     const { tr } = editor.state;
-    tr.setMeta(highlightPluginKey, { longSentences, acronyms });
+    tr.setMeta(highlightPluginKey, { acronyms, longSentences });
     editor.view.dispatch(tr);
-  }, [longSentences, acronyms, editor, value]);
+  }, [longSentences, acronyms, editor]);
 
   return (
     <div className="relative flex h-full flex-col overflow-hidden rounded-lg border border-[#ddd] bg-white">
@@ -260,10 +288,10 @@ export const AnalysisEditor = ({
             <EditorToolbar
               editor={editor}
               classes={{
-                select: "text-[#333] hover:bg-[#f1f1f1] focus:ring-1 focus:ring-[#2c492e]",
-                divider: "h-6 w-px bg-[#ddd]",
                 button: "hover:bg-[#f1f1f1]",
                 buttonActive: "bg-[#e5e5e5]",
+                divider: "h-6 w-px bg-[#ddd]",
+                select: "text-[#333] hover:bg-[#f1f1f1] focus:ring-1 focus:ring-[#2c492e]",
               }}
             />
           </div>
@@ -273,7 +301,7 @@ export const AnalysisEditor = ({
       <div
         className={cn(
           "min-h-0 flex-1 overflow-y-auto bg-[#fcfcfc]",
-          hasFloatingBottom ? "pb-24" : undefined,
+          hasFloatingBottom ? "pb-24" : undefined
         )}
       >
         <EditorContent editor={editor} className="min-h-full" />

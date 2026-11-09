@@ -1,12 +1,12 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { availableParallelism, cpus } from "node:os";
 import { join } from "node:path";
+
 import pLimit from "p-limit";
 import { table } from "table";
 
-import type { GenerateImprovedRequest } from "../src/lib/types";
-
 import { extractPlainText } from "../src/lib/htmlUtils";
+import type { GenerateImprovedRequest } from "../src/lib/types";
 import {
   calculateReadability,
   getEducationLevel,
@@ -23,31 +23,43 @@ const CONCURRENCY_FLAG = "--concurrency=";
 function parseConcurrency(): number {
   const cpuCount =
     typeof availableParallelism === "function" ? availableParallelism() : cpus().length;
+
   const max = 16;
 
   const raw = process.argv.find((a) => a === "--concurrency" || a.startsWith(CONCURRENCY_FLAG));
+
   if (raw) {
     const value =
       raw === "--concurrency"
         ? process.argv[process.argv.indexOf("--concurrency") + 1]
         : raw.slice(CONCURRENCY_FLAG.length);
-    const n = parseInt(value, 10);
-    if (!Number.isNaN(n) && n >= 1) return Math.min(n, max);
+
+    const n = Math.trunc(Number(value));
+
+    if (!Number.isNaN(n) && n >= 1) {
+      return Math.min(n, max);
+    }
   }
+
   return Math.min(Math.max(1, 8 * cpuCount), max);
 }
 
 const CONCURRENCY = parseConcurrency();
 
-type BenchmarkItem = { id: string; input: string; output?: string };
+interface BenchmarkItem {
+  id: string;
+  input: string;
+  output?: string;
+}
 
 function buildFullRequest(htmlText: string): GenerateImprovedRequest {
   const { metrics, detectedAcronyms } = runAnalysis(htmlText);
+
   return {
     htmlText,
     metrics: {
-      jargonWords: metrics.jargonWords,
       acronyms: detectedAcronyms.map((acronym) => ({ acronym })),
+      jargonWords: metrics.jargonWords,
       longSentences: metrics.longSentences,
     },
   };
@@ -61,14 +73,19 @@ function parseMarkdownFile(content: string): { input: string; output?: string } 
   let output: string | undefined;
 
   if (hasInputSection) {
-    const m = content.match(/^##\s+Input\s*\n([\s\S]*?)(?=\n##\s+\w|$)/im);
+    const m = /^##\s+Input\s*\n([\s\S]*?)(?=\n##\s+\w|$)/im.exec(content);
     input = (m?.[1] ?? "").trim();
   }
+
   if (hasOutputSection) {
-    const m = content.match(/^##\s+Output\s*\n([\s\S]*?)(?=\n##\s+\w|$)/im);
+    const m = /^##\s+Output\s*\n([\s\S]*?)(?=\n##\s+\w|$)/im.exec(content);
     const out = (m?.[1] ?? "").trim();
-    if (out) output = out;
+
+    if (out) {
+      output = out;
+    }
   }
+
   if (!hasInputSection) {
     input = hasOutputSection ? content.split(/^##\s+Output\s*$/im)[0].trim() : content.trim();
   }
@@ -79,15 +96,18 @@ function parseMarkdownFile(content: string): { input: string; output?: string } 
 function findBenchmarkFiles(dir: string, base = ""): string[] {
   const entries = readdirSync(dir, { withFileTypes: true });
   const files: string[] = [];
+
   for (const e of entries) {
     const rel = base ? `${base}/${e.name}` : e.name;
+
     if (e.isDirectory()) {
       files.push(...findBenchmarkFiles(join(dir, e.name), rel));
     } else if (e.isFile() && e.name.endsWith(".md") && e.name !== "README.md") {
       files.push(rel);
     }
   }
-  return files.sort();
+
+  return files.toSorted();
 }
 
 function loadBenchmarkItems(): BenchmarkItem[] {
@@ -98,6 +118,7 @@ function loadBenchmarkItems(): BenchmarkItem[] {
     const fullPath = join(BENCHMARK_INPUTS_DIR, relPath);
     const content = readFileSync(fullPath, "utf-8");
     const { input, output } = parseMarkdownFile(content);
+
     return { id, input, output };
   });
 }
@@ -108,15 +129,17 @@ const shouldPrintCsv = process.argv.includes(CSV_FLAG);
 
 // Always log run start (and include it in summary.txt in CI)
 const earlySummaryLines: string[] = [];
+
 const earlySummaryOut = (msg: string) => {
   console.error(msg);
   earlySummaryLines.push(msg);
 };
+
 earlySummaryOut(
-  `Benchmark run: items=${BENCHMARK_ITEMS.length} generate=${shouldGenerate} csv=${shouldPrintCsv} concurrency=${CONCURRENCY}`,
+  `Benchmark run: items=${BENCHMARK_ITEMS.length} generate=${shouldGenerate} csv=${shouldPrintCsv} concurrency=${CONCURRENCY}`
 );
 
-type Row = {
+interface Row {
   id: string;
   beforeReadingLevel: string;
   afterReadingLevel: string;
@@ -127,7 +150,7 @@ type Row = {
   delta?: number;
   error?: string;
   latencyMs?: number;
-};
+}
 
 function round(value: number): number {
   return Math.round(value * 10) / 10;
@@ -135,27 +158,33 @@ function round(value: number): number {
 
 function formatDelta(delta: number): string {
   const sign = delta >= 0 ? "+" : "";
+
   return `${sign}${Math.round(delta)}`;
 }
 
 /** Escape and quote a CSV field if it contains comma, quote, or newline. */
 function csvEscape(value: string): string {
-  const s = String(value);
+  const s = value;
+
   if (/[,"\r\n]/.test(s)) {
-    return `"${s.replace(/"/g, '""')}"`;
+    return `"${s.replaceAll('"', '""')}"`;
   }
+
   return s;
 }
 
 function stats(values: number[]) {
-  if (values.length === 0) return { n: 0, min: 0, max: 0, avg: 0, median: 0 };
+  if (values.length === 0) {
+    return { n: 0, min: 0, max: 0, avg: 0, median: 0 };
+  }
   const min = Math.min(...values);
   const max = Math.max(...values);
   const avg = values.reduce((a, b) => a + b, 0) / values.length;
-  const sorted = [...values].sort((a, b) => a - b);
+  const sorted = [...values].toSorted((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
   const median = sorted.length % 2 === 0 ? (sorted[mid - 1]! + sorted[mid]!) / 2 : sorted[mid]!;
-  return { n: values.length, min, max, avg, median };
+
+  return { avg, max, median, min, n: values.length };
 }
 
 function countPassingByGrade(values: number[], maxGradeInclusive: number): number {
@@ -163,44 +192,58 @@ function countPassingByGrade(values: number[], maxGradeInclusive: number): numbe
 }
 
 /** When --generate: call improve pipeline for items without file output; return id -> improvedText. */
-type GeneratedResult = { id: string; improvedText: string; error?: string; latencyMs?: number };
+interface GeneratedResult {
+  id: string;
+  improvedText: string;
+  error?: string;
+  latencyMs?: number;
+}
 
 async function generateOutputs(items: BenchmarkItem[]): Promise<GeneratedResult[]> {
   const toGenerate = items.filter((item) => item.output == null || item.output.trim() === "");
-  if (toGenerate.length === 0) return [];
 
-  const summaryOut = (msg: string) => console.error(msg);
+  if (toGenerate.length === 0) {
+    return [];
+  }
+
+  const summaryOut = (msg: string) => {
+    console.error(msg);
+  };
   summaryOut(
-    `Generating improved text for ${toGenerate.length} inputs (concurrency ${CONCURRENCY})...`,
+    `Generating improved text for ${toGenerate.length} inputs (concurrency ${CONCURRENCY})...`
   );
 
   const { runWithGuardrail } = await import("../src/lib/guardrailRunner");
 
   const limit = pLimit(CONCURRENCY);
+
   const results = await Promise.all(
-    toGenerate.map((item) =>
+    toGenerate.map(async (item) =>
       limit(async () => {
         // Minimal progress log so long runs don't look hung.
         summaryOut(`  Starting ${item.id}...`);
         const start = Date.now();
+
         try {
           const request = buildFullRequest(item.input);
           const plainText = extractPlainText(item.input);
           const result = await runWithGuardrail(request, plainText);
           const latencyMs = Date.now() - start;
+
           return {
+            error: undefined as string | undefined,
             id: item.id,
             improvedText: result.improvedText,
-            error: undefined as string | undefined,
             latencyMs,
           };
-        } catch (err) {
-          const msg = err instanceof Error ? err.message : String(err);
+        } catch (error) {
+          const msg = error instanceof Error ? error.message : String(error);
           const latencyMs = Date.now() - start;
-          return { id: item.id, improvedText: "", error: msg, latencyMs };
+
+          return { error: msg, id: item.id, improvedText: "", latencyMs };
         }
-      }),
-    ),
+      })
+    )
   );
 
   return results;
@@ -208,11 +251,13 @@ async function generateOutputs(items: BenchmarkItem[]): Promise<GeneratedResult[
 
 const generatedResults = shouldGenerate ? await generateOutputs(BENCHMARK_ITEMS) : [];
 const generatedTextById = new Map(generatedResults.map((r) => [r.id, r.improvedText]));
+
 const generatedErrorById = new Map(
-  generatedResults.flatMap((r) => (r.error ? [[r.id, r.error]] : [])),
+  generatedResults.flatMap((r) => (r.error ? [[r.id, r.error]] : []))
 );
+
 const generatedLatencyById = new Map(
-  generatedResults.flatMap((r) => (r.latencyMs != null ? [[r.id, r.latencyMs]] : [])),
+  generatedResults.flatMap((r) => (r.latencyMs == null ? [] : [[r.id, r.latencyMs]]))
 );
 
 const rows: Row[] = [];
@@ -223,14 +268,15 @@ for (const item of BENCHMARK_ITEMS) {
   const beforeLevel = getEducationLevel(inputMetrics.gradeLevel);
 
   const row: Row = {
-    id: item.id,
-    beforeReadingLevel: beforeLevel.level,
     afterReadingLevel: "",
+    beforeReadingLevel: beforeLevel.level,
+    id: item.id,
     inputGradeLevel: inputMetrics.gradeLevel,
     inputReadingEase: inputRE,
   };
 
-  const outputText = item.output?.trim() || generatedTextById.get(item.id)?.trim();
+  const outputText = item.output?.trim() ?? generatedTextById.get(item.id)?.trim();
+
   if (outputText != null && outputText !== "") {
     const outputMetrics = calculateReadability(outputText);
     row.outputGradeLevel = outputMetrics.gradeLevel;
@@ -238,10 +284,17 @@ for (const item of BENCHMARK_ITEMS) {
     row.delta = outputMetrics.readingEase - inputRE;
     row.afterReadingLevel = getEducationLevel(outputMetrics.gradeLevel).level;
   }
+
   const genErr = generatedErrorById.get(item.id);
-  if (genErr) row.error = genErr;
+
+  if (genErr) {
+    row.error = genErr;
+  }
   const genLatency = generatedLatencyById.get(item.id);
-  if (genLatency != null) row.latencyMs = genLatency;
+
+  if (genLatency != null) {
+    row.latencyMs = genLatency;
+  }
 
   rows.push(row);
 }
@@ -257,10 +310,12 @@ const outputGrades = rows.filter((r) => r.outputGradeLevel != null).map((r) => r
 
 // Pretty table + summary to stderr (so table appears first when viewing in terminal)
 const summaryLines: string[] = [...earlySummaryLines];
+
 const summaryOut = (msg: string) => {
   console.error(msg);
   summaryLines.push(msg);
 };
+
 const tableHeader = hasOutputs
   ? [
       [
@@ -284,6 +339,7 @@ const tableHeader = hasOutputs
         ...(hasErrors ? ["error"] : []),
       ],
     ];
+
 const tableRows = rows.map((r) => {
   const row: string[] = [
     r.id,
@@ -291,16 +347,23 @@ const tableRows = rows.map((r) => {
     r.afterReadingLevel,
     String(round(r.inputReadingEase)),
   ];
+
   if (hasOutputs) {
     row.push(
-      r.outputReadingEase != null ? String(round(r.outputReadingEase)) : "",
-      r.delta != null ? formatDelta(r.delta) : "",
+      r.outputReadingEase == null ? "" : String(round(r.outputReadingEase)),
+      r.delta == null ? "" : formatDelta(r.delta)
     );
   }
-  if (hasLatency) row.push(r.latencyMs != null ? String(r.latencyMs) : "");
-  if (hasErrors) row.push(r.error ? r.error.slice(0, 80) : "");
+
+  if (hasLatency) {
+    row.push(r.latencyMs != null ? String(r.latencyMs) : "");
+  }
+  if (hasErrors) {
+    row.push(r.error ? r.error.slice(0, 80) : "");
+  }
   return row;
 });
+
 const tableConfig = {
   columns: [
     { alignment: "left" },
@@ -312,19 +375,25 @@ const tableConfig = {
     ...(hasErrors ? [{ alignment: "left" as const }] : []),
   ],
 };
+
 summaryOut(table([...tableHeader, ...tableRows], tableConfig));
+
 const inputStats = stats(inputREs);
 const inputPassingSec1_2 = countPassingByGrade(inputGrades, PASSING_MAX_GRADE_LEVEL_SEC1_2);
 const inputPassingSec3_4 = countPassingByGrade(inputGrades, PASSING_MAX_GRADE_LEVEL_SEC3_4);
+
 summaryOut("Summary (inputs):");
+
 summaryOut(
-  `  n=${inputStats.n}  min=${round(inputStats.min)}  max=${round(inputStats.max)}  avg=${round(inputStats.avg)}  median=${round(inputStats.median)}`,
+  `  n=${inputStats.n}  min=${round(inputStats.min)}  max=${round(inputStats.max)}  avg=${round(inputStats.avg)}  median=${round(inputStats.median)}`
 );
+
 summaryOut(
-  `  passing (<= Secondary 1-2): ${inputPassingSec1_2} (${inputStats.n ? Math.round((100 * inputPassingSec1_2) / inputStats.n) : 0}%)`,
+  `  passing (<= Secondary 1-2): ${inputPassingSec1_2} (${inputStats.n ? Math.round((100 * inputPassingSec1_2) / inputStats.n) : 0}%)`
 );
+
 summaryOut(
-  `  passing (<= Secondary 3-4): ${inputPassingSec3_4} (${inputStats.n ? Math.round((100 * inputPassingSec3_4) / inputStats.n) : 0}%)`,
+  `  passing (<= Secondary 3-4): ${inputPassingSec3_4} (${inputStats.n ? Math.round((100 * inputPassingSec3_4) / inputStats.n) : 0}%)`
 );
 
 if (hasOutputs && outputREs.length > 0) {
@@ -333,28 +402,30 @@ if (hasOutputs && outputREs.length > 0) {
   const outputPassingSec3_4 = countPassingByGrade(outputGrades, PASSING_MAX_GRADE_LEVEL_SEC3_4);
   summaryOut("Summary (outputs):");
   summaryOut(
-    `  n=${outputStats.n}  min=${round(outputStats.min)}  max=${round(outputStats.max)}  avg=${round(outputStats.avg)}  median=${round(outputStats.median)}`,
+    `  n=${outputStats.n}  min=${round(outputStats.min)}  max=${round(outputStats.max)}  avg=${round(outputStats.avg)}  median=${round(outputStats.median)}`
   );
   summaryOut(
-    `  passing (<= Secondary 1-2): ${outputPassingSec1_2} (${outputStats.n ? Math.round((100 * outputPassingSec1_2) / outputStats.n) : 0}%)`,
+    `  passing (<= Secondary 1-2): ${outputPassingSec1_2} (${outputStats.n ? Math.round((100 * outputPassingSec1_2) / outputStats.n) : 0}%)`
   );
   summaryOut(
-    `  passing (<= Secondary 3-4): ${outputPassingSec3_4} (${outputStats.n ? Math.round((100 * outputPassingSec3_4) / outputStats.n) : 0}%)`,
+    `  passing (<= Secondary 3-4): ${outputPassingSec3_4} (${outputStats.n ? Math.round((100 * outputPassingSec3_4) / outputStats.n) : 0}%)`
   );
+
   if (deltas.length > 0) {
     const deltaStats = stats(deltas);
     summaryOut(
-      `Deltas:            min=${formatDelta(deltaStats.min)}  max=${formatDelta(deltaStats.max)}  avg=${formatDelta(round(deltaStats.avg))}`,
+      `Deltas:            min=${formatDelta(deltaStats.min)}  max=${formatDelta(deltaStats.max)}  avg=${formatDelta(round(deltaStats.avg))}`
     );
   }
 }
 
 if (hasLatency) {
   const latencyValues = rows.map((r) => r.latencyMs).filter((v): v is number => v != null);
+
   if (latencyValues.length > 0) {
     const latencyStats = stats(latencyValues);
     summaryOut(
-      `Latency (ms):    min=${latencyStats.min}  max=${latencyStats.max}  avg=${round(latencyStats.avg)}  median=${round(latencyStats.median)}`,
+      `Latency (ms):    min=${latencyStats.min}  max=${latencyStats.max}  avg=${round(latencyStats.avg)}  median=${round(latencyStats.median)}`
     );
   }
 }
@@ -375,6 +446,7 @@ if (shouldPrintCsv) {
   const csvHeader = hasOutputs
     ? `id,before reading level,after reading level,inputRE,outputRE,delta${hasLatency ? ",latencyMs" : ""}${hasErrors ? ",error" : ""}`
     : `id,before reading level,after reading level,inputRE${hasLatency ? ",latencyMs" : ""}${hasErrors ? ",error" : ""}`;
+
   console.log(csvHeader);
 
   for (const r of rows) {
@@ -384,14 +456,20 @@ if (shouldPrintCsv) {
       csvEscape(r.afterReadingLevel),
       String(round(r.inputReadingEase)),
     ];
+
     if (hasOutputs) {
       cells.push(
-        r.outputReadingEase != null ? String(round(r.outputReadingEase)) : "",
-        r.delta != null ? formatDelta(r.delta) : "",
+        r.outputReadingEase == null ? "" : String(round(r.outputReadingEase)),
+        r.delta == null ? "" : formatDelta(r.delta)
       );
     }
-    if (hasLatency) cells.push(r.latencyMs != null ? String(r.latencyMs) : "");
-    if (hasErrors) cells.push(csvEscape(r.error ?? ""));
+
+    if (hasLatency) {
+      cells.push(r.latencyMs != null ? String(r.latencyMs) : "");
+    }
+    if (hasErrors) {
+      cells.push(csvEscape(r.error ?? ""));
+    }
     console.log(cells.join(","));
   }
 }

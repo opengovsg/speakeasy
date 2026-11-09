@@ -2,11 +2,11 @@ import sanitizeHtml from "sanitize-html";
 import { create } from "zustand";
 
 import type { ChangeType } from "../lib/changeTypes";
-import type { ImprovedVersionPayload, Replacement } from "../lib/types";
-
 import { convertTextToHTML } from "../lib/htmlUtils";
 import { SANITIZE_HTML_DISPLAY_OPTIONS } from "../lib/sanitizeHtmlConfig";
-import { calculateReadability, type ReadabilityMetrics, runAnalysis } from "../utils/textAnalysis";
+import type { ImprovedVersionPayload, Replacement } from "../lib/types";
+import { calculateReadability, runAnalysis } from "../utils/textAnalysis";
+import type { ReadabilityMetrics } from "../utils/textAnalysis";
 
 type ViewStep = "default" | "analyzed" | "improved";
 
@@ -51,61 +51,76 @@ interface AppStore {
 }
 
 export const useAppStore = create<AppStore>((set, get) => ({
-  // View state
-  viewStep: "default" satisfies ViewStep,
-  setViewStep: (viewStep) => set({ viewStep }),
-
-  // Initial state - Core text
-  text: "",
-  originalText: "",
-  metrics: null,
-
-  // Initial state - Improved version
-  improvedVersion: "",
-  improvedMetrics: null,
-  changesMade: [],
-  replacements: [],
-
-  // Initial state - Analysis results
-  detectedAcronyms: [],
-  detectedLongSentences: [],
-
-  // Basic setters (setText also keeps view/analysis in sync: clear analysis when text empty)
-  setText: (newText) => {
-    const hasContent =
-      sanitizeHtml(newText, { allowedTags: [], allowedAttributes: {} }).trim().length > 0;
-    const cleared = !hasContent;
-    set({
-      text: newText,
-      ...(cleared ? { metrics: null, detectedAcronyms: [], detectedLongSentences: [] } : {}),
-    });
-  },
-  // Business logic actions
   analyseText: () => {
     const { text } = get();
+
     const strippedText = sanitizeHtml(text, {
-      allowedTags: [],
       allowedAttributes: {},
+      allowedTags: [],
     });
-    if (strippedText.trim().length === 0) return;
+
+    if (strippedText.trim().length === 0) {
+      return;
+    }
 
     const result = runAnalysis(text, document);
     set({
-      metrics: result.metrics,
       detectedAcronyms: result.detectedAcronyms,
       detectedLongSentences: result.detectedLongSentences,
+      metrics: result.metrics,
     });
   },
+  changesMade: [],
+  detectedAcronyms: [],
+  detectedLongSentences: [],
+  getHasTextContent: () => {
+    const { text } = get();
 
+    const strippedText = sanitizeHtml(text, {
+      allowedAttributes: {},
+      allowedTags: [],
+    });
+
+    return strippedText.trim().length > 0;
+  },
+  improvedMetrics: null,
+  improvedVersion: "",
+  metrics: null,
+  originalText: "",
+  replacements: [],
+  resetAll: () => {
+    set({
+      changesMade: [],
+      detectedAcronyms: [],
+      detectedLongSentences: [],
+      improvedMetrics: null,
+      improvedVersion: "",
+      metrics: null,
+      originalText: "",
+      replacements: [],
+      text: "",
+      viewStep: "default",
+    });
+  },
+  resetAnalysis: () => {
+    set({
+      detectedAcronyms: [],
+      detectedLongSentences: [],
+      metrics: null,
+    });
+  },
   setImprovedFromAPIResponse: (data) => {
     const { text } = get();
 
-    if (!data.improvedText) return;
+    if (!data.improvedText) {
+      return;
+    }
 
     // Sanitize LLM output to prevent XSS from prompt-injection-manipulated content
     const sanitizedImproved = sanitizeHtml(data.improvedText, SANITIZE_HTML_DISPLAY_OPTIONS);
 
     let improvedHTML = sanitizedImproved;
+
     if (!improvedHTML.includes("<p>") && !improvedHTML.includes("<h")) {
       improvedHTML = convertTextToHTML(sanitizedImproved);
     }
@@ -113,52 +128,35 @@ export const useAppStore = create<AppStore>((set, get) => ({
     const newMetrics = calculateReadability(improvedHTML, document);
 
     set({
-      viewStep: "improved",
-      originalText: text,
-      improvedVersion: improvedHTML,
-      improvedMetrics: newMetrics,
       changesMade: data.changesMade ?? [],
+      improvedMetrics: newMetrics,
+      improvedVersion: improvedHTML,
+      originalText: text,
       replacements: data.replacements ?? [],
+      viewStep: "improved",
     });
   },
+  // setText also keeps view/analysis in sync: clear analysis when text empty
+  setText: (newText) => {
+    const hasContent =
+      sanitizeHtml(newText, { allowedAttributes: {}, allowedTags: [] }).trim().length > 0;
 
+    if (hasContent) {
+      set({ text: newText });
+    } else {
+      set({ detectedAcronyms: [], detectedLongSentences: [], metrics: null, text: newText });
+    }
+  },
+  setViewStep: (viewStep) => {
+    set({ viewStep });
+  },
+  text: "",
   updateImprovedContent: (content) => {
     const newMetrics = calculateReadability(content, document);
     set({
-      improvedVersion: content,
       improvedMetrics: newMetrics,
+      improvedVersion: content,
     });
   },
-
-  // Compound actions
-  resetAnalysis: () =>
-    set({
-      metrics: null,
-      detectedAcronyms: [],
-      detectedLongSentences: [],
-    }),
-
-  resetAll: () =>
-    set({
-      viewStep: "default",
-      text: "",
-      originalText: "",
-      metrics: null,
-      improvedVersion: "",
-      improvedMetrics: null,
-      changesMade: [],
-      replacements: [],
-      detectedAcronyms: [],
-      detectedLongSentences: [],
-    }),
-
-  // Derived getters
-  getHasTextContent: () => {
-    const { text } = get();
-    const strippedText = sanitizeHtml(text, {
-      allowedTags: [],
-      allowedAttributes: {},
-    });
-    return strippedText.trim().length > 0;
-  },
+  viewStep: "default" satisfies ViewStep,
 }));

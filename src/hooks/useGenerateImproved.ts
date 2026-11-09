@@ -1,28 +1,32 @@
 import { useMutation } from "@tanstack/react-query";
 import { z } from "zod";
 
-import type { GenerateImprovedApiRequest, GenerateImprovedResponse } from "../lib/types";
-
-import { type ApiError, GeoAccessApiError, handleApiError } from "../lib/apiErrors";
+import { GeoAccessApiError, handleApiError } from "../lib/apiErrors";
+import type { ApiError } from "../lib/apiErrors";
 import { CHANGE_TYPE_VALUES } from "../lib/changeTypes";
 import { GEO_403_TROUBLESHOOT_PATH_HEADER } from "../lib/geoForbiddenResponseHeaders";
 import { calculateGradeLevel } from "../lib/gradeLevel";
 import { extractPlainText } from "../lib/htmlUtils";
+import type { GenerateImprovedApiRequest, GenerateImprovedResponse } from "../lib/types";
 
 /** Schema for the /generate-improved API response (AI object only; client adds achievedGradeLevel). */
 const improveResponseSchema = z.object({
-  improvedText: z.string(),
   changesMade: z.array(z.enum(CHANGE_TYPE_VALUES)),
+  improvedText: z.string(),
   replacements: z.array(
     z.object({
-      type: z.enum(["jargon", "acronym"]),
       original: z.string(),
       replacement: z.string(),
-    }),
+      type: z.enum(["jargon", "acronym"]),
+    })
   ),
 });
 
 const DEFAULT_GENERATE_ERROR = "Something went wrong. Please try again.";
+
+const apiErrorBodySchema = z.object({
+  error: z.string().optional(),
+});
 
 /**
  * Geo 403 metadata travels in headers so the JSON body is only `{ error }` like other errors.
@@ -30,15 +34,20 @@ const DEFAULT_GENERATE_ERROR = "Something went wrong. Please try again.";
  */
 async function readGenerateImprovedError(response: Response) {
   const troubleshootPath =
-    response.headers.get(GEO_403_TROUBLESHOOT_PATH_HEADER)?.trim() || undefined;
+    response.headers.get(GEO_403_TROUBLESHOOT_PATH_HEADER)?.trim() ?? undefined;
 
   let message = DEFAULT_GENERATE_ERROR;
+
   try {
     const data: unknown = await response.json();
-    if (data !== null && typeof data === "object" && !Array.isArray(data)) {
-      const err = (data as { error?: unknown }).error;
-      if (typeof err === "string" && err.trim()) {
-        message = err.trim();
+
+    const parsed = apiErrorBodySchema.safeParse(data);
+
+    if (parsed.success) {
+      const trimmed = parsed.data.error?.trim();
+
+      if (trimmed !== undefined && trimmed.length > 0) {
+        message = trimmed;
       }
     }
   } catch {
@@ -49,39 +58,42 @@ async function readGenerateImprovedError(response: Response) {
 }
 
 const generateImprovedText = async (
-  request: GenerateImprovedApiRequest,
+  request: GenerateImprovedApiRequest
 ): Promise<GenerateImprovedResponse> => {
   const response = await fetch("/api/generate-improved", {
-    method: "POST",
+    body: JSON.stringify(request),
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify(request),
+    method: "POST",
   });
 
   if (!response.ok) {
     const { message, troubleshootPath } = await readGenerateImprovedError(response);
-    if (response.status === 403 && troubleshootPath) {
+
+    if (response.status === 403 && troubleshootPath !== undefined && troubleshootPath.length > 0) {
       throw new GeoAccessApiError(message, troubleshootPath);
     }
-    const err = new Error(message) as ApiError;
-    err.status = response.status;
-    throw err;
+
+    const err = new Error(message) satisfies Error & Pick<ApiError, "message">;
+    const apiError: ApiError = Object.assign(err, { status: response.status });
+    throw apiError;
   }
 
-  const result = await response.json();
+  const result: unknown = await response.json();
   const output = improveResponseSchema.parse(result);
   const achievedGradeLevel = calculateGradeLevel(extractPlainText(output.improvedText));
+
   return {
-    improvedText: output.improvedText,
-    changesMade: output.changesMade,
-    replacements: output.replacements,
     achievedGradeLevel,
+    changesMade: output.changesMade,
+    improvedText: output.improvedText,
+    replacements: output.replacements,
   };
 };
 
-export const useGenerateImproved = () => {
-  return useMutation({
+export const useGenerateImproved = () =>
+  useMutation({
     mutationFn: generateImprovedText,
     onError: (error: ApiError) => {
       handleApiError(error, {
@@ -89,4 +101,3 @@ export const useGenerateImproved = () => {
       });
     },
   });
-};

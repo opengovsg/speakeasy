@@ -7,28 +7,30 @@ export const LoadingOverlay = () => {
   useEffect(() => {
     // Keep the bar responsive while loading: start quickly, then slow down.
     // Also, make the "time to reach 100%" longer to better match slower operations.
-    const durationMs = 15000;
+    const durationMs = 15_000;
     const start = performance.now();
 
     // Fast at the beginning, slower near the end (ease-out).
-    const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
-
-    // Reset first so remounts/visibility toggles don't show a stale bar.
-    setProgress(0);
+    const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
 
     // ~30fps updates to keep the bar smooth without re-rendering too aggressively.
     // 33ms ≈ 30fps: updates progress bar smoothly without unnecessary renders
     const intervalMs = 33;
+
     const intervalId = window.setInterval(() => {
       const elapsed = performance.now() - start;
       const t = Math.min(Math.max(elapsed / durationMs, 0), 1);
       const eased = easeOutCubic(t);
       setProgress(eased * 100);
 
-      if (t >= 1) window.clearInterval(intervalId);
+      if (t >= 1) {
+        window.clearInterval(intervalId);
+      }
     }, intervalMs);
 
-    return () => window.clearInterval(intervalId);
+    return () => {
+      window.clearInterval(intervalId);
+    };
   }, []);
 
   const messageText = "Making your text easier to read...";
@@ -53,7 +55,7 @@ export const LoadingOverlay = () => {
             speed={5}
             cursor={false}
             className="block max-w-full overflow-hidden text-center whitespace-nowrap"
-            style={{ minHeight: "1.5em", display: "inline-block" }}
+            style={{ display: "inline-block", minHeight: "1.5em" }}
           />
         </div>
       </div>

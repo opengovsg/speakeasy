@@ -5,15 +5,15 @@ import { cn } from "../lib/cn";
 const linkClassName =
   "text-[12px] font-normal text-[#1A201B] text-center transition-colors hover:text-[#2c492e]";
 
-type FooterLinkProps = {
+interface FooterLinkProps {
   to: string;
   children: React.ReactNode;
   className?: string;
   external?: boolean;
-};
+}
 
 const FooterLink = ({ to, children, className, external }: FooterLinkProps) =>
-  external ? (
+  external === true ? (
     <a href={to} target="_blank" rel="noopener noreferrer" className={cn(linkClassName, className)}>
       {children}
     </a>

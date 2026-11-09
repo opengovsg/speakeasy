@@ -3,8 +3,8 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { LoadingOverlay } from "./LoadingOverlay";
 
 const meta: Meta<typeof LoadingOverlay> = {
-  title: "Components/LoadingOverlay",
   component: LoadingOverlay,
+  title: "Components/LoadingOverlay",
 };
 
 export default meta;

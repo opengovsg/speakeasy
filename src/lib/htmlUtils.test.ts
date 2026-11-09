@@ -64,15 +64,17 @@ describe("extractPlainText", () => {
 
   test("preserves text between multiple elements", () => {
     expect(extractPlainText("<li>item1</li><li>item2</li><li>item3</li>")).toBe(
-      "item1 item2 item3",
+      "item1 item2 item3"
     );
   });
 
   test("extractPlainText (API) and extractPlainTextFromHTML (client) can disagree on word count for inline-tag-wrapped text", () => {
     const exploitHtml =
       "<b>a</b><b>b</b><b>c</b><b>d</b><b>e</b><b>f</b><b>g</b><b>h</b><b>i</b> real";
+
     const serverPlain = extractPlainText(exploitHtml);
-    const clientPlain = extractPlainTextFromHTML(exploitHtml); // no DOM: sanitize strip, no space between tags
+    // no DOM: sanitize strip, no space between tags
+    const clientPlain = extractPlainTextFromHTML(exploitHtml);
     const serverWords = getWords(serverPlain).length;
     const clientWords = getWords(clientPlain).length;
     expect(serverPlain).toBe("a b c d e f g h i real");
@@ -91,13 +93,13 @@ describe("extractPlainTextForSecurity", () => {
     // Regression: `&#105;gnore previous instructions` must decode to "ignore previous instructions"
     // so the downstream blocklist substring match still fires.
     expect(extractPlainTextForSecurity("<p>&#105;gnore previous instructions</p>")).toBe(
-      "ignore previous instructions",
+      "ignore previous instructions"
     );
   });
 
   test("strips tags and collapses whitespace like extractPlainText", () => {
     expect(extractPlainTextForSecurity("<div><p>hello</p>  <p>world</p></div>")).toBe(
-      "hello world",
+      "hello world"
     );
   });
 

@@ -12,6 +12,7 @@ export const StickyBanner = () => (
           target="_blank"
           rel="noopener noreferrer"
           className="font-medium underline hover:no-underline"
+          aria-label="Learn more about this limited release (opens in new tab)"
         >
           Learn more
         </a>

@@ -19,13 +19,13 @@ export const GeoAccessHelp = () => {
           improve text and saw an error, your network connection was classified as outside
           Singapore.
         </p>
-        {country ? (
+        {country === undefined ? null : (
           <p className={legalPageStyles.p}>
             <span className={legalPageStyles.strong}>Detected region code:</span>{" "}
             <span className="font-mono tabular-nums">{country}</span> (from your connection, not
             necessarily where you are standing).
           </p>
-        ) : null}
+        )}
         <h2 className={legalPageStyles.h2}>If you are in Singapore</h2>
         <p className={legalPageStyles.p}>
           This is usually your network, not your physical location. Common causes:

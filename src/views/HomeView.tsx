@@ -7,14 +7,22 @@ export const HomeView = () => {
   const viewStep = useAppStore((s) => s.viewStep);
 
   switch (viewStep) {
-    case "improved":
+    case "improved": {
       return <ImprovedView />;
-    case "analyzed":
+    }
+
+    case "analyzed": {
       return <AnalyzedView />;
-    case "default":
+    }
+
+    case "default": {
       return <DefaultView />;
-    default:
+    }
+
+    default: {
       const _exhaustiveCheck: never = viewStep;
+
       return _exhaustiveCheck;
+    }
   }
 };

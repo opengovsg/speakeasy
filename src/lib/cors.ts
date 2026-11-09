@@ -25,6 +25,7 @@ const CUSTOM_DOMAIN = "speakeasy.hack.gov.sg";
  */
 const VERCEL_PREVIEW_PATTERN = new RegExp(
   `^${PROJECT_NAME}-(?:[a-z0-9]{9}-|git-[a-z0-9-]+-)${TEAM_SLUG}\\.vercel\\.app$`,
+  "u"
 );
 
 /**
@@ -42,7 +43,7 @@ const VERCEL_PREVIEW_PATTERN = new RegExp(
 export const isAllowedOrigin = (origin: string): boolean => {
   try {
     const url = new URL(origin);
-    const hostname = url.hostname;
+    const { hostname } = url;
 
     // Allow localhost for development
     if (hostname === "localhost" || hostname === "127.0.0.1") {
@@ -62,7 +63,8 @@ export const isAllowedOrigin = (origin: string): boolean => {
 
     // Allow the exact current Vercel deployment URL (fallback for edge cases)
     const vercelUrl = process.env.VERCEL_URL;
-    if (vercelUrl && hostname === vercelUrl) {
+
+    if (vercelUrl !== undefined && vercelUrl.length > 0 && hostname === vercelUrl) {
       return true;
     }
 
