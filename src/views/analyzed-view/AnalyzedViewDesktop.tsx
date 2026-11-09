@@ -1,4 +1,3 @@
-import { isEmpty } from "lodash-es";
 import { ArrowLeft, ChevronRight, CircleHelp } from "lucide-react";
 
 import { AnalysisEditor } from "../../components/AnalysisTextViewer";
@@ -216,7 +215,7 @@ export const AnalyzedViewDesktop = ({
                         for all readers.
                       </p>
                     </div>
-                    {isEmpty(detectedAcronyms) ? (
+                    {detectedAcronyms.length === 0 ? (
                       <div className="py-6 text-center lg:py-8">
                         <p className="text-[12px] text-ink-placeholder sm:text-[14px]">
                           No acronyms detected
