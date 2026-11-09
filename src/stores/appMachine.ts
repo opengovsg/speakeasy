@@ -1,7 +1,6 @@
 import sanitizeHtml from "sanitize-html";
 import { sileo } from "sileo";
 import { assign, fromPromise, setup } from "xstate";
-import type { SnapshotFrom } from "xstate";
 import { z } from "zod";
 
 import { generateImprovedText } from "../hooks/useGenerateImproved";
@@ -14,7 +13,7 @@ import type { Replacement } from "../lib/types";
 import { calculateReadability, runAnalysis } from "../utils/textAnalysis";
 import type { ReadabilityMetrics } from "../utils/textAnalysis";
 
-export type ViewStep = "default" | "analyzed" | "improved";
+type ViewStep = "default" | "analyzed" | "improved";
 
 export interface AppSeed {
   viewStep?: ViewStep;
@@ -29,7 +28,7 @@ export interface AppSeed {
   detectedLongSentences?: string[];
 }
 
-export interface AppContext {
+interface AppContext {
   text: string;
   submittedText: string;
   originalText: string;
@@ -323,8 +322,6 @@ export const appMachine = setup({
     },
   },
 });
-
-export type AppSnapshot = SnapshotFrom<typeof appMachine>;
 
 export const screenOf = (snapshot: {
   matches: (value: ViewStep | "generating") => boolean;
