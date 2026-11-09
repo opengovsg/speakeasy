@@ -3,8 +3,8 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { StickyBanner } from "./StickyBanner";
 
 const meta: Meta<typeof StickyBanner> = {
-  title: "Components/StickyBanner",
   component: StickyBanner,
+  title: "Components/StickyBanner",
 };
 
 export default meta;

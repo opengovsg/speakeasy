@@ -1,9 +1,11 @@
+import path from "node:path";
+
 import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
 import { redact } from "@tanstack/redact/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
-import path from "path";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig } from "vite";
+import type { Plugin } from "vite";
 
 /**
  * Vite plugin to validate environment variables at build time.
@@ -17,31 +19,41 @@ import { defineConfig, type Plugin } from "vite";
  */
 function envValidationPlugin(): Plugin {
   return {
-    name: "env-validation",
     buildStart() {
       // Only validate in CI or Vercel production/preview deployments, not local builds
       const isStorybook = process.env.STORYBOOK === "true";
+
+      const vercelEnv = process.env.VERCEL_ENV;
+
       const isDeployment =
-        (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "development") ||
+        (vercelEnv !== undefined && vercelEnv !== "development") ||
         (process.env.CI === "true" && !isStorybook);
 
       if (!isDeployment) {
         console.log(`⏭️  Skipping env validation (${isStorybook ? "Storybook" : "local build"})`);
+
         return;
       }
 
       const errors: string[] = [];
 
       // Required in production for rate limiting
-      if (!process.env.KV_REST_API_URL) {
+      if (process.env.KV_REST_API_URL === undefined || process.env.KV_REST_API_URL.length === 0) {
         errors.push("KV_REST_API_URL is required");
       }
-      if (!process.env.KV_REST_API_TOKEN) {
+
+      if (
+        process.env.KV_REST_API_TOKEN === undefined ||
+        process.env.KV_REST_API_TOKEN.length === 0
+      ) {
         errors.push("KV_REST_API_TOKEN is required");
       }
 
       // Required for API functionality: Pair Foundry
-      if (!process.env.PAIR_FOUNDRY_API_KEY) {
+      if (
+        process.env.PAIR_FOUNDRY_API_KEY === undefined ||
+        process.env.PAIR_FOUNDRY_API_KEY.length === 0
+      ) {
         errors.push("PAIR_FOUNDRY_API_KEY is required (Pair Foundry)");
       }
 
@@ -51,10 +63,15 @@ function envValidationPlugin(): Plugin {
 
       console.log("✅ Environment variables validated successfully");
     },
+    name: "env-validation",
   };
 }
 
 export default defineConfig({
+  build: {
+    outDir: "dist",
+    target: "esnext",
+  },
   plugins: [
     envValidationPlugin(),
     react(),
@@ -65,17 +82,13 @@ export default defineConfig({
     tailwindcss(),
   ],
   resolve: {
-    extensions: [".js", ".jsx", ".ts", ".tsx", ".json"],
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": path.resolve(import.meta.dirname, "./src"),
     },
-  },
-  build: {
-    target: "esnext",
-    outDir: "dist",
+    extensions: [".js", ".jsx", ".ts", ".tsx", ".json"],
   },
   server: {
-    port: 3000,
     open: true,
+    port: 3000,
   },
 });

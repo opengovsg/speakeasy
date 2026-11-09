@@ -44,6 +44,48 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  /* SpeakEasy UI palette (replaces arbitrary hex in components) */
+  --brand: #2c492e;
+  --brand-hover: #1f3321;
+  --brand-dark: #2c3c2d;
+  --brand-secondary: #39513b;
+  --brand-subtle: #ebf1eb;
+  --brand-subtle-fill: #ddebde;
+  --brand-highlight: #e8f5e9;
+  --brand-hero: rgb(100 123 105);
+  --surface-app: #f4f5f4;
+  --surface-elevated: #fdfdfd;
+  --surface-panel: #f8f9fa;
+  --surface-soft: #f8f8f8;
+  --surface-input: #fcfcfc;
+  --surface-hover: #f1f1f1;
+  --surface-active: #f0f0f0;
+  --surface-muted: #eee;
+  --surface-strip: rgb(241 244 241);
+  --surface-overlay: rgb(242 244 241 / 60%);
+  --border-ui: #ddd;
+  --border-subtle: #e5e5e5;
+  --border-field: #dfdfdf;
+  --border-muted: #eee;
+  --border-slate: #e2e8f0;
+  --ink: #1a201b;
+  --ink-strong: #1a1a1a;
+  --ink-body: #333333;
+  --ink-body-soft: #333;
+  --ink-secondary: #606060;
+  --ink-muted: #666666;
+  --ink-dim: #4e5550;
+  --ink-stat: #4f4d4d;
+  --ink-placeholder: #94a3b8;
+  --ink-faint: #999999;
+  --ink-icon: #999;
+  --progress-track: #dfdfdf;
+  --toolbar-hover: #f3f4f6;
+  --toolbar-active: #e5e7eb;
+  --toolbar-ink: #111827;
+  --shadow-brand-button: 0 10px 25px rgb(0 0 0 / 12%);
+  --shadow-modal: 0 0 8px 2px rgb(0 0 0 / 15%);
+  --shadow-dropdown: 0 4px 5.4px rgb(24 34 24 / 46%);
 }
 
 .dark {
@@ -123,6 +165,66 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
   --font-inter: "Inter", sans-serif;
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-dark: var(--brand-dark);
+  --color-brand-secondary: var(--brand-secondary);
+  --color-brand-subtle: var(--brand-subtle);
+  --color-brand-subtle-fill: var(--brand-subtle-fill);
+  --color-brand-highlight: var(--brand-highlight);
+  --color-brand-hero: var(--brand-hero);
+  --color-surface-app: var(--surface-app);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-surface-panel: var(--surface-panel);
+  --color-surface-soft: var(--surface-soft);
+  --color-surface-input: var(--surface-input);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-active: var(--surface-active);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-strip: var(--surface-strip);
+  --color-surface-overlay: var(--surface-overlay);
+  --color-border-ui: var(--border-ui);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-field: var(--border-field);
+  --color-border-muted: var(--border-muted);
+  --color-border-slate: var(--border-slate);
+  --color-ink: var(--ink);
+  --color-ink-strong: var(--ink-strong);
+  --color-ink-body: var(--ink-body);
+  --color-ink-body-soft: var(--ink-body-soft);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-dim: var(--ink-dim);
+  --color-ink-stat: var(--ink-stat);
+  --color-ink-placeholder: var(--ink-placeholder);
+  --color-ink-faint: var(--ink-faint);
+  --color-ink-icon: var(--ink-icon);
+  --color-progress-track: var(--progress-track);
+  --color-toolbar-hover: var(--toolbar-hover);
+  --color-toolbar-active: var(--toolbar-active);
+  --color-toolbar-ink: var(--toolbar-ink);
+  --shadow-brand-button: var(--shadow-brand-button);
+  --shadow-modal: var(--shadow-modal);
+  --shadow-dropdown: var(--shadow-dropdown);
+}
+
+@layer components {
+  .replacement-highlight {
+    cursor: pointer;
+    padding: 0 2px;
+    border-bottom: 2px solid #2c492e;
+    background-color: rgb(44 73 46 / 15%);
+    transition: all 0.2s;
+  }
+
+  .replacement-highlight.replacement-legend-highlight {
+    cursor: default;
+    border-bottom-width: 0;
+  }
+
+  .replacement-highlight:hover {
+    background-color: rgb(44 73 46 / 25%);
+  }
 }
 
 @layer base {

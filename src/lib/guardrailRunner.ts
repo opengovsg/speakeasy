@@ -1,7 +1,6 @@
-import type { GenerateImprovedRequest } from "./types";
-
 import { getImprovedText } from "./generateImproved";
 import { checkInputWithGuardrail } from "./inputGuardrail";
+import type { GenerateImprovedRequest } from "./types";
 
 export class GuardrailBlockedError extends Error {
   constructor(message = "blocked-by-guardrail") {
@@ -23,7 +22,7 @@ export class GuardrailBlockedError extends Error {
  */
 export const runWithGuardrail = async (
   request: GenerateImprovedRequest,
-  plainText: string,
+  plainText: string
 ): Promise<Awaited<ReturnType<typeof getImprovedText>>> => {
   // AbortController lets the guardrail cancel the ongoing LLM call when it flags unsafe.
   const controller = new AbortController();
@@ -34,6 +33,7 @@ export const runWithGuardrail = async (
       if (!guard.safe) {
         controller.abort();
       }
+
       return guard;
     })
     // If the guardrail itself fails, we "fail open" and treat it as safe.
@@ -44,17 +44,20 @@ export const runWithGuardrail = async (
   try {
     // Main LLM call receives the abortSignal so it can be cancelled mid-flight.
     result = await getImprovedText(request, { abortSignal: controller.signal });
-  } catch (err) {
+  } catch (error) {
     // Normalise AbortError into a GuardrailBlockedError so callers handle one error type.
-    const isAbort = err instanceof Error && err.name === "AbortError";
+    const isAbort = error instanceof Error && error.name === "AbortError";
+
     if (isAbort) {
       throw new GuardrailBlockedError();
     }
-    throw err;
+
+    throw error;
   }
 
   // Wait for the guardrail outcome. If it flags unsafe after the fact, discard the result.
   const guardrailResult = await guardrailPromise;
+
   if (!guardrailResult.safe) {
     throw new GuardrailBlockedError();
   }

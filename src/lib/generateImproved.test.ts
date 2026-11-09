@@ -1,16 +1,15 @@
 import { describe, expect, test } from "bun:test";
 
-import type { GenerateImprovedRequest } from "./types";
-
 import { buildUserPrompt } from "./generateImproved";
+import type { GenerateImprovedRequest } from "./types";
 
 describe("buildUserPrompt", () => {
   test("does not interpolate 'undefined' when metrics are empty", () => {
     const req: GenerateImprovedRequest = {
       htmlText: "<p>Hello world.</p>",
       metrics: {
-        jargonWords: [],
         acronyms: [],
+        jargonWords: [],
         longSentences: 0,
       },
     };
@@ -23,8 +22,8 @@ describe("buildUserPrompt", () => {
     const req: GenerateImprovedRequest = {
       htmlText: "<p>Hello world.</p>",
       metrics: {
-        jargonWords: ["utilise"],
         acronyms: [{ acronym: "CPF" }],
+        jargonWords: ["utilise"],
         longSentences: 2,
       },
     };

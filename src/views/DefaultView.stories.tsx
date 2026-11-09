@@ -5,8 +5,8 @@ import { DEMO_TEXT } from "../constants/demoContent";
 import { DefaultView } from "./DefaultView";
 
 const meta: Meta<typeof DefaultView> = {
-  title: "Views/DefaultView",
   component: DefaultView,
+  title: "Views/DefaultView",
 };
 
 export default meta;

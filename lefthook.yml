@@ -4,12 +4,28 @@
 pre-commit:
   parallel: true
   jobs:
-    - name: bun fmt
-      run: bun fmt --staged
+    - name: oxfmt
+      glob:
+        - "*.ts"
+        - "*.tsx"
+        - "*.js"
+        - "*.jsx"
+        - "*.mjs"
+        - "*.cjs"
+        - "*.mts"
+        - "*.cts"
+        - "*.json"
+        - "*.jsonc"
+        - "*.css"
+        - "*.md"
+        - "*.mdx"
+      run: bun oxfmt {staged_files}
+      stage_fixed: true
 
     - name: oxlint
-      glob: "*.{ts,tsx,js,jsx}"
-      run: bun oxlint --no-error-on-unmatched-pattern {staged_files}
+      glob: "*.{ts,tsx,js,jsx,mts,cts}"
+      run: bun oxlint --fix --fix-suggestions --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
 
 # Nested hook so checks always run (pre-push skips commands with no matching push files).
 pre-push:

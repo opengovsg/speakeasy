@@ -8,15 +8,14 @@ import { z } from "zod";
 // Schema for environment variables
 const envSchema = z
   .object({
+    // Upstash Redis (required for rate limiting)
+    // Must be the REST API URL (https://...), NOT the Redis connection string (rediss://...)
+    KV_REST_API_TOKEN: z.string().min(1),
+    KV_REST_API_URL: z.url(),
     NODE_ENV: z.enum(["development", "production", "test"] as const).default("development"),
 
     // Pair Foundry (https://engine.pair.gov.sg/) — used for AI improvement
     PAIR_FOUNDRY_API_KEY: z.string().min(1, "PAIR_FOUNDRY_API_KEY is required"),
-
-    // Upstash Redis (required for rate limiting)
-    // Must be the REST API URL (https://...), NOT the Redis connection string (rediss://...)
-    KV_REST_API_URL: z.string().url(),
-    KV_REST_API_TOKEN: z.string().min(1),
   })
   .refine(
     (data) => {
@@ -26,36 +25,37 @@ const envSchema = z
       ) {
         return false;
       }
+
       return data.KV_REST_API_URL.startsWith("https://");
     },
     {
       message:
         "KV_REST_API_URL must be the Upstash REST API URL (https://...). Use the REST URL from the Upstash console, not the Redis connection string (rediss://...).",
-    },
+    }
   );
 
 // Parse and validate environment variables
 const parsed = envSchema.safeParse(process.env);
 
 if (!parsed.success) {
-  console.error("❌ Invalid environment variables:", parsed.error.flatten().fieldErrors);
+  console.error("❌ Invalid environment variables:", z.treeifyError(parsed.error));
   throw new Error(`Invalid environment variables: ${parsed.error.message}`);
 }
 
 const validatedEnv = parsed.data;
 
 export const env = {
-  isProduction: validatedEnv.NODE_ENV === "production",
   NODE_ENV: validatedEnv.NODE_ENV,
-
-  // Upstash Redis (required for rate limiting)
-  upstash: {
-    url: validatedEnv.KV_REST_API_URL,
-    token: validatedEnv.KV_REST_API_TOKEN,
-  },
+  isProduction: validatedEnv.NODE_ENV === "production",
 
   // Pair Foundry (https://engine.pair.gov.sg/)
   pairFoundry: {
     apiKey: validatedEnv.PAIR_FOUNDRY_API_KEY,
+  },
+
+  // Upstash Redis (required for rate limiting)
+  upstash: {
+    token: validatedEnv.KV_REST_API_TOKEN,
+    url: validatedEnv.KV_REST_API_URL,
   },
 } as const;

@@ -3,23 +3,23 @@
  * centered dialog on desktop (lg+). Content scrolls inside the panel; bottom
  * padding accounts for safe areas and curved screens so the last section is never cut off.
  */
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, LazyMotion, domAnimation, m } from "framer-motion";
 import { X } from "lucide-react";
 
 import { cn } from "../lib/cn";
 
 /** Shared animation config for backdrop and panel. */
 const MODAL_TRANSITION = {
-  type: "tween" as const,
   duration: 0.18,
   ease: [0.25, 0.1, 0.25, 1] as const,
+  type: "tween" as const,
 };
 
 /** Base styles for the inner panel: sheet on mobile/tablet (rounded top), card on desktop (lg+). */
 const DEFAULT_PANEL_CLASS =
-  "bg-white rounded-t-xl lg:rounded-lg w-full max-w-full lg:max-w-lg min-h-[60vh] max-h-[90vh] lg:min-h-[50vh] lg:max-h-[85vh] overflow-hidden flex flex-col shadow-[0px_0px_8px_2px_rgba(0,0,0,0.15)]";
+  "bg-white rounded-t-xl lg:rounded-lg w-full max-w-full lg:max-w-lg min-h-[60vh] max-h-[90vh] lg:min-h-[50vh] lg:max-h-[85vh] overflow-hidden flex flex-col shadow-modal";
 
-interface AnimatedModalProps {
+export interface AnimatedModalProps extends Record<string, unknown> {
   isOpen: boolean;
   onClose: () => void;
   title: string;
@@ -42,12 +42,12 @@ export const AnimatedModal = ({
   modalKey = "animated-modal",
   panelClassName,
   contentClassName,
-}: AnimatedModalProps) => {
-  return (
+}: AnimatedModalProps) => (
+  <LazyMotion features={domAnimation}>
     <AnimatePresence>
       {isOpen ? (
         /* Backdrop: full-screen overlay; bottom-aligned on mobile/tablet, centered on desktop (lg+). */
-        <motion.div
+        <m.div
           key={modalKey}
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 lg:items-center lg:p-4"
           initial={{ opacity: 0 }}
@@ -55,48 +55,50 @@ export const AnimatedModal = ({
           exit={{ opacity: 0 }}
           transition={MODAL_TRANSITION}
           onClick={onClose}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={titleId}
         >
           {/* Panel: slides up from bottom on mobile/tablet, fades in on desktop (lg+). */}
-          <motion.div
+          <m.div
             className={cn(DEFAULT_PANEL_CLASS, panelClassName)}
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
             transition={MODAL_TRANSITION}
-            onClick={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+            }}
           >
-            {/* Header: sticky title + close button. */}
-            <div className="sticky top-0 flex shrink-0 items-center justify-between gap-2 border-b border-[#e5e5e5] bg-white px-3 py-3 lg:px-6 lg:py-4">
-              <h2
-                id={titleId}
-                className="min-w-0 flex-1 text-[16px] font-semibold text-[#333333] lg:text-[20px]"
+            <dialog open className="contents" aria-labelledby={titleId}>
+              {/* Header: sticky title + close button. */}
+              <div className="sticky top-0 flex shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-white p-3 lg:px-6 lg:py-4">
+                <h2
+                  id={titleId}
+                  className="min-w-0 flex-1 text-[16px] font-semibold text-ink-body lg:text-[20px]"
+                >
+                  {title}
+                </h2>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="-m-2 flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center text-ink-faint transition-colors hover:text-ink-body lg:m-0"
+                  aria-label="Close"
+                >
+                  <X className="size-5" />
+                </button>
+              </div>
+              {/* Scrollable content: extra bottom padding so last section isn't cut off on curved/safe-area screens. */}
+              <div
+                className={cn(
+                  "min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 lg:p-6",
+                  "pb-[calc(3rem+env(safe-area-inset-bottom))] lg:pb-[calc(4rem+env(safe-area-inset-bottom))]",
+                  contentClassName
+                )}
               >
-                {title}
-              </h2>
-              <button
-                onClick={onClose}
-                className="-m-2 flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center text-[#999999] transition-colors hover:text-[#333333] lg:m-0"
-                aria-label="Close"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            {/* Scrollable content: extra bottom padding so last section isn't cut off on curved/safe-area screens. */}
-            <div
-              className={cn(
-                "min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 lg:p-6",
-                "pb-[calc(3rem+env(safe-area-inset-bottom))] lg:pb-[calc(4rem+env(safe-area-inset-bottom))]",
-                contentClassName,
-              )}
-            >
-              {children}
-            </div>
-          </motion.div>
-        </motion.div>
+                {children}
+              </div>
+            </dialog>
+          </m.div>
+        </m.div>
       ) : null}
     </AnimatePresence>
-  );
-};
+  </LazyMotion>
+);

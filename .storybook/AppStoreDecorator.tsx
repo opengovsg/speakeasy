@@ -1,25 +1,27 @@
 import type { ReactNode } from "react";
-
 import { useEffect } from "react";
 
 import { useAppStore } from "../src/stores/appStore";
 
-type SetStateParam = Parameters<typeof useAppStore.setState>[0];
-// Stories typically seed only a subset of store *state* fields (e.g. `text`),
-// while the Zustand store type includes action functions too.
-// So we accept a partial object seed and cast back to Zustand's expected type.
-type StoreSeed = Partial<SetStateParam extends (...args: any[]) => any ? never : SetStateParam>;
+type AppStoreState = ReturnType<typeof useAppStore.getState>;
 
-export const AppStoreProvider = ({ seed, children }: { seed: StoreSeed; children: ReactNode }) => {
+type StoreSeed = Partial<AppStoreState>;
+
+export function AppStoreProvider({
+  seed,
+  children,
+}: {
+  seed: StoreSeed;
+  children: ReactNode;
+}): ReactNode {
   useEffect(() => {
-    // Ensure deterministic story rendering by resetting first.
     useAppStore.getState().resetAll();
-    useAppStore.setState(seed as SetStateParam);
+    useAppStore.setState(seed);
 
     return () => {
       useAppStore.getState().resetAll();
     };
   }, [seed]);
 
-  return <>{children}</>;
-};
+  return children;
+}

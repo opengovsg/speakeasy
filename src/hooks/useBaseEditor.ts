@@ -1,8 +1,8 @@
 import type { Extensions } from "@tiptap/core";
-
-import { type Editor, useEditor } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
-import { useEffect, useRef } from "react";
+import { useEditor } from "@tiptap/react";
+import type { Editor } from "@tiptap/react";
+import { StarterKit } from "@tiptap/starter-kit";
+import { useEffect, useRef, useState } from "react";
 
 interface UseBaseEditorOptions {
   content: string;
@@ -30,7 +30,8 @@ export const useBaseEditor = ({
   // Do not pass `content` directly into `useEditor` options.
   // Some Tiptap integrations treat changes to these options as re-init,
   // which can reset ProseMirror selection/focus on every keystroke.
-  const initialContentRef = useRef(content);
+  const [initialContent, setInitialContent] = useState(content);
+  void setInitialContent;
 
   const onUpdateRef = useRef(onUpdate);
   useEffect(() => {
@@ -38,31 +39,36 @@ export const useBaseEditor = ({
   }, [onUpdate]);
 
   const editor = useEditor({
+    content: initialContent,
+    editable,
+    editorProps: {
+      attributes: {
+        class: "p-4 sm:p-6 focus:outline-none prose prose-slate max-w-none min-h-full font-inter",
+      },
+    },
     extensions: [
       StarterKit.configure({
         heading: { levels: [1, 2, 3] },
       }),
       ...extensions,
     ],
-    content: initialContentRef.current,
-    editable,
-    onUpdate: ({ editor }) => onUpdateRef.current?.(editor as Editor),
+    onUpdate: ({ editor: updatedEditor }) => onUpdateRef.current?.(updatedEditor),
     shouldRerenderOnTransaction: true,
-    editorProps: {
-      attributes: {
-        class: "p-4 sm:p-6 focus:outline-none prose prose-slate max-w-none min-h-full font-inter",
-      },
-    },
   });
 
   // Sync external content changes
   useEffect(() => {
-    if (!syncContent) return;
+    if (!syncContent) {
+      return;
+    }
+
     // Avoid re-syncing while the user is actively editing; `setContent` can
     // reset ProseMirror selection and cause an "unfocus on every keystroke".
-    if (editor?.isFocused) return;
+    if (editor?.isFocused) {
+      return;
+    }
 
-    if (editor && content !== editor.getHTML()) {
+    if (editor !== null && content !== editor.getHTML()) {
       editor.commands.setContent(content, { emitUpdate: false });
     }
   }, [content, editor, syncContent]);

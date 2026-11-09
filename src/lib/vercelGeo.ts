@@ -4,10 +4,15 @@
 
 export function countryFromVercelHeader(header: string | undefined | null): string | null {
   const raw = header?.trim();
-  return raw ? raw.toUpperCase() : null;
+
+  if (raw === undefined || raw.length === 0) {
+    return null;
+  }
+
+  return raw.toUpperCase();
 }
 
 /** When country is absent (e.g. local dev), do not block. */
 export function isSingaporeOrUnknownCountry(country: string | null): boolean {
-  return !country || country === "SG";
+  return country === null || country.length === 0 || country === "SG";
 }

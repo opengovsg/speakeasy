@@ -1,18 +1,18 @@
 export const allModes = {
-  verySmallMobile: {
-    name: "Very Small Mobile",
-    viewport: { width: 375, height: 900 },
+  desktop: {
+    name: "Desktop",
+    viewport: { height: 900, width: 1280 },
   },
   mobile: {
     name: "Mobile",
-    viewport: { width: 390, height: 900 },
+    viewport: { height: 900, width: 390 },
   },
   tablet: {
     name: "Tablet",
-    viewport: { width: 768, height: 900 },
+    viewport: { height: 900, width: 768 },
   },
-  desktop: {
-    name: "Desktop",
-    viewport: { width: 1280, height: 900 },
+  verySmallMobile: {
+    name: "Very Small Mobile",
+    viewport: { height: 900, width: 375 },
   },
 } as const;
