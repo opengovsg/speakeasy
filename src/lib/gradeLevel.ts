@@ -1,3 +1,7 @@
+const VOWEL_RE = /[aeiouy]/u;
+const SENTENCE_SPLIT_RE = /[.!?]+/u;
+const WORD_SPLIT_RE = /\s+/u;
+
 /**
  * Count syllables in a word using a simple approximation.
  * @param word - The word to count syllables for
@@ -27,7 +31,7 @@ export const countSyllables = (word: string): number => {
     normalized.endsWith("le") &&
     normalized.length > 2 &&
     thirdFromEnd.length > 0 &&
-    !/[aeiouy]/u.test(thirdFromEnd)
+    !VOWEL_RE.test(thirdFromEnd)
   ) {
     count += 1;
   }
@@ -41,8 +45,8 @@ export const countSyllables = (word: string): number => {
  * @returns Grade level (0 or higher)
  */
 export const calculateGradeLevel = (text: string): number => {
-  const sentences = text.split(/[.!?]+/u).filter((s) => s.trim().length > 0);
-  const words = text.split(/\s+/u).filter((w) => w.length > 0);
+  const sentences = text.split(SENTENCE_SPLIT_RE).filter((s) => s.trim().length > 0);
+  const words = text.split(WORD_SPLIT_RE).filter((w) => w.length > 0);
 
   if (sentences.length === 0 || words.length === 0) {
     return 0;

@@ -325,9 +325,9 @@ export const ImprovedVersionViewer = ({
   }, []);
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-[#ddd] bg-white">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-border-ui bg-white">
       {/* Legend — responsive padding (AnalysisTextViewer-style) */}
-      <div className="flex shrink-0 items-center gap-4 border-b border-[#ddd] bg-[#f8f9fa] p-3 text-xs">
+      <div className="flex shrink-0 items-center gap-4 border-b border-border-ui bg-surface-panel p-3 text-xs">
         <div className="flex items-center gap-2 text-xs">
           <div className="flex items-center gap-1">
             <mark className="replacement-highlight replacement-legend-highlight">Improvements</mark>
@@ -337,12 +337,12 @@ export const ImprovedVersionViewer = ({
 
       {/* Toolbar — collapsible on mobile (RichTextEditor-style), compact bar and options */}
       {showToolbar ? (
-        <div className="sticky top-0 z-10 flex shrink-0 flex-col border-b border-[#ddd] bg-white">
+        <div className="sticky top-0 z-10 flex shrink-0 flex-col border-b border-border-ui bg-white">
           {/* Mobile only: collapsible toggle — same proportions as RichTextEditor */}
           <button
             type="button"
             onClick={toggleToolbar}
-            className="flex min-h-9 w-full cursor-pointer touch-manipulation items-center justify-between gap-2 px-2 py-2 text-left text-sm leading-5 text-[#333] transition-colors hover:bg-[#f8f9fa] active:bg-[#f1f1f1] lg:hidden"
+            className="flex min-h-9 w-full cursor-pointer touch-manipulation items-center justify-between gap-2 p-2 text-left text-sm leading-5 text-ink-body-soft transition-colors hover:bg-surface-panel active:bg-surface-hover lg:hidden"
             aria-expanded={!toolbarCollapsed}
             aria-label={
               toolbarCollapsed ? "Expand formatting toolbar" : "Collapse formatting toolbar"
@@ -350,9 +350,9 @@ export const ImprovedVersionViewer = ({
           >
             <span className="pl-1 leading-5">Format</span>
             {toolbarCollapsed ? (
-              <ChevronDown className="h-5 w-5 shrink-0 text-[#606060]" />
+              <ChevronDown className="size-5 shrink-0 text-ink-secondary" />
             ) : (
-              <ChevronUp className="h-5 w-5 shrink-0 text-[#606060]" />
+              <ChevronUp className="size-5 shrink-0 text-ink-secondary" />
             )}
           </button>
           {/* Toolbar controls — same as DefaultView/AnalyzedView (EditorToolbar), no Copy in toolbar */}
@@ -367,10 +367,10 @@ export const ImprovedVersionViewer = ({
                 editor={editor}
                 showBlockFormat={false}
                 classes={{
-                  button: "hover:bg-[#f1f1f1]",
-                  buttonActive: "bg-[#e5e5e5]",
-                  divider: "h-6 w-px bg-[#ddd]",
-                  select: "text-[#333] hover:bg-[#f1f1f1] focus:ring-1 focus:ring-[#2c492e]",
+                  button: "hover:bg-surface-hover",
+                  buttonActive: "bg-border-subtle",
+                  divider: "h-6 w-px bg-border-ui",
+                  select: "text-ink-body-soft hover:bg-surface-hover focus:ring-1 focus:ring-brand",
                 }}
               />
             </div>
@@ -378,16 +378,16 @@ export const ImprovedVersionViewer = ({
               <button
                 type="button"
                 onClick={onCopy}
-                className="flex min-h-[32px] shrink-0 cursor-pointer touch-manipulation items-center gap-1.5 rounded-md border border-[#2c492e] bg-white px-3 py-1 text-[12px] font-medium text-[#2c492e] transition-colors hover:bg-[#ebf1eb]"
+                className="flex min-h-[32px] shrink-0 cursor-pointer touch-manipulation items-center gap-1.5 rounded-md border border-brand bg-white px-3 py-1 text-[12px] font-medium text-brand transition-colors hover:bg-brand-subtle"
               >
                 {copied === true ? (
                   <>
-                    <Check className="h-3.5 w-3.5 shrink-0" />
+                    <Check className="size-3.5 shrink-0" />
                     Copied!
                   </>
                 ) : (
                   <>
-                    <Copy className="h-3.5 w-3.5 shrink-0" />
+                    <Copy className="size-3.5 shrink-0" />
                     Copy
                   </>
                 )}
@@ -405,36 +405,16 @@ export const ImprovedVersionViewer = ({
       {/* Tooltip — responsive: wrap on small screens, larger tap target for touch */}
       {tooltipContent !== null && tooltipContent.length > 0 ? (
         <div
-          className="pointer-events-none fixed z-50 max-w-[min(90vw,280px)] -translate-x-1/2 -translate-y-full rounded bg-[#2c492e] px-2.5 py-1.5 text-[12px] text-white shadow-lg sm:max-w-none sm:px-3 sm:py-1.5 sm:text-[12px] sm:whitespace-nowrap"
+          className="pointer-events-none fixed z-50 max-w-[min(90vw,280px)] -translate-x-1/2 -translate-y-full rounded bg-brand px-2.5 py-1.5 text-[12px] text-white shadow-lg sm:max-w-none sm:px-3 sm:whitespace-nowrap"
           style={{
             left: tooltipPosition.x,
             top: tooltipPosition.y,
           }}
         >
           {tooltipContent}
-          <div className="absolute bottom-0 left-1/2 h-0 w-0 -translate-x-1/2 translate-y-full border-t-4 border-r-4 border-l-4 border-transparent border-t-[#2c492e]" />
+          <div className="absolute bottom-0 left-1/2 size-0 -translate-x-1/2 translate-y-full border-x-4 border-t-4 border-transparent border-t-brand" />
         </div>
       ) : null}
-
-      <style>{`
-        .replacement-highlight {
-          background-color: rgba(44, 73, 46, 0.15);
-          border-bottom: 2px solid #2c492e;
-          padding: 0 2px;
-          cursor: pointer;
-          transition: all 0.2s;
-        }
-
-        /* Legend styling: avoid extra border-bottom that changes bar height. */
-        .replacement-highlight.replacement-legend-highlight {
-          border-bottom-width: 0;
-          cursor: default;
-        }
-
-        .replacement-highlight:hover {
-          background-color: rgba(44, 73, 46, 0.25);
-        }
-      `}</style>
     </div>
   );
 };

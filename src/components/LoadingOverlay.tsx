@@ -36,19 +36,19 @@ export const LoadingOverlay = () => {
   const messageText = "Making your text easier to read...";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(242,244,241,0.6)] pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-surface-overlay pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] backdrop-blur-xs">
       <div className="flex w-full max-w-[450px] min-w-0 flex-col items-center gap-2 sm:gap-[24px]">
         {/* Progress Bar */}
         <div className="relative h-2 w-full min-w-0 shrink-0 sm:h-[11px]">
-          <div className="absolute top-0 left-0 h-full w-full rounded-[12px] bg-[#dfdfdf]" />
+          <div className="absolute top-0 left-0 size-full rounded-[12px] bg-progress-track" />
           <div
-            className="absolute top-0 left-0 h-full rounded-[12px] bg-[#2c492e]"
+            className="absolute top-0 left-0 h-full rounded-[12px] bg-brand"
             style={{ width: `${progress}%` }}
           />
         </div>
 
         {/* Typing message below progress bar — single message, slower typing */}
-        <div className="flex w-full min-w-0 shrink-0 items-center justify-center overflow-hidden text-[13px] font-medium text-[#333] sm:text-[14px] lg:text-[16px]">
+        <div className="flex w-full min-w-0 shrink-0 items-center justify-center overflow-hidden text-[13px] font-medium text-ink-body-soft sm:text-[14px] lg:text-[16px]">
           <TypeAnimation
             sequence={[messageText]}
             wrapper="span"

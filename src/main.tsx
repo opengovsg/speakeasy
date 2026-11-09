@@ -38,7 +38,7 @@ const queryClient = new QueryClient({
 });
 
 const AppShell = () => (
-  <div className="flex h-dvh flex-col bg-[#f4f5f4]">
+  <div className="flex h-dvh flex-col bg-surface-app">
     <StickyBanner />
     <div className="flex min-h-0 w-full flex-1 flex-col">
       <Outlet />

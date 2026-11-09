@@ -57,13 +57,13 @@ export const ImprovedViewMobile = ({
   <>
     {/* Tablet and below: 3 sections within the view (hero, editor, sticky footer) */}
     <div className="flex min-h-0 w-full flex-1 flex-col lg:hidden">
-      <div className="flex min-h-0 flex-1 flex-col border border-[#ddd]">
+      <div className="flex min-h-0 flex-1 flex-col border border-border-ui">
         {/* Hero */}
-        <div className="shrink-0 bg-[#fdfdfd] p-6">
+        <div className="shrink-0 bg-surface-elevated p-6">
           <div className="flex flex-col gap-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h1
-                className="text-[24px] leading-[100%] text-[#1A201B] sm:text-[40px]"
+                className="text-[24px] leading-[100%] text-ink sm:text-[40px]"
                 style={{ fontFamily: "Instrument Serif" }}
               >
                 Improved
@@ -74,20 +74,20 @@ export const ImprovedViewMobile = ({
                 onMouseEnter={preloadStartNewModal}
                 onFocus={preloadStartNewModal}
                 onTouchStart={preloadStartNewModal}
-                className="flex cursor-pointer touch-manipulation items-center gap-2 rounded-md bg-[#2c492e] px-4 py-2 text-[14px] font-medium text-white transition-colors hover:bg-[#1f3321]"
+                className="flex cursor-pointer touch-manipulation items-center gap-2 rounded-md bg-brand px-4 py-2 text-[14px] font-medium text-white transition-colors hover:bg-brand-hover"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="size-4" />
                 <span>Start new</span>
               </button>
             </div>
 
             {/* Reading level & changes trigger */}
             <div className="relative">
-              <div className="w-full overflow-hidden rounded-md border border-[#ddd] bg-white text-left">
+              <div className="w-full overflow-hidden rounded-md border border-border-ui bg-white text-left">
                 <div className="flex flex-col gap-2 p-3">
                   <div className="mb-2">
                     <div className="mb-0.5 flex items-center gap-1.5 sm:mb-1">
-                      <h3 className="text-[15px] font-semibold text-[#333] sm:text-[16px]">
+                      <h3 className="text-[15px] font-semibold text-ink-body-soft sm:text-[16px]">
                         Reading level
                       </h3>
                       <button
@@ -96,26 +96,24 @@ export const ImprovedViewMobile = ({
                         onMouseEnter={preloadMethodologyModal}
                         onFocus={preloadMethodologyModal}
                         onTouchStart={preloadMethodologyModal}
-                        className="shrink-0 cursor-pointer touch-manipulation text-[#2c492e] hover:text-[#1f3321]"
+                        className="shrink-0 cursor-pointer touch-manipulation text-brand hover:text-brand-hover"
                         aria-label="How we calculate reading level"
                       >
-                        <CircleHelp className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                        <CircleHelp className="size-3.5 sm:size-4" />
                       </button>
                     </div>
-                    <p className="text-[12px] text-[#606060] sm:text-[12px]">
-                      Target: Secondary 1-2.
-                    </p>
+                    <p className="text-[12px] text-ink-secondary">Target: Secondary 1-2.</p>
                   </div>
                   <div className="flex gap-2">
-                    <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#f8f8f8] p-2">
-                      <span className="text-[12px] tracking-wide text-[#606060] uppercase">
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-surface-soft p-2">
+                      <span className="text-[12px] tracking-wide text-ink-secondary uppercase">
                         Before
                       </span>
-                      <span className="flex flex-col gap-0.5 text-[13px] leading-tight font-medium wrap-break-word text-[#606060]">
+                      <span className="flex flex-col gap-0.5 text-[13px] leading-tight font-medium wrap-break-word text-ink-secondary">
                         {metrics ? (
                           <>
                             <span>{getEducationLevel(metrics.gradeLevel).level}</span>
-                            <span className="text-[12px] text-[#606060]">
+                            <span className="text-[12px] text-ink-secondary">
                               Reading ease: {Math.round(metrics.readingEase)}/100
                             </span>
                           </>
@@ -124,15 +122,15 @@ export const ImprovedViewMobile = ({
                         )}
                       </span>
                     </div>
-                    <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#ebf1eb] p-2">
-                      <span className="text-[12px] tracking-wide text-[#606060] uppercase">
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-brand-subtle p-2">
+                      <span className="text-[12px] tracking-wide text-ink-secondary uppercase">
                         After
                       </span>
-                      <span className="flex flex-col gap-0.5 text-[13px] leading-tight font-semibold wrap-break-word text-[#2c492e]">
+                      <span className="flex flex-col gap-0.5 text-[13px] leading-tight font-semibold wrap-break-word text-brand">
                         {improvedMetrics ? (
                           <>
                             <span>{getEducationLevel(improvedMetrics.gradeLevel).level}</span>
-                            <span className="text-[12px] text-[#2c492e]">
+                            <span className="text-[12px] text-brand">
                               Reading ease: {Math.round(improvedMetrics.readingEase)}/100
                             </span>
                           </>
@@ -151,13 +149,13 @@ export const ImprovedViewMobile = ({
                   onMouseEnter={preloadAnimatedModal}
                   onFocus={preloadAnimatedModal}
                   onTouchStart={preloadAnimatedModal}
-                  className="flex w-full cursor-pointer touch-manipulation items-center justify-between gap-2 border-t border-[#eee] px-3 py-2.5 text-left transition-colors hover:bg-[#f8f8f8] active:bg-[#f0f0f0]"
+                  className="flex w-full cursor-pointer touch-manipulation items-center justify-between gap-2 border-t border-border-muted px-3 py-2.5 text-left transition-colors hover:bg-surface-soft active:bg-surface-active"
                   aria-label="Open reading level and changes"
                 >
-                  <span className="text-[13px] text-[#606060]">
+                  <span className="text-[13px] text-ink-secondary">
                     {totalChangesCount} change{plural(totalChangesCount)} made
                   </span>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-[#999]" aria-hidden />
+                  <ChevronRight className="size-4 shrink-0 text-ink-icon" aria-hidden />
                 </button>
               </div>
             </div>
@@ -165,11 +163,11 @@ export const ImprovedViewMobile = ({
         </div>
 
         {/* Rich text editor area */}
-        <div className="min-h-120 flex-1 bg-[rgba(100,123,105,1)] p-6">
+        <div className="min-h-120 flex-1 bg-brand-hero p-6">
           <div className="flex h-full min-h-0 flex-col gap-3">
             <div className="flex min-h-[36px] shrink-0 items-center justify-between gap-3">
               <div
-                className="flex w-fit shrink-0 rounded-full border border-[#ddd] bg-[#eee] p-1"
+                className="flex w-fit shrink-0 rounded-full border border-border-ui bg-surface-muted p-1"
                 role="tablist"
                 aria-label="Choose view: Original or Improved version"
               >
@@ -183,10 +181,10 @@ export const ImprovedViewMobile = ({
                     setTextTab("original");
                   }}
                   className={cn(
-                    "cursor-pointer touch-manipulation rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c492e] focus-visible:ring-offset-2",
+                    "cursor-pointer touch-manipulation rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2",
                     textTab === "original"
-                      ? "bg-white text-[#2c492e] shadow-sm"
-                      : "text-[#606060] hover:text-[#333]"
+                      ? "bg-white text-brand shadow-sm"
+                      : "text-ink-secondary hover:text-ink-body-soft"
                   )}
                 >
                   Original
@@ -201,10 +199,10 @@ export const ImprovedViewMobile = ({
                     setTextTab("improved");
                   }}
                   className={cn(
-                    "cursor-pointer touch-manipulation rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c492e] focus-visible:ring-offset-2",
+                    "cursor-pointer touch-manipulation rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2",
                     textTab === "improved"
-                      ? "bg-white text-[#2c492e] shadow-sm"
-                      : "text-[#606060] hover:text-[#333]"
+                      ? "bg-white text-brand shadow-sm"
+                      : "text-ink-secondary hover:text-ink-body-soft"
                   )}
                 >
                   Improved version
@@ -218,7 +216,7 @@ export const ImprovedViewMobile = ({
                 aria-hidden={textTab !== "improved"}
                 tabIndex={textTab === "improved" ? 0 : -1}
                 className={cn(
-                  "flex h-[36px] shrink-0 items-center gap-1.5 rounded-full bg-white px-3 text-[12px] font-medium whitespace-nowrap text-[#2c492e] transition-colors hover:bg-[#ebf1eb]",
+                  "flex h-[36px] shrink-0 items-center gap-1.5 rounded-full bg-white px-3 text-[12px] font-medium whitespace-nowrap text-brand transition-colors hover:bg-brand-subtle",
                   textTab === "improved"
                     ? "pointer-events-auto cursor-pointer opacity-100"
                     : "pointer-events-none opacity-0"
@@ -226,12 +224,12 @@ export const ImprovedViewMobile = ({
               >
                 {copiedImproved ? (
                   <>
-                    <Check className="h-3.5 w-3.5 shrink-0" />
+                    <Check className="size-3.5 shrink-0" />
                     Copied!
                   </>
                 ) : (
                   <>
-                    <Copy className="h-3.5 w-3.5 shrink-0" />
+                    <Copy className="size-3.5 shrink-0" />
                     Copy
                   </>
                 )}
@@ -277,7 +275,7 @@ export const ImprovedViewMobile = ({
         </div>
 
         {/* Footer (sticky bottom within the view) */}
-        <div className="flex shrink-0 items-start justify-center gap-5 self-stretch rounded-none border-t border-[#e5e5e5] bg-[#f4f5f4] px-6 py-3">
+        <div className="flex shrink-0 items-start justify-center gap-5 self-stretch rounded-none border-t border-border-subtle bg-surface-app px-6 py-3">
           <Footer />
         </div>
       </div>

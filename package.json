@@ -54,6 +54,7 @@
     "zustand": "^5.0.13"
   },
   "devDependencies": {
+    "@e18e/eslint-plugin": "^0.8.1",
     "@rolldown/plugin-babel": "^0.2.3",
     "@storybook/builder-vite": "^10.6.5",
     "@storybook/react": "^10.6.5",

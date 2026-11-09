@@ -85,7 +85,7 @@ export const EditorToolbar = ({
         className={cn(buttonClassName, editor?.isActive("bold") === true && buttonActiveClassName)}
         title="Bold"
       >
-        <Bold className="h-4 w-4" />
+        <Bold className="size-4" />
       </button>
       <button
         type="button"
@@ -98,7 +98,7 @@ export const EditorToolbar = ({
         )}
         title="Italic"
       >
-        <Italic className="h-4 w-4" />
+        <Italic className="size-4" />
       </button>
       <div className={dividerClassName} aria-hidden />
       <button
@@ -112,7 +112,7 @@ export const EditorToolbar = ({
         )}
         title="Bullet List"
       >
-        <List className="h-4 w-4" />
+        <List className="size-4" />
       </button>
       <button
         type="button"
@@ -125,7 +125,7 @@ export const EditorToolbar = ({
         )}
         title="Numbered List"
       >
-        <ListOrdered className="h-4 w-4" />
+        <ListOrdered className="size-4" />
       </button>
     </>
   );

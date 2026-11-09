@@ -1,5 +1,13 @@
 import { decodeHTML } from "entities";
 
+const PARAGRAPH_SPLIT_RE = /\n\n+/u;
+const BULLET_LIST_START_RE = /^[*\-+]\s/u;
+const LINE_SPLIT_RE = /\n/u;
+const BULLET_ITEM_PREFIX_RE = /^[*\-+]\s+/u;
+const NUMBERED_LIST_START_RE = /^\d+\.\s/u;
+const NUMBERED_ITEM_PREFIX_RE = /^\d+\.\s+/u;
+const HEADING_LINE_RE = /^(?<hashes>#{1,3})\s+(?<content>.+)$/u;
+
 /**
  * Extracts plain text from HTML by stripping all tags and normalizing whitespace.
  * Use this for: validation and `calculateGradeLevel` (plain-text only).
@@ -31,7 +39,7 @@ export const extractPlainTextForSecurity = (html: string): string =>
  * Supports: paragraphs, bullet lists (* - +), numbered lists, headings (# ## ###).
  */
 export const convertTextToHTML = (textContent: string): string => {
-  const paragraphs = textContent.split(/\n\n+/u);
+  const paragraphs = textContent.split(PARAGRAPH_SPLIT_RE);
 
   return paragraphs
     .map((para) => {
@@ -41,24 +49,24 @@ export const convertTextToHTML = (textContent: string): string => {
         return "";
       }
 
-      if (/^[*\-+]\s/u.test(trimmed)) {
-        const items = trimmed.split(/\n/u).filter((line) => line.trim());
+      if (BULLET_LIST_START_RE.test(trimmed)) {
+        const items = trimmed.split(LINE_SPLIT_RE).filter((line) => line.trim());
 
         const listItems = items
           .map((item) => {
-            const content = item.replace(/^[*\-+]\s+/u, "");
+            const content = item.replace(BULLET_ITEM_PREFIX_RE, "");
 
             return `<li>${content}</li>`;
           })
           .join("");
 
         return `<ul>${listItems}</ul>`;
-      } else if (/^\d+\.\s/u.test(trimmed)) {
-        const items = trimmed.split(/\n/u).filter((line) => line.trim());
+      } else if (NUMBERED_LIST_START_RE.test(trimmed)) {
+        const items = trimmed.split(LINE_SPLIT_RE).filter((line) => line.trim());
 
         const listItems = items
           .map((item) => {
-            const content = item.replace(/^\d+\.\s+/u, "");
+            const content = item.replace(NUMBERED_ITEM_PREFIX_RE, "");
 
             return `<li>${content}</li>`;
           })
@@ -66,7 +74,7 @@ export const convertTextToHTML = (textContent: string): string => {
 
         return `<ol>${listItems}</ol>`;
       } else if (trimmed.startsWith("#")) {
-        const match = /^(?<hashes>#{1,3})\s+(?<content>.+)$/u.exec(trimmed);
+        const match = HEADING_LINE_RE.exec(trimmed);
 
         if (match?.groups !== undefined) {
           const { content, hashes } = match.groups;

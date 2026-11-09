@@ -7,6 +7,9 @@ import { allWhitelistedWords } from "./allWhitelistedWords";
 import { getWords } from "./getWords";
 import { countSyllables, detectJargon } from "./jargon";
 
+const BLOCK_ELEMENT_TAG_NAME_RE = /^(?<tagName>H[1-6]|P|LI|BLOCKQUOTE|DIV|UL|OL)$/u;
+const PUNCTUATION_ONLY_SENTENCE_RE = /^[.\-_*=…]+$/u;
+
 /** Sentences with this many words or more are considered "long" for analysis. */
 export const LONG_SENTENCE_WORD_THRESHOLD = 20;
 
@@ -83,7 +86,7 @@ export const extractPlainTextFromHTML = (
         const { tagName } = element;
 
         // Block elements should have newlines after them
-        const isBlockElement = /^(?<tagName>H[1-6]|P|LI|BLOCKQUOTE|DIV|UL|OL)$/u.test(tagName);
+        const isBlockElement = BLOCK_ELEMENT_TAG_NAME_RE.test(tagName);
 
         // BR is a special case - just newline
         if (tagName === "BR") {
@@ -272,7 +275,7 @@ export const getSentences = (text: string): string[] => {
         return false;
       }
 
-      if (/^[.\-_*=…]+$/u.test(s)) {
+      if (PUNCTUATION_ONLY_SENTENCE_RE.test(s)) {
         return false;
       }
 

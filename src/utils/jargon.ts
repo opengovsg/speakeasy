@@ -437,6 +437,10 @@ const isLikelyProperNoun = (word: string, originalText: string): boolean => {
 };
 
 // Helper to check if a word is an acronym (all caps or multiple capitals)
+const UPPERCASE_ACRONYM_RE = /^[A-Z]+$/u;
+const SYLLABLE_SUFFIX_TRIM_RE = /(?:[^laeiouy]es|ed|[^laeiouy]e)$/u;
+const LEADING_Y_RE = /^y/u;
+
 const isAcronymWord = (word: string, originalText: string): boolean => {
   // Find the original case of the word in the text
   const wordPattern = new RegExp(`\\b${word}\\b`, "iu");
@@ -452,7 +456,7 @@ const isAcronymWord = (word: string, originalText: string): boolean => {
   if (
     originalWord.length >= 2 &&
     originalWord === originalWord.toUpperCase() &&
-    /^[A-Z]+$/u.test(originalWord)
+    UPPERCASE_ACRONYM_RE.test(originalWord)
   ) {
     return true;
   }
@@ -475,8 +479,8 @@ export const countSyllables = (word: string): number => {
     return 1;
   }
 
-  w = w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/u, "");
-  w = w.replace(/^y/u, "");
+  w = w.replace(SYLLABLE_SUFFIX_TRIM_RE, "");
+  w = w.replace(LEADING_Y_RE, "");
 
   const syllables = w.match(/[aeiouy]{1,2}/gu);
 

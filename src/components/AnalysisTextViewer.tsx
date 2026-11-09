@@ -214,9 +214,9 @@ export const AnalysisTextViewer = ({
   }, [longSentences, acronyms, editor]);
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-[#ddd] bg-white">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-border-ui bg-white">
       {/* Legend */}
-      <div className="flex shrink-0 items-center gap-4 border-b border-[#ddd] bg-[#f8f9fa] p-3 text-xs">
+      <div className="flex shrink-0 items-center gap-4 border-b border-border-ui bg-surface-panel p-3 text-xs">
         <div className="flex items-center gap-1">
           <span className="acronym-highlight">Acronym</span>
         </div>
@@ -225,7 +225,7 @@ export const AnalysisTextViewer = ({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto bg-[#fcfcfc]">
+      <div className="min-h-0 flex-1 overflow-y-auto bg-surface-input">
         <EditorContent editor={editor} className="min-h-full" />
       </div>
     </div>
@@ -271,9 +271,9 @@ export const AnalysisEditor = ({
   }, [longSentences, acronyms, editor]);
 
   return (
-    <div className="relative flex h-full flex-col overflow-hidden rounded-lg border border-[#ddd] bg-white">
+    <div className="relative flex h-full flex-col overflow-hidden rounded-lg border border-border-ui bg-white">
       {/* Legend */}
-      <div className="flex shrink-0 items-center gap-4 border-b border-[#ddd] bg-[#f8f9fa] p-3 text-xs">
+      <div className="flex shrink-0 items-center gap-4 border-b border-border-ui bg-surface-panel p-3 text-xs">
         <div className="flex items-center gap-1">
           <span className="acronym-highlight">Acronym</span>
         </div>
@@ -283,15 +283,15 @@ export const AnalysisEditor = ({
       </div>
 
       {showToolbar ? (
-        <div className="sticky top-0 z-10 flex shrink-0 flex-col border-b border-[#ddd] bg-white">
+        <div className="sticky top-0 z-10 flex shrink-0 flex-col border-b border-border-ui bg-white">
           <div className="flex flex-wrap items-center gap-2 p-2 pt-2">
             <EditorToolbar
               editor={editor}
               classes={{
-                button: "hover:bg-[#f1f1f1]",
-                buttonActive: "bg-[#e5e5e5]",
-                divider: "h-6 w-px bg-[#ddd]",
-                select: "text-[#333] hover:bg-[#f1f1f1] focus:ring-1 focus:ring-[#2c492e]",
+                button: "hover:bg-surface-hover",
+                buttonActive: "bg-border-subtle",
+                divider: "h-6 w-px bg-border-ui",
+                select: "text-ink-body-soft hover:bg-surface-hover focus:ring-1 focus:ring-brand",
               }}
             />
           </div>
@@ -300,7 +300,7 @@ export const AnalysisEditor = ({
 
       <div
         className={cn(
-          "min-h-0 flex-1 overflow-y-auto bg-[#fcfcfc]",
+          "min-h-0 flex-1 overflow-y-auto bg-surface-input",
           hasFloatingBottom ? "pb-24" : undefined
         )}
       >

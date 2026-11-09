@@ -39,8 +39,8 @@ const Confetti = lazy(async () => {
   return { default: m.Confetti };
 });
 
-const bulletBase = "shrink-0 text-[14px] leading-normal text-[#606060]";
-const textBase = "text-[14px] leading-normal wrap-break-word min-w-0 text-[#606060]";
+const bulletBase = "shrink-0 text-[14px] leading-normal text-ink-secondary";
+const textBase = "text-[14px] leading-normal wrap-break-word min-w-0 text-ink-secondary";
 
 export const ImprovedView = () => {
   const {
@@ -224,42 +224,42 @@ export const ImprovedView = () => {
             <section className="mb-6 sm:mb-8" aria-labelledby="results-reading-level">
               <h3
                 id="results-reading-level"
-                className="mb-2 text-[15px] font-semibold text-[#333] sm:mb-3 sm:text-[16px]"
+                className="mb-2 text-[15px] font-semibold text-ink-body-soft sm:mb-3 sm:text-[16px]"
               >
                 Reading level
               </h3>
-              <p className="mb-2 text-[12px] text-[#606060] sm:text-[12px] lg:text-[14px]">
+              <p className="mb-2 text-[12px] text-ink-secondary sm:text-[12px] lg:text-[14px]">
                 Target: Secondary 1-2.
               </p>
               <div className="flex gap-3 sm:gap-4">
-                <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#f8f8f8] p-2.5 sm:p-3">
-                  <span className="text-[12px] tracking-wide text-[#606060] uppercase sm:text-[14px]">
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-surface-soft p-2.5 sm:p-3">
+                  <span className="text-[12px] tracking-wide text-ink-secondary uppercase sm:text-[14px]">
                     Before
                   </span>
-                  <span className="flex flex-col gap-0.5 text-[14px] font-medium wrap-break-word text-[#606060]">
+                  <span className="flex flex-col gap-0.5 text-[14px] font-medium wrap-break-word text-ink-secondary">
                     {metrics === null ? (
                       "N/A"
                     ) : (
                       <>
                         <span>{getEducationLevel(metrics.gradeLevel).level}</span>
-                        <span className="text-[12px] text-[#606060] sm:text-[13px]">
+                        <span className="text-[12px] text-ink-secondary sm:text-[13px]">
                           Reading ease score: {Math.round(metrics.readingEase)}/100
                         </span>
                       </>
                     )}
                   </span>
                 </div>
-                <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-[#ebf1eb] p-2.5 sm:p-3">
-                  <span className="text-[12px] tracking-wide text-[#606060] uppercase sm:text-[14px]">
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-brand-subtle p-2.5 sm:p-3">
+                  <span className="text-[12px] tracking-wide text-ink-secondary uppercase sm:text-[14px]">
                     After
                   </span>
-                  <span className="flex flex-col gap-0.5 text-[14px] font-semibold wrap-break-word text-[#2c492e]">
+                  <span className="flex flex-col gap-0.5 text-[14px] font-semibold wrap-break-word text-brand">
                     {improvedMetrics === null ? (
                       "N/A"
                     ) : (
                       <>
                         <span>{getEducationLevel(improvedMetrics.gradeLevel).level}</span>
-                        <span className="text-[12px] text-[#2c492e] sm:text-[13px]">
+                        <span className="text-[12px] text-brand sm:text-[13px]">
                           Reading ease score: {Math.round(improvedMetrics.readingEase)}/100
                         </span>
                       </>
@@ -271,16 +271,16 @@ export const ImprovedView = () => {
             <section aria-labelledby="results-changes-made" className="mb-6 sm:mb-8">
               <h3
                 id="results-changes-made"
-                className="mb-2 text-[15px] font-semibold text-[#333] sm:mb-3 sm:text-[16px]"
+                className="mb-2 text-[15px] font-semibold text-ink-body-soft sm:mb-3 sm:text-[16px]"
               >
                 Changes made
               </h3>
               {changesMade.length === 0 ? (
-                <p className="text-[14px] text-[#94a3b8]">No changes detected</p>
+                <p className="text-[14px] text-ink-placeholder">No changes detected</p>
               ) : (
                 <>
                   {metrics === null ? null : (
-                    <p className="mb-4 text-[14px] wrap-break-word text-[#606060]">
+                    <p className="mb-4 text-[14px] wrap-break-word text-ink-secondary">
                       Your original text was at a {getEducationLevel(metrics.gradeLevel).level}{" "}
                       level.
                     </p>
