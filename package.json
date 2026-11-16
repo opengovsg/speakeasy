@@ -58,7 +58,7 @@
     "@storybook/builder-vite": "^10.6.5",
     "@storybook/react": "^10.6.5",
     "@storybook/react-vite": "^10.6.5",
-    "@tailwindcss/vite": "^4.3.3",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/bun": "^1.4.4",
     "@types/node": "^26.6.5",
     "@types/react": "^19.3.0",
@@ -75,7 +75,7 @@
     "oxlint-tsgolint": "^7.0.2005",
     "storybook": "^10.6.5",
     "table": "^6.9.0",
-    "tailwindcss": "^4.3.3",
+    "tailwindcss": "^4.3.5",
     "ultracite": "8.1.1",
     "vercel": "^53.4.0",
     "vite": "^8.3.5"
