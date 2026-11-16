@@ -20,7 +20,7 @@
     "typecheck": "bun check -p tsconfig.app.json && bun check -p tsconfig.json"
   },
   "dependencies": {
-    "@ai-sdk/openai-compatible": "^2.0.51",
+    "@ai-sdk/openai-compatible": "^3.0.91",
     "@hono-rate-limiter/redis": "^0.1.4",
     "@hono/node-server": "^2.0.4",
     "@opengovsg/confetti": "^0.3.1",
@@ -34,7 +34,7 @@
     "@tiptap/starter-kit": "^3.23.6",
     "@upstash/redis": "^1.39.0",
     "@vercel/analytics": "^2.0.1",
-    "ai": "^6.0.208",
+    "ai": "^7.0.171",
     "entities": "^7.0.1",
     "framer-motion": "^12.38.0",
     "hono": "^4.13.14",
