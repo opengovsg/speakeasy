@@ -8,14 +8,14 @@ import { z } from "zod";
 // Schema for environment variables
 const envSchema = z
   .object({
+    // Vercel AI Gateway — used for AI improvement
+    AI_GATEWAY_API_KEY: z.string().min(1, "AI_GATEWAY_API_KEY is required"),
+
     // Upstash Redis (required for rate limiting)
     // Must be the REST API URL (https://...), NOT the Redis connection string (rediss://...)
     KV_REST_API_TOKEN: z.string().min(1),
     KV_REST_API_URL: z.url(),
     NODE_ENV: z.enum(["development", "production", "test"] as const).default("development"),
-
-    // Vercel AI Gateway — used for AI improvement
-    AI_GATEWAY_API_KEY: z.string().min(1, "AI_GATEWAY_API_KEY is required"),
   })
   .refine(
     (data) => {
@@ -46,12 +46,13 @@ const validatedEnv = parsed.data;
 
 export const env = {
   NODE_ENV: validatedEnv.NODE_ENV,
-  isProduction: validatedEnv.NODE_ENV === "production",
 
   // Vercel AI Gateway (https://vercel.com/docs/ai-gateway)
   aiGateway: {
     apiKey: validatedEnv.AI_GATEWAY_API_KEY,
   },
+
+  isProduction: validatedEnv.NODE_ENV === "production",
 
   // Upstash Redis (required for rate limiting)
   upstash: {
