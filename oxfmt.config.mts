@@ -1,6 +1,4 @@
-import { defineConfig } from "oxfmt";
-
-export default defineConfig({
+export default {
   arrowParens: "always",
   bracketSameLine: false,
   bracketSpacing: true,
@@ -31,4 +29,4 @@ export default defineConfig({
   tabWidth: 2,
   trailingComma: "es5",
   useTabs: false,
-});
+};
