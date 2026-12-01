@@ -209,6 +209,13 @@ export const appMachine = setup({
         replacements: [],
       };
     }),
+    ensureAnalysis: assign(({ context }) => {
+      if (context.metrics !== null || !hasDraftText(context.text)) {
+        return {};
+      }
+
+      return analysisOf(context.text);
+    }),
     notifyEmpty: () => {
       toast("The improved text came back empty. Please try again.");
     },
@@ -283,6 +290,7 @@ export const appMachine = setup({
   },
   states: {
     analyzed: {
+      entry: "ensureAnalysis",
       on: {
         BACK: { target: "default" },
         GENERATE: { actions: "rememberSubmission", guard: "canGenerate", target: "generating" },

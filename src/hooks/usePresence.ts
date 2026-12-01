@@ -1,49 +1,49 @@
 import { useEffect, useState } from "react";
 
+import { stepPresence } from "../lib/uiMachine";
+import type { PresenceState } from "../lib/uiMachine";
+
 /** Keep a node mounted until its exit transition finishes. */
 export function usePresence(open: boolean, ms: number) {
-  const [present, setPresent] = useState(open);
-  const [entered, setEntered] = useState(false);
+  const [state, setState] = useState<PresenceState>(open ? "entering" : "closed");
 
-  if (open && !present) {
-    setPresent(true);
-  }
-
-  if (!open && entered) {
-    setEntered(false);
+  if (open && (state === "closed" || state === "exiting")) {
+    setState(stepPresence(state, "open"));
+  } else if (!open && (state === "entering" || state === "open")) {
+    setState(stepPresence(state, "close"));
   }
 
   useEffect(() => {
-    if (!open || !present) {
+    if (state !== "entering") {
       return () => {
         void 0;
       };
     }
 
     const frame = requestAnimationFrame(() => {
-      setEntered(true);
+      setState((current) => stepPresence(current, "entered"));
     });
 
     return () => {
       cancelAnimationFrame(frame);
     };
-  }, [open, present]);
+  }, [state]);
 
   useEffect(() => {
-    if (open || !present) {
+    if (state !== "exiting") {
       return () => {
         void 0;
       };
     }
 
     const timer = window.setTimeout(() => {
-      setPresent(false);
+      setState((current) => stepPresence(current, "exited"));
     }, ms);
 
     return () => {
       window.clearTimeout(timer);
     };
-  }, [open, present, ms]);
+  }, [ms, state]);
 
-  return { present, shown: open && entered };
+  return { present: state !== "closed", shown: state === "open" };
 }

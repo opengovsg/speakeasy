@@ -42,6 +42,17 @@ describe("appMachine", () => {
     expect(snapshot.context.text).toBe(DRAFT);
   });
 
+  test("hydrating the analysis screen without metrics computes them", () => {
+    const actor = start();
+
+    actor.send({ seed: { text: DRAFT, viewStep: "analyzed" }, type: "HYDRATE" });
+    const snapshot = actor.getSnapshot();
+
+    expect(snapshot.matches("analyzed")).toBe(true);
+    expect(snapshot.context.metrics).not.toBeNull();
+    expect(snapshot.context.text).toBe(DRAFT);
+  });
+
   test("clearing the draft on the analysis screen returns to the editor and drops metrics", () => {
     const actor = start();
     toAnalyzed(actor);

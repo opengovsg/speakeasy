@@ -22,6 +22,7 @@ export const AutoAnalyzed: Story = {
     <AppStoreProvider
       seed={{
         text: ANALYZED_TEXT,
+        viewStep: "analyzed",
       }}
     >
       <AnalyzedView />
