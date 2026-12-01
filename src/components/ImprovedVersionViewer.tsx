@@ -5,7 +5,6 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { EditorContent } from "@tiptap/react";
 import { Check, ChevronDown, ChevronUp, Copy } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useBoolean } from "usehooks-ts";
 import { z } from "zod";
 
 import { useBaseEditor } from "../hooks/useBaseEditor";
@@ -221,7 +220,12 @@ export const ImprovedVersionViewer = ({
 }: ImprovedVersionViewerProps) => {
   const [tooltipContent, setTooltipContent] = useState<string | null>(null);
   const [tooltipPosition, setTooltipPosition] = useState({ x: 0, y: 0 });
-  const { value: toolbarCollapsed, toggle: toggleToolbar } = useBoolean(true);
+  const [toolbarCollapsed, setToolbarCollapsed] = useState(true);
+
+  const toggleToolbar = () => {
+    setToolbarCollapsed((collapsed) => !collapsed);
+  };
+
   const editorContainerRef = useRef<HTMLDivElement | null>(null);
   const [isVisible, setIsVisible] = useState(false);
 

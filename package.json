@@ -24,7 +24,6 @@
     "@hono/node-server": "^2.0.4",
     "@opengovsg/confetti": "^0.3.1",
     "@promptshield/core": "^1.0.0",
-    "@tanstack/react-query": "^5.100.9",
     "@tanstack/redact": "^0.2.0",
     "@tiptap/core": "^3.23.6",
     "@tiptap/extension-placeholder": "^3.23.6",
@@ -35,26 +34,20 @@
     "@vercel/analytics": "^2.0.1",
     "ai": "^6.0.208",
     "entities": "^7.0.1",
-    "framer-motion": "^12.38.0",
     "hono": "^4.13.14",
     "hono-rate-limiter": "^0.5.4",
     "lucide-react": "^1.14.0",
-    "p-limit": "^7.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.15.0",
-    "react-type-animation": "^3.2.0",
     "sanitize-html": "^2.17.3",
-    "sileo": "^0.1.5",
     "tailwind-merge": "^3.6.0",
-    "usehooks-ts": "^3.1.1",
     "xstate": "^5.33.4",
     "zod": "^4.4.3"
   },
   "devDependencies": {
     "@e18e/eslint-plugin": "^0.8.1",
     "@rolldown/plugin-babel": "^0.2.3",
-    "@storybook/builder-vite": "^10.6.5",
     "@storybook/react": "^10.6.5",
     "@storybook/react-vite": "^10.6.5",
     "@tailwindcss/vite": "^4.3.5",
@@ -72,11 +65,14 @@
     "oxlint-tailwindcss": "^1.17.1",
     "oxlint-tsgolint": "^7.0.2005",
     "storybook": "^10.6.5",
-    "table": "^6.9.0",
     "tailwindcss": "^4.3.5",
     "ultracite": "8.1.1",
     "vercel": "^53.4.0",
     "vite": "^8.3.8"
+  },
+  "overrides": {
+    "@tailwindcss/node": "4.3.5",
+    "tailwindcss": "4.3.5"
   },
   "packageManager": "bun@1.4.5+sha512.4963809dc7e1c22a88c9a677bb2b940ffea8f1a59b1bc42d53a482865cf8bba53f0bcf604d969f2c30a66d4bf2363c7e71cc4b2c757e952b16a84d4e04df1b07"
 }

@@ -1,12 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { sileo } from "sileo";
-import { useBoolean, useTimeout } from "usehooks-ts";
 
 import type { AnimatedModalProps } from "../components/AnimatedModal";
 import type { MethodologyModalProps } from "../components/MethodologyModal";
 import type { StartNewModalProps } from "../components/StartNewModal";
 import { CHANGE_TYPE_LABELS } from "../lib/changeTypes";
 import { lazyWithPreload } from "../lib/lazyWithPreload";
+import { sileo } from "../lib/toast";
 import { useAppStore } from "../stores/appStore";
 import { getEducationLevel } from "../utils/textAnalysis";
 import {
@@ -58,31 +57,33 @@ export const ImprovedView = () => {
   } = useAppStore();
 
   const [copiedImproved, setCopiedImproved] = useState(false);
-  useTimeout(
-    () => {
-      setCopiedImproved(false);
-    },
-    copiedImproved ? 2000 : null
-  );
 
-  const {
-    value: isMethodologyModalOpen,
-    setTrue: setIsMethodologyModalOpenTrue,
-    setFalse: setIsMethodologyModalOpenFalse,
-  } = useBoolean(false);
+  useEffect(() => {
+    if (!copiedImproved) {
+      return () => {
+        void 0;
+      };
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setCopiedImproved(false);
+    }, 2000);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [copiedImproved]);
+
+  const [isMethodologyModalOpen, setIsMethodologyModalOpen] = useState(false);
 
   const [hasEverOpenedMethodologyModal, setHasEverOpenedMethodologyModal] = useState(false);
 
   const openMethodologyModal = () => {
     setHasEverOpenedMethodologyModal(true);
-    setIsMethodologyModalOpenTrue();
+    setIsMethodologyModalOpen(true);
   };
 
-  const {
-    value: isStartNewModalOpen,
-    setTrue: setIsStartNewModalOpenTrue,
-    setFalse: setIsStartNewModalOpenFalse,
-  } = useBoolean(false);
+  const [isStartNewModalOpen, setIsStartNewModalOpen] = useState(false);
 
   const [hasEverOpenedStartNewModal, setHasEverOpenedStartNewModal] = useState(false);
 
@@ -90,29 +91,25 @@ export const ImprovedView = () => {
 
   const openStartNewModal = () => {
     setHasEverOpenedStartNewModal(true);
-    setIsStartNewModalOpenTrue();
+    setIsStartNewModalOpen(true);
     queueMicrotask(() => {
       startNewCancelRef.current?.focus();
     });
   };
 
-  const {
-    value: isResultsModalOpen,
-    setTrue: setIsResultsModalOpenTrue,
-    setFalse: setIsResultsModalOpenFalse,
-  } = useBoolean(false);
+  const [isResultsModalOpen, setIsResultsModalOpen] = useState(false);
 
   const [hasEverOpenedResultsModal, setHasEverOpenedResultsModal] = useState(false);
 
   const openResultsModal = () => {
     setHasEverOpenedResultsModal(true);
-    setIsResultsModalOpenTrue();
+    setIsResultsModalOpen(true);
   };
 
   const [textTab, setTextTab] = useState<"original" | "improved">("improved");
 
   const handleConfirmStartNew = () => {
-    setIsStartNewModalOpenFalse();
+    setIsStartNewModalOpen(false);
     resetAll();
   };
 
@@ -125,7 +122,7 @@ export const ImprovedView = () => {
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setIsStartNewModalOpenFalse();
+        setIsStartNewModalOpen(false);
       }
     };
 
@@ -134,7 +131,7 @@ export const ImprovedView = () => {
     return () => {
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [isStartNewModalOpen, setIsStartNewModalOpenFalse]);
+  }, [isStartNewModalOpen]);
 
   const showCopiedFeedback = () => {
     setCopiedImproved(true);
@@ -217,7 +214,9 @@ export const ImprovedView = () => {
         <Suspense fallback={null}>
           <AnimatedModal
             isOpen={isResultsModalOpen}
-            onClose={setIsResultsModalOpenFalse}
+            onClose={() => {
+              setIsResultsModalOpen(false);
+            }}
             title="Reading level & changes"
             titleId="results-modal-title"
             modalKey="results-modal"
@@ -307,7 +306,9 @@ export const ImprovedView = () => {
         <Suspense fallback={null}>
           <MethodologyModal
             isOpen={isMethodologyModalOpen}
-            onClose={setIsMethodologyModalOpenFalse}
+            onClose={() => {
+              setIsMethodologyModalOpen(false);
+            }}
           />
         </Suspense>
       ) : null}
@@ -316,7 +317,9 @@ export const ImprovedView = () => {
         <Suspense fallback={null}>
           <StartNewModal
             isOpen={isStartNewModalOpen}
-            onClose={setIsStartNewModalOpenFalse}
+            onClose={() => {
+              setIsStartNewModalOpen(false);
+            }}
             onConfirm={handleConfirmStartNew}
             onCopyImproved={onCopyImproved}
             copiedImproved={copiedImproved}

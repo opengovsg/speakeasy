@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { TypeAnimation } from "react-type-animation";
 
 export const LoadingOverlay = () => {
   const [progress, setProgress] = useState(0);
@@ -34,6 +33,26 @@ export const LoadingOverlay = () => {
   }, []);
 
   const messageText = "Making your text easier to read...";
+  const [typed, setTyped] = useState("");
+
+  useEffect(() => {
+    // react-type-animation speed={5} is |5 - 100| = 95ms per character.
+
+    let index = 0;
+
+    const intervalId = window.setInterval(() => {
+      index += 1;
+      setTyped(messageText.slice(0, index));
+
+      if (index >= messageText.length) {
+        window.clearInterval(intervalId);
+      }
+    }, 95);
+
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, []);
 
   return (
     <div
@@ -55,14 +74,12 @@ export const LoadingOverlay = () => {
 
         {/* Typing message below progress bar — single message, slower typing */}
         <div className="flex w-full min-w-0 shrink-0 items-center justify-center overflow-hidden text-[13px] font-medium text-ink-body-soft sm:text-[14px] lg:text-[16px]">
-          <TypeAnimation
-            sequence={[messageText]}
-            wrapper="span"
-            speed={5}
-            cursor={false}
+          <span
             className="block max-w-full overflow-hidden text-center whitespace-nowrap"
-            style={{ display: "inline-block", minHeight: "1.5em" }}
-          />
+            style={{ minHeight: "1.5em" }}
+          >
+            {typed}
+          </span>
         </div>
       </div>
     </div>

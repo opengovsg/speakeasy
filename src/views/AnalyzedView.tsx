@@ -1,5 +1,4 @@
 import { Suspense, useEffect, useState } from "react";
-import { useBoolean } from "usehooks-ts";
 
 import type { AnimatedModalProps } from "../components/AnimatedModal";
 import { LoadingOverlay } from "../components/LoadingOverlay";
@@ -50,31 +49,22 @@ export const AnalyzedView = () => {
     analyse();
   }, [analyse, metrics, text]);
 
-  // Local UI state for modals
-  const {
-    value: isMethodologyModalOpen,
-    setTrue: setIsMethodologyModalOpenTrue,
-    setFalse: setIsMethodologyModalOpenFalse,
-  } = useBoolean(false);
+  const [isMethodologyModalOpen, setIsMethodologyModalOpen] = useState(false);
 
   const [hasEverOpenedMethodologyModal, setHasEverOpenedMethodologyModal] = useState(false);
 
   const openMethodologyModal = () => {
     setHasEverOpenedMethodologyModal(true);
-    setIsMethodologyModalOpenTrue();
+    setIsMethodologyModalOpen(true);
   };
 
-  const {
-    value: isAnalysisDetailsModalOpen,
-    setTrue: setIsAnalysisDetailsModalOpenTrue,
-    setFalse: setIsAnalysisDetailsModalOpenFalse,
-  } = useBoolean(false);
+  const [isAnalysisDetailsModalOpen, setIsAnalysisDetailsModalOpen] = useState(false);
 
   const [hasEverOpenedAnalysisDetailsModal, setHasEverOpenedAnalysisDetailsModal] = useState(false);
 
   const openAnalysisDetailsModal = () => {
     setHasEverOpenedAnalysisDetailsModal(true);
-    setIsAnalysisDetailsModalOpenTrue();
+    setIsAnalysisDetailsModalOpen(true);
   };
 
   return (
@@ -102,7 +92,9 @@ export const AnalyzedView = () => {
           <Suspense fallback={null}>
             <MethodologyModal
               isOpen={isMethodologyModalOpen}
-              onClose={setIsMethodologyModalOpenFalse}
+              onClose={() => {
+                setIsMethodologyModalOpen(false);
+              }}
             />
           </Suspense>
         ) : null}
@@ -112,7 +104,9 @@ export const AnalyzedView = () => {
           <Suspense fallback={null}>
             <AnimatedModal
               isOpen={isAnalysisDetailsModalOpen}
-              onClose={setIsAnalysisDetailsModalOpenFalse}
+              onClose={() => {
+                setIsAnalysisDetailsModalOpen(false);
+              }}
               title="Analysis details"
               titleId="analysis-details-modal-title"
               modalKey="analysis-details-modal"

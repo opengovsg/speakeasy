@@ -2,9 +2,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import { availableParallelism, cpus } from "node:os";
 import { join } from "node:path";
 
-import pLimit from "p-limit";
-import { table } from "table";
-
 import { extractPlainText } from "../src/lib/htmlUtils";
 import type { GenerateImprovedRequest } from "../src/lib/types";
 import {
@@ -45,6 +42,60 @@ function parseConcurrency(): number {
 }
 
 const CONCURRENCY = parseConcurrency();
+
+function pLimit(concurrency: number) {
+  let active = 0;
+  const queue: (() => void)[] = [];
+
+  const next = () => {
+    if (active >= concurrency) {
+      return;
+    }
+
+    const run = queue.shift();
+
+    if (!run) {
+      return;
+    }
+
+    active += 1;
+    run();
+  };
+
+  return <T>(fn: () => Promise<T>): Promise<T> =>
+    new Promise<T>((resolve, reject) => {
+      queue.push(() => {
+        fn()
+          .then(resolve, reject)
+          .finally(() => {
+            active -= 1;
+            next();
+          });
+      });
+      next();
+    });
+}
+
+function formatTable(rows: string[][], columns: { alignment: "left" | "right" }[]): string {
+  const widths = columns.map((_, index) =>
+    Math.max(...rows.map((row) => (row[index] ?? "").length))
+  );
+
+  return rows
+    .map((row) =>
+      row
+        .map((cell, index) => {
+          const width = widths[index] ?? 0;
+          const value = cell ?? "";
+
+          return columns[index]?.alignment === "right"
+            ? value.padStart(width)
+            : value.padEnd(width);
+        })
+        .join("  ")
+    )
+    .join("\n");
+}
 
 interface BenchmarkItem {
   id: string;
@@ -376,7 +427,7 @@ const tableConfig = {
   ],
 };
 
-summaryOut(table([...tableHeader, ...tableRows], tableConfig));
+summaryOut(formatTable([...tableHeader, ...tableRows], tableConfig.columns));
 
 const inputStats = stats(inputREs);
 const inputPassingSec1_2 = countPassingByGrade(inputGrades, PASSING_MAX_GRADE_LEVEL_SEC1_2);
