@@ -22,7 +22,7 @@ export const generateStructured = async <T>({
   systemPrompt,
   userPrompt,
   schema,
-  model = "openai/gpt-4o-mini",
+  model = "openai/gpt-6-luna",
   temperature = 0.7,
   abortSignal,
 }: GenerateStructuredOptions<T>): Promise<T> => {
@@ -34,6 +34,10 @@ export const generateStructured = async <T>({
       model: gateway(model),
       output: Output.object({ schema }),
       prompt: userPrompt,
+      providerOptions: {
+        // Luna defaults to medium reasoning. none keeps temperature and skips the think step.
+        openai: { reasoningEffort: "none" },
+      },
       system: systemPrompt,
       temperature,
     });
