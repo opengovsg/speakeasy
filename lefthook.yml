@@ -4,7 +4,7 @@
 pre-commit:
   parallel: true
   jobs:
-    - name: oxfmt
+    - name: fmt
       glob:
         - "*.ts"
         - "*.tsx"
@@ -19,7 +19,7 @@ pre-commit:
         - "*.css"
         - "*.md"
         - "*.mdx"
-      run: bun oxfmt {staged_files}
+      run: bun fmt --no-error-on-unmatched-pattern {staged_files}
       stage_fixed: true
 
     - name: oxlint

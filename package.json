@@ -9,8 +9,8 @@
     "build-storybook": "storybook build --output-dir storybook-static",
     "chromatic": "chromatic",
     "dev": "vite",
-    "format": "oxfmt --check .",
-    "format:fix": "oxfmt .",
+    "format": "bun fmt --check",
+    "format:fix": "bun fmt",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix --fix-suggestions",
     "prepare": "bun x lefthook install",
@@ -67,7 +67,6 @@
     "babel-plugin-react-compiler": "^1.0.0",
     "chromatic": "^16.9.1",
     "lefthook": "^2.2.2",
-    "oxfmt": "^0.75.0",
     "oxlint": "^1.90.0",
     "oxlint-plugin-react-doctor": "^0.9.21",
     "oxlint-tailwindcss": "^1.17.1",
@@ -79,5 +78,5 @@
     "vercel": "^53.4.0",
     "vite": "^8.3.8"
   },
-  "packageManager": "bun@1.4.4+sha512.c487ad91597604a0727105b071b569689d5587f23bcd9d6ffb3a1b6ef7628ad2b16b1b7191c94097a4d76b137e205fd99386afadfe5f0d5050a97937e62b28b1"
+  "packageManager": "bun@1.4.5+sha512.4963809dc7e1c22a88c9a677bb2b940ffea8f1a59b1bc42d53a482865cf8bba53f0bcf604d969f2c30a66d4bf2363c7e71cc4b2c757e952b16a84d4e04df1b07"
 }
