@@ -1,25 +1,23 @@
 import type { ReactNode } from "react";
+import { useLayoutEffect } from "react";
 
-import { useEffect } from "react";
+import type { AppSeed } from "../src/stores/appMachine";
+import { hydrateApp, resetAll } from "../src/stores/appStore";
 
-import { useAppStore } from "../src/stores/appStore";
-
-type SetStateParam = Parameters<typeof useAppStore.setState>[0];
-// Stories typically seed only a subset of store *state* fields (e.g. `text`),
-// while the Zustand store type includes action functions too.
-// So we accept a partial object seed and cast back to Zustand's expected type.
-type StoreSeed = Partial<SetStateParam extends (...args: any[]) => any ? never : SetStateParam>;
-
-export const AppStoreProvider = ({ seed, children }: { seed: StoreSeed; children: ReactNode }) => {
-  useEffect(() => {
-    // Ensure deterministic story rendering by resetting first.
-    useAppStore.getState().resetAll();
-    useAppStore.setState(seed as SetStateParam);
+export function AppStoreProvider({
+  seed,
+  children,
+}: {
+  seed: AppSeed;
+  children: ReactNode;
+}): ReactNode {
+  useLayoutEffect(() => {
+    hydrateApp(seed);
 
     return () => {
-      useAppStore.getState().resetAll();
+      resetAll();
     };
   }, [seed]);
 
-  return <>{children}</>;
-};
+  return children;
+}

@@ -1,12 +1,12 @@
-import { describe, test, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 
 import { getWords } from "./getWords";
 import {
+  calculateReadability,
   escapeRegExp,
   extractPlainTextFromHTML,
-  getSentences,
-  calculateReadability,
   getEducationLevel,
+  getSentences,
   LONG_SENTENCE_WORD_THRESHOLD,
   runAnalysis,
 } from "./textAnalysis";
@@ -162,6 +162,7 @@ describe("calculateReadability", () => {
     // A sentence with more than 20 words
     const text =
       "This is a very long sentence that contains more than twenty words and should be flagged as a long sentence by the readability analysis system.";
+
     const metrics = calculateReadability(text);
 
     expect(metrics.longSentences).toBe(1);
@@ -186,7 +187,8 @@ describe("calculateReadability", () => {
     const text = "";
     const metrics = calculateReadability(text);
 
-    expect(metrics.wordCount).toBe(1); // Max with 1 to avoid division by zero
+    // Max with 1 to avoid division by zero
+    expect(metrics.wordCount).toBe(1);
     expect(metrics.sentenceCount).toBe(1);
   });
 });
@@ -263,12 +265,13 @@ describe("runAnalysis", () => {
     // Same 21-word sentence as calculateReadability "identifies long sentences" test
     const longSentence =
       "This is a very long sentence that contains more than twenty words and should be flagged as a long sentence by the readability analysis system.";
+
     const html = `<p>${longSentence}</p>`;
     const result = runAnalysis(html);
     expect(result.metrics.longSentences).toBe(1);
     expect(result.detectedLongSentences).toHaveLength(1);
-    expect(getWords(result.detectedLongSentences[0]!).length).toBeGreaterThanOrEqual(
-      LONG_SENTENCE_WORD_THRESHOLD,
+    expect(getWords(result.detectedLongSentences[0]).length).toBeGreaterThanOrEqual(
+      LONG_SENTENCE_WORD_THRESHOLD
     );
   });
 

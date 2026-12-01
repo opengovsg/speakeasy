@@ -1,11 +1,11 @@
-import { describe, test, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 
 import { getClientIpFromHeaders } from "./getClientIp";
 
 describe("getClientIpFromHeaders", () => {
   test("returns x-real-ip when present", () => {
-    expect(getClientIpFromHeaders({ xRealIp: "203.0.113.42", xForwardedFor: "1.2.3.4" })).toBe(
-      "203.0.113.42",
+    expect(getClientIpFromHeaders({ xForwardedFor: "1.2.3.4", xRealIp: "203.0.113.42" })).toBe(
+      "203.0.113.42"
     );
   });
 
@@ -18,7 +18,7 @@ describe("getClientIpFromHeaders", () => {
     expect(
       getClientIpFromHeaders({
         xForwardedFor: "192.168.1.1, 10.0.0.1, 203.0.113.42",
-      }),
+      })
     ).toBe("203.0.113.42");
   });
 
@@ -30,7 +30,7 @@ describe("getClientIpFromHeaders", () => {
     expect(
       getClientIpFromHeaders({
         xForwardedFor: " 192.168.1.1 ,  203.0.113.42 ",
-      }),
+      })
     ).toBe("203.0.113.42");
   });
 
@@ -39,7 +39,7 @@ describe("getClientIpFromHeaders", () => {
   });
 
   test("returns anonymous when both headers empty string", () => {
-    expect(getClientIpFromHeaders({ xRealIp: "", xForwardedFor: "" })).toBe("anonymous");
+    expect(getClientIpFromHeaders({ xForwardedFor: "", xRealIp: "" })).toBe("anonymous");
   });
 
   test("returns anonymous when x-forwarded-for is only commas/whitespace", () => {
@@ -49,9 +49,9 @@ describe("getClientIpFromHeaders", () => {
   test("x-real-ip takes precedence over x-forwarded-for", () => {
     expect(
       getClientIpFromHeaders({
-        xRealIp: "198.51.100.1",
         xForwardedFor: "spoofed.ip.1, 203.0.113.42",
-      }),
+        xRealIp: "198.51.100.1",
+      })
     ).toBe("198.51.100.1");
   });
 });

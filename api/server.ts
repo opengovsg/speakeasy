@@ -3,14 +3,13 @@
  * Includes health, CORS/origin checks, rate limits, and POST /generate-improved (with SG geo check).
  */
 import { getRequestListener } from "@hono/node-server";
-const handle = (app: Hono) => getRequestListener(app.fetch);
 import { scan } from "@promptshield/core";
-import { Hono, type Context } from "hono";
+import { Hono } from "hono";
+import type { Context } from "hono";
 import { rateLimiter } from "hono-rate-limiter";
 import { cors } from "hono/cors";
+import { createMiddleware } from "hono/factory";
 import { z } from "zod";
-
-import type { GenerateImprovedRequest } from "../src/lib/types";
 
 import { isAllowedOrigin } from "../src/lib/cors";
 import { env } from "../src/lib/env";
@@ -23,12 +22,21 @@ import {
   containsInjectionPattern,
 } from "../src/lib/promptInjectionBlocklist";
 import { createStore } from "../src/lib/redis";
+import type { GenerateImprovedRequest } from "../src/lib/types";
 import { countryFromVercelHeader, isSingaporeOrUnknownCountry } from "../src/lib/vercelGeo";
 import { runAnalysis } from "../src/utils/textAnalysis";
 
+const handle = (app: Hono) => getRequestListener(app.fetch);
+
+const jsonObjectSchema = z.record(z.string(), z.unknown());
+
 const MIN_CONTENT_LENGTH = 10;
-const MAX_CONTENT_LENGTH = 50_000; // 50KB max text length to prevent abuse
-const MAX_BODY_SIZE = 100_000; // 100KB max request body size
+
+// 50KB max text length to prevent abuse
+const MAX_CONTENT_LENGTH = 50_000;
+
+// 100KB max request body size
+const MAX_BODY_SIZE = 100_000;
 
 // Single required field: content (HTML or plain text). Backend derives metrics and uses fixed target level.
 const generateImprovedRequestSchema = z
@@ -44,80 +52,129 @@ const generateImprovedRequestSchema = z
 type SlimGenerateImprovedRequest = z.infer<typeof generateImprovedRequestSchema>;
 
 class HttpError extends Error {
-  constructor(
-    public status: 400 | 413,
-    message: string,
-  ) {
+  readonly status: 400 | 413;
+
+  constructor(status: 400 | 413, message: string) {
     super(message);
     this.name = "HttpError";
+    this.status = status;
   }
 }
 
 /** Build request for LLM from API payload. Only includes fields used in the prompt. */
 function buildFullRequestFromHtmlText(htmlText: string): GenerateImprovedRequest {
   const { metrics, detectedAcronyms } = runAnalysis(htmlText);
+
   return {
     htmlText,
     metrics: {
-      jargonWords: metrics.jargonWords,
       acronyms: detectedAcronyms.map((acronym) => ({ acronym })),
+      jargonWords: metrics.jargonWords,
       longSentences: metrics.longSentences,
     },
   };
 }
 
+type JsonObject = z.infer<typeof jsonObjectSchema>;
+
 /** Node request (from @hono/node-server). Vercel may set req.body when NODEJS_HELPERS is on. */
-type NodeIncoming = { body?: unknown };
+interface NodeIncoming {
+  body?: string | JsonObject | unknown[] | null;
+}
+
+interface HonoNodeEnv {
+  incoming?: NodeIncoming;
+}
+
+const honoNodeEnvSchema = z.object({ incoming: z.custom<NodeIncoming>().optional() });
+
+function isHonoNodeEnv(value: unknown): value is HonoNodeEnv {
+  return honoNodeEnvSchema.safeParse(value).success;
+}
+
+function bodyFromNodeIncoming(body: NodeIncoming["body"]): string | null {
+  if (body === undefined || body === null) {
+    return null;
+  }
+
+  const asString = z.string().safeParse(body);
+
+  if (asString.success) {
+    return asString.data;
+  }
+
+  return JSON.stringify(body);
+}
 
 async function readRequestBodyText(c: Context): Promise<string> {
   // Read raw body text first to validate actual size (defense against spoofed Content-Length)
   let rawText = await c.req.text();
+
   // Fallback: when Vercel Node helpers are enabled they consume the stream and set req.body;
   // adapter then sees empty body.
-  if (
-    (!rawText || !rawText.trim()) &&
-    (c.env as { incoming?: NodeIncoming })?.incoming?.body != null
-  ) {
-    const body = (c.env as { incoming: NodeIncoming }).incoming.body;
-    rawText = typeof body === "string" ? body : JSON.stringify(body);
+  const trimmed = rawText.trim();
+
+  if (trimmed.length === 0 && isHonoNodeEnv(c.env)) {
+    const fallback = bodyFromNodeIncoming(c.env.incoming?.body ?? null);
+
+    if (fallback !== null) {
+      rawText = fallback;
+    }
   }
+
   return rawText;
 }
 
 function assertNonEmptyBody(rawText: string): void {
-  if (!rawText || !rawText.trim()) {
+  if (rawText.trim().length === 0) {
     throw new HttpError(
       400,
-      'Request body is required. Send a POST request with Content-Type: application/json and a JSON body containing htmlText (e.g. {"htmlText": "Your content here"}).',
+      'Request body is required. Send a POST request with Content-Type: application/json and a JSON body containing htmlText (e.g. {"htmlText": "Your content here"}).'
     );
   }
 }
 
 function assertBodySize(rawText: string): void {
   const bodySize = new TextEncoder().encode(rawText).length;
+
   if (bodySize > MAX_BODY_SIZE) {
     throw new HttpError(413, `Request body too large. Maximum size is ${MAX_BODY_SIZE} bytes.`);
   }
 }
 
-function parseJsonBody(rawText: string): unknown {
+function parseJsonBody(rawText: string): JsonObject {
+  let parsed: unknown;
+
   try {
-    return JSON.parse(rawText);
+    parsed = JSON.parse(rawText);
   } catch {
     throw new HttpError(
       400,
-      'Invalid JSON. Request body must be valid JSON with an htmlText field (e.g. {"htmlText": "Your content here"}).',
+      'Invalid JSON. Request body must be valid JSON with an htmlText field (e.g. {"htmlText": "Your content here"}).'
     );
   }
+
+  const objectResult = jsonObjectSchema.safeParse(parsed);
+
+  if (!objectResult.success) {
+    throw new HttpError(
+      400,
+      'Invalid JSON. Request body must be a JSON object with an htmlText field (e.g. {"htmlText": "Your content here"}).'
+    );
+  }
+
+  return objectResult.data;
 }
 
-function parseGenerateImprovedBody(rawBody: unknown): SlimGenerateImprovedRequest {
+function parseGenerateImprovedBody(rawBody: JsonObject): SlimGenerateImprovedRequest {
   // Validate request body with Zod (slim payload: content only; backend derives metrics and uses fixed target level)
   const parseResult = generateImprovedRequestSchema.safeParse(rawBody);
+
   if (!parseResult.success) {
-    const firstIssue = parseResult.error.issues[0];
+    const [firstIssue] = parseResult.error.issues;
     throw new HttpError(400, firstIssue?.message ?? "Invalid request");
   }
+
   return parseResult.data;
 }
 
@@ -141,6 +198,7 @@ function runSecurityPreflight(htmlText: string, plainText: string): string | nul
 
   // PromptShield – reject content with invisible chars, BIDI, homoglyphs, etc.
   const shieldResult = scan(plainText, { stopOnFirstThreat: true });
+
   if (!shieldResult.isClean) {
     return "Your text contains characters we can't process. Please paste plain text only and remove any special or hidden characters, then try again.";
   }
@@ -149,7 +207,7 @@ function runSecurityPreflight(htmlText: string, plainText: string): string | nul
 }
 
 async function prepareGenerateImprovedInput(
-  c: Context,
+  c: Context
 ): Promise<{ fullRequest: GenerateImprovedRequest; plainText: string }> {
   const rawText = await readRequestBodyText(c);
   assertNonEmptyBody(rawText);
@@ -162,7 +220,8 @@ async function prepareGenerateImprovedInput(
   const plainText = computePlainTextForSecurity(slimBody.htmlText);
 
   const securityError = runSecurityPreflight(slimBody.htmlText, plainText);
-  if (securityError) {
+
+  if (securityError !== null) {
     throw new HttpError(400, securityError);
   }
 
@@ -174,33 +233,39 @@ const app = new Hono().basePath("/api");
 // Strictly require origin header for all production requests
 // CORS only protects browser clients; non-browser clients (curl, scripts) bypass it entirely
 // This middleware blocks non-browser requests to prevent unauthorized API access
-app.use("*", async (c, next) => {
+const originGuard = createMiddleware(async (c, next) => {
   if (env.isProduction) {
     const origin = c.req.header("origin");
-    if (!origin) {
+
+    if (origin === undefined || origin.length === 0) {
       return c.json({ error: "Forbidden: Origin header required" }, 403);
     }
+
     if (!isAllowedOrigin(origin)) {
       return c.json({ error: "Forbidden: Invalid origin" }, 403);
     }
   }
-  await next();
+
+  return await next().then(() => c.res);
 });
+
+app.use("*", originGuard);
 
 // CORS middleware for browser compatibility - sets appropriate response headers
 app.use(
   "*",
   cors({
+    allowHeaders: ["Content-Type"],
+    allowMethods: ["POST", "GET", "OPTIONS"],
     origin: (origin) => {
       // Origin already validated above in production
-      if (!origin) {
+      if (origin === undefined || origin.length === 0) {
         return env.isProduction ? null : "*";
       }
+
       return isAllowedOrigin(origin) ? origin : null;
     },
-    allowMethods: ["POST", "GET", "OPTIONS"],
-    allowHeaders: ["Content-Type"],
-  }),
+  })
 );
 
 // =============================================================================
@@ -210,21 +275,24 @@ app.use(
 // Require Content-Type: application/json to ensure CORS preflight is triggered
 // Simple requests (text/plain, form-urlencoded) bypass preflight and reach the server
 // By requiring application/json, browsers must send OPTIONS first which CORS can block
-const validateContentType = async (c: Context, next: () => Promise<void>) => {
+const validateContentType = createMiddleware(async (c, next) => {
   const contentType = c.req.header("content-type");
 
   // Require application/json for POST requests
-  if (c.req.method === "POST" && !contentType?.includes("application/json")) {
+  if (
+    c.req.method === "POST" &&
+    (contentType === undefined || !contentType.includes("application/json"))
+  ) {
     return c.json({ error: "Content-Type must be application/json" }, 415);
   }
 
-  await next();
-};
+  return await next().then(() => c.res);
+});
 
 const getClientIp = (c: Context) =>
   getClientIpFromHeaders({
-    xRealIp: c.req.header("x-real-ip"),
     xForwardedFor: c.req.header("x-forwarded-for"),
+    xRealIp: c.req.header("x-real-ip"),
   });
 
 // =============================================================================
@@ -233,21 +301,26 @@ const getClientIp = (c: Context) =>
 
 // Per-IP rate limiter: 10 requests per minute per IP
 const perIpMinuteLimiter = rateLimiter({
-  windowMs: 60 * 1000, // 1 minute
-  limit: 10, // max 10 requests per window per IP
-  standardHeaders: "draft-6",
   keyGenerator: getClientIp,
+  // max 10 requests per window per IP
+  limit: 10,
+  standardHeaders: "draft-6",
   store: createStore("rl:ip:min:"),
+  // 1 minute
+  windowMs: 60 * 1000,
 });
 
 // Global rate limiter: 30 requests per minute across all IPs (DDoS protection)
 // Reduced from 100 to limit financial exposure from unauthenticated API abuse
 const globalMinuteLimiter = rateLimiter({
-  windowMs: 60 * 1000, // 1 minute
-  limit: 30, // max 30 requests per window total
+  // same key for all requests
+  keyGenerator: () => "global",
+  // max 30 requests per window total
+  limit: 30,
   standardHeaders: "draft-6",
-  keyGenerator: () => "global", // same key for all requests
   store: createStore("rl:global:min:"),
+  // 1 minute
+  windowMs: 60 * 1000,
 });
 
 // =============================================================================
@@ -257,21 +330,25 @@ const globalMinuteLimiter = rateLimiter({
 // Per-IP hourly limiter: 100 requests per hour per IP
 // Prevents sustained abuse from a single source (~1.67 req/min average)
 const perIpHourLimiter = rateLimiter({
-  windowMs: 60 * 60 * 1000, // 1 hour
-  limit: 100, // max 100 requests per hour per IP
-  standardHeaders: "draft-6",
   keyGenerator: getClientIp,
+  // max 100 requests per hour per IP
+  limit: 100,
+  standardHeaders: "draft-6",
   store: createStore("rl:ip:hour:"),
+  // 1 hour
+  windowMs: 60 * 60 * 1000,
 });
 
 // Global hourly limiter: 500 requests per hour across all IPs
 // Caps maximum daily API cost exposure (~$360/day at $0.03/request)
 const globalHourLimiter = rateLimiter({
-  windowMs: 60 * 60 * 1000, // 1 hour
-  limit: 500, // max 500 requests per hour total
-  standardHeaders: "draft-6",
   keyGenerator: () => "global",
+  // max 500 requests per hour total
+  limit: 500,
+  standardHeaders: "draft-6",
   store: createStore("rl:global:hour:"),
+  // 1 hour
+  windowMs: 60 * 60 * 1000,
 });
 
 // =============================================================================
@@ -281,56 +358,67 @@ const globalHourLimiter = rateLimiter({
 // Per-IP daily limiter: 200 requests per day per IP
 // Provides a hard daily quota per user/network source.
 const perIpDayLimiter = rateLimiter({
-  windowMs: 24 * 60 * 60 * 1000, // 24 hours
-  limit: 200, // max 200 requests per day per IP
-  standardHeaders: "draft-6",
   keyGenerator: getClientIp,
+  // max 200 requests per day per IP
+  limit: 200,
+  standardHeaders: "draft-6",
   store: createStore("rl:ip:day:"),
+  // 24 hours
+  windowMs: 24 * 60 * 60 * 1000,
 });
 
 // Global daily limiter: 1,000 requests per day across all IPs
 // Caps absolute daily API cost exposure even under distributed abuse.
 const globalDayLimiter = rateLimiter({
-  windowMs: 24 * 60 * 60 * 1000, // 24 hours
-  limit: 1_000, // max 1,000 requests per day total
-  standardHeaders: "draft-6",
   keyGenerator: () => "global",
+  // max 1,000 requests per day total
+  limit: 1000,
+  standardHeaders: "draft-6",
   store: createStore("rl:global:day:"),
+  // 24 hours
+  windowMs: 24 * 60 * 60 * 1000,
 });
 
-const enforceSingaporeGeo = async (c: Context, next: () => Promise<void>) => {
+const enforceSingaporeGeo = createMiddleware(async (c, next) => {
   const country = countryFromVercelHeader(c.req.header("x-vercel-ip-country"));
+
   if (!isSingaporeOrUnknownCountry(country)) {
     const troubleshoot =
-      country == null
+      country === null
         ? "/geo-access-help"
         : `/geo-access-help?country=${encodeURIComponent(country)}`;
+
     c.header(GEO_403_TROUBLESHOOT_PATH_HEADER, troubleshoot);
+
     return c.json(
       {
         error:
           "This prototype is only available from Singapore. Your connection does not appear to be from an allowed region.",
       },
-      403,
+      403
     );
   }
-  await next();
-};
+
+  return await next().then(() => c.res);
+});
 
 // Content-Length check middleware to reject oversized requests early
-const bodySizeLimiter = async (c: Context, next: () => Promise<void>) => {
+const bodySizeLimiter = createMiddleware(async (c, next) => {
   const contentLength = c.req.header("content-length");
-  if (contentLength) {
-    const size = parseInt(contentLength, 10);
+
+  if (contentLength !== undefined && contentLength.length > 0) {
+    const size = Math.trunc(Number(contentLength));
+
     if (!Number.isNaN(size) && size > MAX_BODY_SIZE) {
       return c.json(
         { error: `Request body too large. Maximum size is ${MAX_BODY_SIZE} bytes.` },
-        413,
+        413
       );
     }
   }
-  await next();
-};
+
+  return await next().then(() => c.res);
+});
 
 // Apply CSRF protection and rate limiters in order:
 // 1. Content-Type validation (reject non-JSON requests)
@@ -352,31 +440,35 @@ app.use(
   globalHourLimiter,
   perIpMinuteLimiter,
   globalMinuteLimiter,
-  bodySizeLimiter,
+  bodySizeLimiter
 );
 
 app.post("/generate-improved", async (c) => {
   try {
     const { fullRequest, plainText } = await prepareGenerateImprovedInput(c);
+
     try {
       const result = await runWithGuardrail(fullRequest, plainText);
+
       return c.json(result);
-    } catch (err) {
-      if (err instanceof GuardrailBlockedError) {
+    } catch (error) {
+      if (error instanceof GuardrailBlockedError) {
         return c.json(
           {
             error:
               "Your text appears to contain instructions we can't process. Please submit only the content you want simplified.",
           },
-          400,
+          400
         );
       }
-      throw err;
+
+      throw error;
     }
   } catch (error) {
     if (error instanceof HttpError) {
       return c.json({ error: error.message }, error.status);
     }
+
     // Log detailed error server-side for debugging (never expose to client)
     console.error("Error generating improved version:", error);
 
@@ -384,15 +476,13 @@ app.post("/generate-improved", async (c) => {
       {
         error: "Failed to generate improved version. Please try again later.",
       },
-      500,
+      500
     );
   }
 });
 
 // Health check endpoint
-app.get("/health", (c) => {
-  return c.json({ status: "ok", timestamp: new Date().toISOString() });
-});
+app.get("/health", (c) => c.json({ status: "ok", timestamp: new Date().toISOString() }));
 
 export const config = {
   runtime: "nodejs",

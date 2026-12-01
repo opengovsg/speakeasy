@@ -1,164 +1,76 @@
-import sanitizeHtml from "sanitize-html";
-import { create } from "zustand";
+import { useSyncExternalStore } from "react";
+import { createActor } from "xstate";
 
-import type { ChangeType } from "../lib/changeTypes";
-import type { ImprovedVersionPayload, Replacement } from "../lib/types";
+import { appMachine, screenOf } from "./appMachine";
+import type { AppSeed } from "./appMachine";
 
-import { convertTextToHTML } from "../lib/htmlUtils";
-import { SANITIZE_HTML_DISPLAY_OPTIONS } from "../lib/sanitizeHtmlConfig";
-import { type ReadabilityMetrics, calculateReadability, runAnalysis } from "../utils/textAnalysis";
+const appActor = createActor(appMachine);
 
-type ViewStep = "default" | "analyzed" | "improved";
+appActor.start();
 
-/**
- * App store: data, view step, and business logic.
- * Views read viewStep and call setViewStep / analyseText / resetAll as needed (no props).
- */
-interface AppStore {
-  // View state: which screen we're on (set explicitly when navigating or when improved content arrives)
-  viewStep: ViewStep;
-  setViewStep: (step: ViewStep) => void;
+const setText = (text: string) => {
+  appActor.send({ text, type: "SET_TEXT" });
+};
 
-  // Core text state
-  text: string;
-  originalText: string;
-  metrics: ReadabilityMetrics | null;
+const analyse = () => {
+  appActor.send({ type: "ANALYSE" });
+};
 
-  // Improved version state
-  improvedVersion: string;
-  improvedMetrics: ReadabilityMetrics | null;
-  changesMade: ChangeType[];
-  replacements: Replacement[];
+const back = () => {
+  appActor.send({ type: "BACK" });
+};
 
-  // Analysis results (only those not derivable from metrics)
-  detectedAcronyms: string[];
-  detectedLongSentences: string[];
+const generate = () => {
+  appActor.send({ type: "GENERATE" });
+};
 
-  // Basic setters
-  setText: (text: string) => void;
+const updateImprovedContent = (content: string) => {
+  appActor.send({ content, type: "UPDATE_IMPROVED" });
+};
 
-  // Business logic actions
-  analyseText: () => void;
-  setImprovedFromAPIResponse: (data: ImprovedVersionPayload) => void;
-  updateImprovedContent: (content: string) => void;
+export const resetAll = () => {
+  appActor.send({ type: "RESET" });
+};
 
-  // Compound actions
-  resetAnalysis: () => void;
-  resetAll: () => void;
+export const leaveGeneration = () => {
+  appActor.send({ type: "LEAVE" });
+};
 
-  // Derived getters
-  getHasTextContent: () => boolean;
-}
+export const hydrateApp = (seed: AppSeed) => {
+  appActor.send({ seed, type: "HYDRATE" });
+};
 
-export const useAppStore = create<AppStore>((set, get) => ({
-  // View state
-  viewStep: "default" satisfies ViewStep,
-  setViewStep: (viewStep) => set({ viewStep }),
+const subscribe = (onStoreChange: () => void) => {
+  const subscription = appActor.subscribe(onStoreChange);
 
-  // Initial state - Core text
-  text: "",
-  originalText: "",
-  metrics: null,
+  return () => {
+    subscription.unsubscribe();
+  };
+};
 
-  // Initial state - Improved version
-  improvedVersion: "",
-  improvedMetrics: null,
-  changesMade: [],
-  replacements: [],
+const getSnapshot = () => appActor.getSnapshot();
 
-  // Initial state - Analysis results
-  detectedAcronyms: [],
-  detectedLongSentences: [],
+export const useAppStore = () => {
+  const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  const { context } = snapshot;
 
-  // Basic setters (setText also keeps view/analysis in sync: clear analysis when text empty)
-  setText: (newText) => {
-    const hasContent =
-      sanitizeHtml(newText, { allowedTags: [], allowedAttributes: {} }).trim().length > 0;
-    const cleared = !hasContent;
-    set({
-      text: newText,
-      ...(cleared ? { metrics: null, detectedAcronyms: [], detectedLongSentences: [] } : {}),
-    });
-  },
-  // Business logic actions
-  analyseText: () => {
-    const { text } = get();
-    const strippedText = sanitizeHtml(text, {
-      allowedTags: [],
-      allowedAttributes: {},
-    });
-    if (strippedText.trim().length === 0) return;
-
-    const result = runAnalysis(text, document);
-    set({
-      metrics: result.metrics,
-      detectedAcronyms: result.detectedAcronyms,
-      detectedLongSentences: result.detectedLongSentences,
-    });
-  },
-
-  setImprovedFromAPIResponse: (data) => {
-    const { text } = get();
-
-    if (!data.improvedText) return;
-
-    // Sanitize LLM output to prevent XSS from prompt-injection-manipulated content
-    const sanitizedImproved = sanitizeHtml(data.improvedText, SANITIZE_HTML_DISPLAY_OPTIONS);
-
-    let improvedHTML = sanitizedImproved;
-    if (!improvedHTML.includes("<p>") && !improvedHTML.includes("<h")) {
-      improvedHTML = convertTextToHTML(sanitizedImproved);
-    }
-
-    const newMetrics = calculateReadability(improvedHTML, document);
-
-    set({
-      viewStep: "improved",
-      originalText: text,
-      improvedVersion: improvedHTML,
-      improvedMetrics: newMetrics,
-      changesMade: data.changesMade ?? [],
-      replacements: data.replacements ?? [],
-    });
-  },
-
-  updateImprovedContent: (content) => {
-    const newMetrics = calculateReadability(content, document);
-    set({
-      improvedVersion: content,
-      improvedMetrics: newMetrics,
-    });
-  },
-
-  // Compound actions
-  resetAnalysis: () =>
-    set({
-      metrics: null,
-      detectedAcronyms: [],
-      detectedLongSentences: [],
-    }),
-
-  resetAll: () =>
-    set({
-      viewStep: "default",
-      text: "",
-      originalText: "",
-      metrics: null,
-      improvedVersion: "",
-      improvedMetrics: null,
-      changesMade: [],
-      replacements: [],
-      detectedAcronyms: [],
-      detectedLongSentences: [],
-    }),
-
-  // Derived getters
-  getHasTextContent: () => {
-    const { text } = get();
-    const strippedText = sanitizeHtml(text, {
-      allowedTags: [],
-      allowedAttributes: {},
-    });
-    return strippedText.trim().length > 0;
-  },
-}));
+  return {
+    analyse,
+    back,
+    changesMade: context.changesMade,
+    detectedAcronyms: context.detectedAcronyms,
+    detectedLongSentences: context.detectedLongSentences,
+    generate,
+    improvedMetrics: context.improvedMetrics,
+    improvedVersion: context.improvedVersion,
+    isGenerating: snapshot.matches("generating"),
+    metrics: context.metrics,
+    originalText: context.originalText,
+    replacements: context.replacements,
+    resetAll,
+    setText,
+    text: context.text,
+    updateImprovedContent,
+    viewStep: screenOf(snapshot),
+  };
+};

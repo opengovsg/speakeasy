@@ -56,8 +56,8 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 
 ### Development Tools
 
-- 🔎 **oxlint** - Fast Rust-based linter for JavaScript and TypeScript
-- 🎨 **oxfmt** - Rust-based code formatter
+- 🔎 **oxlint** + [**Ultracite**](https://www.ultracite.ai/) presets (core, React, type-aware, react-doctor, anti-slop) via `oxlint.config.mts`
+- 🎨 **oxfmt** - Formatter via [Ultracite](https://www.ultracite.ai/) (`oxfmt.config.mts`)
 - 🧪 **Bun Test** - Native test runner built into Bun
 - 📐 **bun check** - Native TypeScript type checking (app + API)
 - 📚 **Storybook** - UI development and documentation
@@ -67,7 +67,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 
 ### Prerequisites
 
-- [Bun](https://bun.sh/) 1.4.3+ (see `.bun-version`)
+- [Bun](https://bun.sh/) 1.4.4+ (see `.bun-version`)
 - Vercel AI Gateway API key (for AI improvement) — [AI Gateway](https://vercel.com/docs/ai-gateway)
 
 ### Setup
@@ -231,10 +231,10 @@ Health check. Returns:
 | `bun run start`           | Start development server (frontend + API)                       |
 | `bun run dev`             | Start frontend only (faster)                                    |
 | `bun run build`           | Build for production                                            |
-| `bun run lint`            | Run linter (oxlint)                                             |
-| `bun run lint:fix`        | Lint and fix where possible                                     |
-| `bun run format`          | Check formatting (oxfmt)                                        |
-| `bun run format:fix`      | Format code                                                     |
+| `bun run lint`            | Run linter (`oxlint` + Ultracite presets)                       |
+| `bun run lint:fix`        | Lint and auto-fix where possible                                |
+| `bun run format`          | Check formatting (`oxfmt --check`)                              |
+| `bun run format:fix`      | Format code (`oxfmt`)                                           |
 | `bun run typecheck`       | TypeScript type checking                                        |
 | `bun run test`            | Run tests                                                       |
 | `bun run storybook`       | Storybook dev server (port 6006)                                |

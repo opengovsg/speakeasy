@@ -1,4 +1,4 @@
-import { describe, test, expect, beforeEach, afterEach } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
 import { isAllowedOrigin } from "./cors";
 
@@ -12,10 +12,10 @@ describe("isAllowedOrigin", () => {
 
   afterEach(() => {
     // Restore original VERCEL_URL after tests
-    if (originalEnv !== undefined) {
-      process.env.VERCEL_URL = originalEnv;
-    } else {
+    if (originalEnv === undefined) {
       delete process.env.VERCEL_URL;
+    } else {
+      process.env.VERCEL_URL = originalEnv;
     }
   });
 
@@ -58,16 +58,16 @@ describe("isAllowedOrigin", () => {
   describe("Vercel preview deployments - commit hash format", () => {
     test("allows commit preview URLs with 9-char hash", () => {
       expect(isAllowedOrigin("https://speakeasy-l86ak9i0h-ogp-limited-releases.vercel.app")).toBe(
-        true,
+        true
       );
     });
 
     test("allows commit preview URLs with different hashes", () => {
       expect(isAllowedOrigin("https://speakeasy-abc123def-ogp-limited-releases.vercel.app")).toBe(
-        true,
+        true
       );
       expect(isAllowedOrigin("https://speakeasy-123456789-ogp-limited-releases.vercel.app")).toBe(
-        true,
+        true
       );
     });
   });
@@ -75,25 +75,25 @@ describe("isAllowedOrigin", () => {
   describe("Vercel preview deployments - git branch format", () => {
     test("allows branch preview URLs", () => {
       expect(
-        isAllowedOrigin("https://speakeasy-git-feat-add-backend-ogp-limited-releases.vercel.app"),
+        isAllowedOrigin("https://speakeasy-git-feat-add-backend-ogp-limited-releases.vercel.app")
       ).toBe(true);
     });
 
     test("allows branch preview URLs with simple branch names", () => {
       expect(isAllowedOrigin("https://speakeasy-git-main-ogp-limited-releases.vercel.app")).toBe(
-        true,
+        true
       );
       expect(isAllowedOrigin("https://speakeasy-git-develop-ogp-limited-releases.vercel.app")).toBe(
-        true,
+        true
       );
     });
 
     test("allows branch preview URLs with hyphenated branch names", () => {
       expect(
-        isAllowedOrigin("https://speakeasy-git-fix-bug-123-ogp-limited-releases.vercel.app"),
+        isAllowedOrigin("https://speakeasy-git-fix-bug-123-ogp-limited-releases.vercel.app")
       ).toBe(true);
       expect(
-        isAllowedOrigin("https://speakeasy-git-feature-new-ui-ogp-limited-releases.vercel.app"),
+        isAllowedOrigin("https://speakeasy-git-feature-new-ui-ogp-limited-releases.vercel.app")
       ).toBe(true);
     });
   });
@@ -119,7 +119,7 @@ describe("isAllowedOrigin", () => {
 
     test("rejects origins from different projects", () => {
       expect(
-        isAllowedOrigin("https://other-project-abc123def-ogp-limited-releases.vercel.app"),
+        isAllowedOrigin("https://other-project-abc123def-ogp-limited-releases.vercel.app")
       ).toBe(false);
     });
 

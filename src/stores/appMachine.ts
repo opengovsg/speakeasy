@@ -1,0 +1,338 @@
+import sanitizeHtml from "sanitize-html";
+import { sileo } from "sileo";
+import { assign, fromPromise, setup } from "xstate";
+import { z } from "zod";
+
+import { generateImprovedText } from "../hooks/useGenerateImproved";
+import { handleApiError } from "../lib/apiErrors";
+import { CHANGE_TYPE_VALUES } from "../lib/changeTypes";
+import type { ChangeType } from "../lib/changeTypes";
+import { convertTextToHTML } from "../lib/htmlUtils";
+import { SANITIZE_HTML_DISPLAY_OPTIONS } from "../lib/sanitizeHtmlConfig";
+import type { Replacement } from "../lib/types";
+import { calculateReadability, runAnalysis } from "../utils/textAnalysis";
+import type { ReadabilityMetrics } from "../utils/textAnalysis";
+
+type ViewStep = "default" | "analyzed" | "improved";
+
+export interface AppSeed {
+  viewStep?: ViewStep;
+  text?: string;
+  originalText?: string;
+  metrics?: ReadabilityMetrics | null;
+  improvedVersion?: string;
+  improvedMetrics?: ReadabilityMetrics | null;
+  changesMade?: ChangeType[];
+  replacements?: Replacement[];
+  detectedAcronyms?: string[];
+  detectedLongSentences?: string[];
+}
+
+interface AppContext {
+  text: string;
+  submittedText: string;
+  originalText: string;
+  metrics: ReadabilityMetrics | null;
+  improvedVersion: string;
+  improvedMetrics: ReadabilityMetrics | null;
+  changesMade: ChangeType[];
+  replacements: Replacement[];
+  detectedAcronyms: string[];
+  detectedLongSentences: string[];
+}
+
+type AppEvent =
+  | { type: "SET_TEXT"; text: string }
+  | { type: "ANALYSE" }
+  | { type: "BACK" }
+  | { type: "GENERATE" }
+  | { type: "LEAVE" }
+  | { type: "UPDATE_IMPROVED"; content: string }
+  | { type: "RESET" }
+  | { type: "HYDRATE"; seed: AppSeed };
+
+const emptyContext = (): AppContext => ({
+  changesMade: [],
+  detectedAcronyms: [],
+  detectedLongSentences: [],
+  improvedMetrics: null,
+  improvedVersion: "",
+  metrics: null,
+  originalText: "",
+  replacements: [],
+  submittedText: "",
+  text: "",
+});
+
+const stripped = (value: string) =>
+  sanitizeHtml(value, { allowedAttributes: {}, allowedTags: [] }).trim();
+
+export const hasDraftText = (value: string) => stripped(value).length > 0;
+
+const analysisOf = (text: string) => {
+  const result = runAnalysis(text);
+
+  return {
+    detectedAcronyms: result.detectedAcronyms,
+    detectedLongSentences: result.detectedLongSentences,
+    metrics: result.metrics,
+    text,
+  };
+};
+
+const contextFromSeed = (seed: AppSeed): AppContext => ({
+  ...emptyContext(),
+  changesMade: seed.changesMade ?? [],
+  detectedAcronyms: seed.detectedAcronyms ?? [],
+  detectedLongSentences: seed.detectedLongSentences ?? [],
+  improvedMetrics: seed.improvedMetrics === undefined ? null : seed.improvedMetrics,
+  improvedVersion: seed.improvedVersion ?? "",
+  metrics: seed.metrics === undefined ? null : seed.metrics,
+  originalText: seed.originalText ?? "",
+  replacements: seed.replacements ?? [],
+  submittedText: seed.originalText ?? "",
+  text: seed.text ?? "",
+});
+
+const uniqueChanges = (changes: readonly ChangeType[]): ChangeType[] => {
+  const seen = new Set<ChangeType>();
+  const unique: ChangeType[] = [];
+
+  for (const change of changes) {
+    if (seen.has(change)) {
+      continue;
+    }
+
+    seen.add(change);
+    unique.push(change);
+  }
+
+  return unique;
+};
+
+const improvedHtml = (raw: string) => {
+  const sanitized = sanitizeHtml(raw, SANITIZE_HTML_DISPLAY_OPTIONS);
+
+  if (!sanitized.includes("<p>") && !sanitized.includes("<h")) {
+    return convertTextToHTML(sanitized);
+  }
+
+  return sanitized;
+};
+
+const improvedOutputSchema = z.object({
+  achievedGradeLevel: z.number(),
+  changesMade: z.array(z.enum(CHANGE_TYPE_VALUES)),
+  improvedText: z.string(),
+  replacements: z.array(
+    z.object({
+      original: z.string(),
+      replacement: z.string(),
+      type: z.enum(["jargon", "acronym"]),
+    })
+  ),
+});
+
+const doneEventSchema = z.object({
+  output: improvedOutputSchema,
+});
+
+const failureEventSchema = z.object({
+  error: z.instanceof(Error),
+});
+
+const toast = (title: string) => {
+  sileo.error({ title });
+};
+
+const reportFailure = (error: Error) => {
+  if (error.name === "AbortError") {
+    return;
+  }
+
+  if (error.name === "ZodError") {
+    toast("We couldn't read the improved text. Please try again.");
+
+    return;
+  }
+
+  handleApiError(error, {
+    tooLarge: "Your text is too long. Please shorten it and try again.",
+  });
+};
+
+export const appMachine = setup({
+  actions: {
+    analyseCurrent: assign(({ context }) => analysisOf(context.text)),
+    analyseEventText: assign(({ event }) => {
+      if (event.type !== "SET_TEXT") {
+        return {};
+      }
+
+      return analysisOf(event.text);
+    }),
+    clearDraft: assign(({ event }) => ({
+      detectedAcronyms: [],
+      detectedLongSentences: [],
+      metrics: null,
+      text: event.type === "SET_TEXT" ? event.text : "",
+    })),
+    commitImproved: assign(({ context, event }) => {
+      const parsed = doneEventSchema.safeParse(event);
+
+      if (!parsed.success) {
+        return {};
+      }
+
+      const { output } = parsed.data;
+
+      const improvedVersion = improvedHtml(output.improvedText);
+
+      return {
+        changesMade: uniqueChanges(output.changesMade),
+        improvedMetrics: calculateReadability(improvedVersion),
+        improvedVersion,
+        originalText: context.submittedText,
+        replacements: output.replacements,
+        text: context.submittedText,
+      };
+    }),
+    editImproved: assign(({ event }) => {
+      if (event.type !== "UPDATE_IMPROVED") {
+        return {};
+      }
+
+      return {
+        changesMade: [],
+        improvedMetrics: calculateReadability(event.content),
+        improvedVersion: event.content,
+        replacements: [],
+      };
+    }),
+    notifyEmpty: () => {
+      toast("The improved text came back empty. Please try again.");
+    },
+    notifyFailure: ({ event }) => {
+      const parsed = failureEventSchema.safeParse(event);
+
+      if (!parsed.success) {
+        toast("Something went wrong. Please try again.");
+
+        return;
+      }
+
+      reportFailure(parsed.data.error);
+    },
+    rememberSubmission: assign({
+      submittedText: ({ context }) => context.text,
+    }),
+    replaceContext: assign(({ event }) => {
+      if (event.type !== "HYDRATE") {
+        return {};
+      }
+
+      return contextFromSeed(event.seed);
+    }),
+    resetContext: assign(() => emptyContext()),
+    setDraft: assign(({ event }) => ({
+      text: event.type === "SET_TEXT" ? event.text : "",
+    })),
+  },
+  actors: {
+    generateImproved: fromPromise(
+      async ({ input, signal }: { input: { htmlText: string }; signal: AbortSignal }) =>
+        await generateImprovedText(input, signal)
+    ),
+  },
+  guards: {
+    canGenerate: ({ context }) => hasDraftText(context.text) && context.metrics !== null,
+    hasDraft: ({ context }) => hasDraftText(context.text),
+    improvedIsEmpty: ({ event }) => {
+      const parsed = doneEventSchema.safeParse(event);
+
+      return parsed.success && !hasDraftText(parsed.data.output.improvedText);
+    },
+    isAbort: ({ event }) => {
+      const parsed = failureEventSchema.safeParse(event);
+
+      return parsed.success && parsed.data.error.name === "AbortError";
+    },
+    seedIsAnalyzed: ({ event }) => event.type === "HYDRATE" && event.seed.viewStep === "analyzed",
+    seedIsImproved: ({ event }) => event.type === "HYDRATE" && event.seed.viewStep === "improved",
+    textIsEmpty: ({ event }) => event.type === "SET_TEXT" && !hasDraftText(event.text),
+  },
+  types: {
+    // SAFETY: XState setup() uses this value only as the context type carrier.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- required by setup(); config is checked against AppContext
+    context: {} as AppContext,
+    // SAFETY: XState setup() uses this value only as the event type carrier.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- required by setup(); config is checked against AppEvent
+    events: {} as AppEvent,
+  },
+}).createMachine({
+  context: emptyContext(),
+  id: "app",
+  initial: "default",
+  on: {
+    HYDRATE: [
+      { actions: "replaceContext", guard: "seedIsImproved", target: ".improved" },
+      { actions: "replaceContext", guard: "seedIsAnalyzed", target: ".analyzed" },
+      { actions: "replaceContext", target: ".default" },
+    ],
+    RESET: { actions: "resetContext", target: ".default" },
+  },
+  states: {
+    analyzed: {
+      on: {
+        BACK: { target: "default" },
+        GENERATE: { actions: "rememberSubmission", guard: "canGenerate", target: "generating" },
+        SET_TEXT: [
+          { actions: "clearDraft", guard: "textIsEmpty", target: "default" },
+          { actions: "analyseEventText" },
+        ],
+      },
+    },
+    default: {
+      on: {
+        ANALYSE: { actions: "analyseCurrent", guard: "hasDraft", target: "analyzed" },
+        SET_TEXT: { actions: "setDraft" },
+      },
+    },
+    generating: {
+      invoke: {
+        input: ({ context }) => ({ htmlText: context.submittedText }),
+        onDone: [
+          { actions: "notifyEmpty", guard: "improvedIsEmpty", target: "analyzed" },
+          { actions: "commitImproved", target: "improved" },
+        ],
+        onError: [
+          { guard: "isAbort", target: "analyzed" },
+          { actions: "notifyFailure", target: "analyzed" },
+        ],
+        src: "generateImproved",
+      },
+      on: {
+        LEAVE: { target: "analyzed" },
+      },
+    },
+    improved: {
+      on: {
+        UPDATE_IMPROVED: { actions: "editImproved" },
+      },
+    },
+  },
+});
+
+export const screenOf = (snapshot: {
+  matches: (value: ViewStep | "generating") => boolean;
+}): ViewStep => {
+  if (snapshot.matches("improved")) {
+    return "improved";
+  }
+
+  if (snapshot.matches("default")) {
+    return "default";
+  }
+
+  return "analyzed";
+};

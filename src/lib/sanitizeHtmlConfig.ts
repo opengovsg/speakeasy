@@ -25,13 +25,13 @@ const ALLOWED_TAGS = [
 
 /** Options for sanitizing HTML that will be displayed (e.g. LLM-improved content). Allows links with href/title. */
 export const SANITIZE_HTML_DISPLAY_OPTIONS: IOptions = {
-  allowedTags: [...ALLOWED_TAGS],
   allowedAttributes: { a: ["href", "title"] },
   allowedSchemes: ["http", "https", "mailto"],
+  allowedTags: [...ALLOWED_TAGS],
 };
 
 /** Options for sanitizing HTML before parsing (e.g. readability analysis). Structure only; no link attributes needed. */
 export const SANITIZE_HTML_ANALYSIS_OPTIONS: IOptions = {
-  allowedTags: [...ALLOWED_TAGS],
   allowedAttributes: {},
+  allowedTags: [...ALLOWED_TAGS],
 };

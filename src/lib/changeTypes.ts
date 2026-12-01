@@ -17,15 +17,15 @@ export type ChangeType = (typeof CHANGE_TYPE_VALUES)[number];
 
 /** Human-readable labels for UI. */
 export const CHANGE_TYPE_LABELS: Record<ChangeType, string> = {
-  sentence_simplified: "Simplified or shortened sentences",
-  active_voice: "Switched to active voice",
-  paragraph_structure: "Shortened or restructured paragraphs",
-  lists_used: "Used bullet or numbered lists",
-  consistency: "Clearer names, tenses, or pronouns",
-  jargon_replaced: "Replaced or explained jargon",
-  idioms_rephrased: "Rephrased or explained idioms",
   acronyms_expanded: "Expanded acronyms on first use",
-  tone_maintained: "Kept professional tone",
-  simpler_words: "Simpler or fewer words",
+  active_voice: "Switched to active voice",
+  consistency: "Clearer names, tenses, or pronouns",
+  idioms_rephrased: "Rephrased or explained idioms",
+  jargon_replaced: "Replaced or explained jargon",
+  lists_used: "Used bullet or numbered lists",
+  paragraph_structure: "Shortened or restructured paragraphs",
+  sentence_simplified: "Simplified or shortened sentences",
   signposting_added: "Added signposting or transitions",
+  simpler_words: "Simpler or fewer words",
+  tone_maintained: "Kept professional tone",
 };

@@ -1,15 +1,16 @@
 import { useRef } from "react";
 
-import landingImage1 from "../assets/landing-image-1.svg";
-import landingImage2 from "../assets/landing-image-2.svg";
 import { Footer } from "../components/Footer";
 import { RichTextEditor } from "../components/RichTextEditor";
 import { DEMO_TEXT } from "../constants/demoContent";
 import { useAppStore } from "../stores/appStore";
 import { extractPlainTextFromHTML, getWords } from "../utils/textAnalysis";
 
+const landingImage1 = new URL("../assets/landing-image-1.svg", import.meta.url).href;
+const landingImage2 = new URL("../assets/landing-image-2.svg", import.meta.url).href;
+
 export const DefaultView = () => {
-  const { text, setText, analyseText, setViewStep } = useAppStore();
+  const { text, setText, analyse } = useAppStore();
   const editorRef = useRef<HTMLDivElement>(null);
 
   const plainText = extractPlainTextFromHTML(text, document);
@@ -17,8 +18,7 @@ export const DefaultView = () => {
   const isEmpty = wordCount === 0;
 
   const handleStartAnalysis = () => {
-    analyseText();
-    setViewStep("analyzed");
+    analyse();
   };
 
   return (
@@ -26,25 +26,25 @@ export const DefaultView = () => {
       {/* Tablet and below: 3 sections within the view (hero, RTE, footer).
           The disclaimer banner is provided globally by `StickyBanner` above the view. */}
       <div className="flex min-h-0 w-full flex-1 flex-col lg:hidden">
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-scroll border border-[#ddd]">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-scroll border border-border-ui">
           {/* Hero */}
-          <div className="shrink-0 bg-[#fdfdfd] p-6">
+          <div className="shrink-0 bg-surface-elevated p-6">
             <div className="flex flex-col gap-5">
               <div
-                className="text-[20px] leading-[20px] text-[#1A201B]"
+                className="text-[20px] leading-[20px] text-ink"
                 style={{ fontFamily: "Instrument Serif" }}
               >
                 SpeakEasy
               </div>
 
               <h1
-                className="text-[40px] leading-[40px] text-[#1A201B]"
+                className="text-[40px] leading-[40px] text-ink"
                 style={{ fontFamily: "Instrument Serif" }}
               >
                 Make your government writing readable.
               </h1>
 
-              <div className="grid grid-cols-2 gap-6 text-[#4E5550]">
+              <div className="grid grid-cols-2 gap-6 text-ink-dim">
                 <p className="text-[12px] leading-[18px] font-medium">
                   ✷ Understand your writing’s reading level to comply with Digital Service Standards
                   (DSS).
@@ -62,7 +62,7 @@ export const DefaultView = () => {
                     setText(DEMO_TEXT);
                     editorRef.current?.scrollIntoView({ behavior: "smooth" });
                   }}
-                  className="inline-flex w-full cursor-pointer items-center justify-center gap-[10px] rounded-[6px] bg-[#39513B] px-4 py-[10px] text-[14px] font-medium text-white transition-colors hover:bg-[#2c3c2d]"
+                  className="inline-flex w-full cursor-pointer items-center justify-center gap-[10px] rounded-[6px] bg-brand-secondary px-4 py-[10px] text-[14px] font-medium text-white transition-colors hover:bg-brand-dark"
                 >
                   Try with sample text
                 </button>
@@ -71,7 +71,7 @@ export const DefaultView = () => {
           </div>
 
           {/* Rich text editor */}
-          <div ref={editorRef} className="min-h-120 flex-1 bg-[rgba(100,123,105,1)] p-6">
+          <div ref={editorRef} className="min-h-120 flex-1 bg-brand-hero p-6">
             <div className="h-full min-h-0">
               <RichTextEditor
                 value={text}
@@ -81,40 +81,41 @@ export const DefaultView = () => {
                 showToolbar={true}
                 className="h-full min-h-0 rounded-[6px] border-0"
                 floatingBottom={
-                  !isEmpty ? (
+                  isEmpty ? null : (
                     <button
+                      type="button"
                       onClick={handleStartAnalysis}
-                      className="flex w-full cursor-pointer items-start justify-center gap-5 rounded-[6px] bg-[#39513B] px-6 py-2 text-[14px] font-medium text-white shadow-[0_4px_5.4px_rgba(24,34,24,0.46)]"
+                      className="flex w-full cursor-pointer items-start justify-center gap-5 rounded-[6px] bg-brand-secondary px-6 py-2 text-[14px] font-medium text-white shadow-dropdown"
                     >
                       Analyse this text →
                     </button>
-                  ) : null
+                  )
                 }
               />
             </div>
           </div>
 
           {/* Footer (sticky bottom within the view) */}
-          <div className="flex shrink-0 items-start justify-center gap-5 self-stretch rounded-none border-t border-[#e5e5e5] bg-[#f4f5f4] px-6 py-3">
+          <div className="flex shrink-0 items-start justify-center gap-5 self-stretch rounded-none border-t border-border-subtle bg-surface-app px-6 py-3">
             <Footer />
           </div>
         </div>
       </div>
 
       {/* Desktop (lg+): keep existing design */}
-      <div className="mx-auto hidden min-h-0 w-full max-w-[1369px] flex-1 flex-col px-3 pt-3 pb-0 sm:px-4 sm:pt-4 lg:flex lg:p-6">
+      <div className="mx-auto hidden min-h-0 w-full max-w-342.25 flex-1 flex-col px-3 pt-3 pb-0 sm:px-4 sm:pt-4 lg:flex lg:p-6">
         {/* Main content area: height based on viewport minus footer; no own scrolling on desktop */}
         <div className="flex min-h-0 flex-1 flex-col lg:overflow-visible lg:pb-0">
-          <div className="flex grid-cols-12 flex-col-reverse gap-3 overflow-hidden rounded-[12px] border border-[#ddd] sm:gap-5 lg:grid lg:h-[calc(100vh-222px)] lg:min-h-0 lg:flex-1 lg:grid-cols-5 lg:flex-col lg:gap-0">
+          <div className="flex grid-cols-12 flex-col-reverse gap-3 overflow-hidden rounded-[12px] border border-border-ui sm:gap-5 lg:grid lg:h-[calc(100vh-222px)] lg:min-h-0 lg:flex-1 lg:grid-cols-5 lg:flex-col lg:gap-0">
             {/* Left side (40%) */}
             <div className="flex shrink-0 flex-col bg-white lg:col-span-2 lg:h-full lg:min-h-0 lg:overflow-y-auto">
               {/* Left panel container */}
-              <div className="flex h-full flex-col bg-[#fdfdfd] p-7 lg:border-r lg:border-[#ddd]">
+              <div className="flex h-full flex-col bg-surface-elevated p-7 lg:border-r lg:border-border-ui">
                 {/* Top section (A) */}
                 <div className="flex flex-col gap-4">
                   {/* A1: Logo */}
                   <div
-                    className="text-[24px] leading-[24px] text-[#1A201B]"
+                    className="text-[24px] leading-[24px] text-ink"
                     style={{ fontFamily: "Instrument Serif" }}
                   >
                     SpeakEasy
@@ -122,7 +123,7 @@ export const DefaultView = () => {
 
                   {/* A2: Heading */}
                   <h1
-                    className="text-[clamp(32px,6vh,56px)] leading-[110%] text-[#1A201B]"
+                    className="text-[clamp(32px,6vh,56px)] leading-[110%] text-ink"
                     style={{ fontFamily: "Instrument Serif" }}
                   >
                     Make your
@@ -140,7 +141,7 @@ export const DefaultView = () => {
                           className="h-auto w-full rounded-[4px]"
                         />
                       </div>
-                      <p className="text-sm leading-snug text-[#1A201B]">
+                      <p className="text-sm leading-snug text-ink">
                         Understand your writing’s reading level to comply with Digital Service
                         Standards (DSS).
                       </p>
@@ -155,7 +156,7 @@ export const DefaultView = () => {
                           className="h-auto w-full rounded-[4px]"
                         />
                       </div>
-                      <p className="text-sm leading-snug text-[#1A201B]">
+                      <p className="text-sm leading-snug text-ink">
                         Get an improved version that follows Web Content Accessibility Guidelines
                         (WCAG).
                       </p>
@@ -166,13 +167,13 @@ export const DefaultView = () => {
                 {/* Bottom section (B) */}
                 <div className="mt-auto flex flex-col gap-6 pt-6">
                   {/* B1: Green CTA box */}
-                  <div className="rounded-[4px] bg-[rgba(241,244,241,1)] p-5">
+                  <div className="rounded-[4px] bg-surface-strip p-5">
                     <div className="flex flex-col gap-4">
                       <div className="flex flex-col gap-2">
-                        <h2 className="text-[20px] leading-[30px] font-semibold text-[#1A201B]">
+                        <h2 className="text-[20px] leading-[30px] font-semibold text-ink">
                           See it in action
                         </h2>
-                        <p className="text-[14px] leading-[21px] font-medium text-[#1A201B]">
+                        <p className="text-[14px] leading-[21px] font-medium text-ink">
                           See how we can simplify guidelines on what to do if you’ve lost your
                           passport.
                         </p>
@@ -180,8 +181,10 @@ export const DefaultView = () => {
 
                       <button
                         type="button"
-                        onClick={() => setText(DEMO_TEXT)}
-                        className="inline-flex cursor-pointer items-center justify-center gap-[10px] self-start rounded-[6px] bg-[#39513B] px-4 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#2c3c2d]"
+                        onClick={() => {
+                          setText(DEMO_TEXT);
+                        }}
+                        className="inline-flex cursor-pointer items-center justify-center gap-[10px] self-start rounded-[6px] bg-brand-secondary px-4 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-brand-dark"
                       >
                         Try with sample text
                       </button>
@@ -195,7 +198,7 @@ export const DefaultView = () => {
             </div>
 
             {/* Right side: Editor (60%) */}
-            <div className="flex flex-col bg-[rgba(100,123,105,1)] lg:col-span-3 lg:h-full lg:min-h-0 lg:overflow-hidden">
+            <div className="flex flex-col bg-brand-hero lg:col-span-3 lg:h-full lg:min-h-0 lg:overflow-hidden">
               <div className="min-h-0 flex-1 p-7 lg:h-full lg:max-h-[calc(100vh-100px)]">
                 <div className="relative h-full">
                   <RichTextEditor
@@ -213,8 +216,9 @@ export const DefaultView = () => {
                       <div className="pointer-events-auto w-full">
                         <div className="w-full">
                           <button
+                            type="button"
                             onClick={handleStartAnalysis}
-                            className="w-full cursor-pointer rounded-md bg-[#2c492e] px-4 py-2 text-[14px] font-medium text-white shadow-[0_10px_25px_rgba(0,0,0,0.12)] transition-colors"
+                            className="w-full cursor-pointer rounded-md bg-brand px-4 py-2 text-[14px] font-medium text-white shadow-brand-button transition-colors"
                           >
                             Analyse this text →
                           </button>

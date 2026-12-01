@@ -1,6 +1,6 @@
-import { describe, test, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 
-import { countSyllables, calculateGradeLevel } from "./gradeLevel";
+import { calculateGradeLevel, countSyllables } from "./gradeLevel";
 
 describe("countSyllables", () => {
   test("returns 1 for short words (3 letters or less)", () => {
@@ -70,6 +70,7 @@ describe("calculateGradeLevel", () => {
   test("calculates higher grade level for complex text", () => {
     const complexText =
       "The implementation of comprehensive environmental regulations necessitates substantial governmental oversight and administrative coordination.";
+
     const gradeLevel = calculateGradeLevel(complexText);
     // Complex text should have a higher grade level
     expect(gradeLevel).toBeGreaterThan(10);
@@ -108,6 +109,7 @@ describe("calculateGradeLevel", () => {
 
   test("longer sentences increase grade level", () => {
     const shortSentences = "Short. Simple. Words.";
+
     const longSentence =
       "This is a much longer sentence that contains many more words and should result in a higher grade level calculation.";
 

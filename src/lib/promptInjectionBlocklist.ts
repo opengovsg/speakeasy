@@ -25,6 +25,7 @@ const PROMPT_INJECTION_PHRASES = [
 
 export function containsBlocklistedPhrase(plainText: string): boolean {
   const lower = plainText.toLowerCase();
+
   return PROMPT_INJECTION_PHRASES.some((phrase) => lower.includes(phrase));
 }
 
@@ -34,11 +35,11 @@ const INJECTION_PATTERNS = [
   // and case differences. Must be run on the RAW htmlText — extractPlainText strips
   // any `<…>` sequence (including bare `</user_text>`), so this regex is a no-op on
   // tag-stripped input.
-  /<\s*\/\s*user_text\s*>/i,
-  /<\s*user_text\s*>/i,
+  /<\s*\/\s*user_text\s*>/iu,
+  /<\s*user_text\s*>/iu,
   // HTML-entity-encoded variants that survive tag stripping and decode in the LLM.
-  /&lt;\s*\/\s*user_text\s*&gt;/i,
-  /&lt;\s*user_text\s*&gt;/i,
+  /&lt;\s*\/\s*user_text\s*&gt;/iu,
+  /&lt;\s*user_text\s*&gt;/iu,
 ];
 
 /**

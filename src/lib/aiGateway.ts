@@ -1,4 +1,4 @@
-import { createGateway, generateObject } from "ai";
+import { createGateway, generateText, Output } from "ai";
 import { z } from "zod";
 
 import { env } from "./env";
@@ -27,16 +27,18 @@ export const generateStructured = async <T>({
   abortSignal,
 }: GenerateStructuredOptions<T>): Promise<T> => {
   let raw: unknown;
+
   try {
-    const response = await generateObject({
-      model: gateway(model),
-      system: systemPrompt,
-      prompt: userPrompt,
-      schema,
-      temperature,
+    const response = await generateText({
       abortSignal,
+      model: gateway(model),
+      output: Output.object({ schema }),
+      prompt: userPrompt,
+      system: systemPrompt,
+      temperature,
     });
-    raw = response.object;
+
+    raw = response.output;
   } catch (error) {
     // Preserve AbortError so upstream guardrail logic can detect and handle it
     if (error instanceof Error && error.name === "AbortError") {
@@ -44,20 +46,24 @@ export const generateStructured = async <T>({
     }
 
     const errorMessage = error instanceof Error ? error.message : "Unknown error";
-    throw new Error(`Failed to generate structured response: ${errorMessage}`);
+    throw new Error(`Failed to generate structured response: ${errorMessage}`, { cause: error });
   }
 
-  if (raw == null) {
+  if (raw === null) {
     throw new Error(
-      "Model response could not be parsed. The model may have refused to respond or the response format was invalid.",
+      "Model response could not be parsed. The model may have refused to respond or the response format was invalid."
     );
   }
 
   const parsed = schema.safeParse(raw);
+
   if (!parsed.success) {
-    console.error("Schema validation failed: " + z.treeifyError(parsed.error));
+    console.error(
+      "Schema validation failed:",
+      JSON.stringify(z.treeifyError(parsed.error), null, 2)
+    );
     throw new Error(
-      "Model response could not be parsed. The model may have refused to respond or the response format was invalid.",
+      "Model response could not be parsed. The model may have refused to respond or the response format was invalid."
     );
   }
 
