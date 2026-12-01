@@ -1,5 +1,4 @@
-import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
-import { generateText, Output } from "ai";
+import { createGateway, generateText, Output } from "ai";
 import { z } from "zod";
 
 import { env } from "./env";
@@ -13,34 +12,26 @@ export interface GenerateStructuredOptions<T> {
   abortSignal?: AbortSignal;
 }
 
-const pairFoundryProvider = () =>
-  createOpenAICompatible({
-    apiKey: env.pairFoundry.apiKey,
-    baseURL: "https://engine.pair.gov.sg/",
-    name: "pair-foundry",
-    supportsStructuredOutputs: true,
-  });
+const gateway = createGateway({ apiKey: env.aiGateway.apiKey });
 
 /**
- * Call Pair Foundry with the given prompts and schema; returns the parsed object.
+ * Call Vercel AI Gateway with the given prompts and schema; returns the parsed object.
  * Prompts and schema are provided by the caller (prompts- and schema-agnostic).
  */
 export const generateStructured = async <T>({
   systemPrompt,
   userPrompt,
   schema,
-  model = "gpt4o-mini:rsn",
+  model = "openai/gpt-4o-mini",
   temperature = 0.7,
   abortSignal,
 }: GenerateStructuredOptions<T>): Promise<T> => {
-  const provider = pairFoundryProvider();
-
   let raw: unknown;
 
   try {
     const response = await generateText({
       abortSignal,
-      model: provider.chatModel(model),
+      model: gateway(model),
       output: Output.object({ schema }),
       prompt: userPrompt,
       system: systemPrompt,

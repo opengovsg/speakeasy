@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { generateStructured } from "./pairFoundry";
+import { generateStructured } from "./aiGateway";
 
 const guardrailSchema = z.object({
   reason: z
@@ -46,7 +46,7 @@ export async function checkInputWithGuardrail(plainText: string): Promise<{
   const truncated = plainText.slice(0, GUARDRAIL_INPUT_LIMIT);
 
   const result = await generateStructured({
-    model: "gpt4o-mini:rsn",
+    model: "openai/gpt-4o-mini",
     schema: guardrailSchema,
     systemPrompt: GUARDRAIL_SYSTEM_PROMPT,
     temperature: 0.2,

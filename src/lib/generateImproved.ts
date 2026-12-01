@@ -8,7 +8,7 @@ import type { GenerateImprovedRequest } from "./types";
 const TARGET_AVG_WORDS_PER_SENTENCE = 15;
 const TARGET_READING_EASE_MIN = 60;
 
-/** Schema with .describe() for LLM structured output (pairFoundry). */
+/** Schema with .describe() for LLM structured output (AI Gateway). */
 const aiOutputSchema = z.object({
   changesMade: z
     .array(z.enum(CHANGE_TYPE_VALUES))
@@ -123,7 +123,7 @@ export const getImprovedText = async (
   options?: { abortSignal?: AbortSignal }
 ): Promise<AiOutput> => {
   // Lazy import so prompt-builder unit tests don't require env vars.
-  const { generateStructured } = await import("./pairFoundry");
+  const { generateStructured } = await import("./aiGateway");
 
   return await generateStructured({
     abortSignal: options?.abortSignal,

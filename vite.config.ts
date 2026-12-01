@@ -49,12 +49,12 @@ function envValidationPlugin(): Plugin {
         errors.push("KV_REST_API_TOKEN is required");
       }
 
-      // Required for API functionality: Pair Foundry
+      // Required for API functionality: Vercel AI Gateway
       if (
-        process.env.PAIR_FOUNDRY_API_KEY === undefined ||
-        process.env.PAIR_FOUNDRY_API_KEY.length === 0
+        process.env.AI_GATEWAY_API_KEY === undefined ||
+        process.env.AI_GATEWAY_API_KEY.length === 0
       ) {
-        errors.push("PAIR_FOUNDRY_API_KEY is required (Pair Foundry)");
+        errors.push("AI_GATEWAY_API_KEY is required (Vercel AI Gateway)");
       }
 
       if (errors.length > 0) {
