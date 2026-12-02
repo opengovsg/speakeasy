@@ -229,7 +229,7 @@ export const ImprovedView = () => {
               >
                 Reading level
               </h3>
-              <p className="mb-2 text-[12px] text-ink-secondary sm:text-[12px] lg:text-[14px]">
+              <p className="mb-2 text-[12px] text-ink-secondary lg:text-[14px]">
                 Target: Secondary 1-2.
               </p>
               <div className="flex gap-3 sm:gap-4">
