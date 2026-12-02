@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 
+import { useTypedText } from "../lib/replacements/react-type-animation";
+
 export const LoadingOverlay = () => {
   const [progress, setProgress] = useState(0);
 
@@ -33,26 +35,7 @@ export const LoadingOverlay = () => {
   }, []);
 
   const messageText = "Making your text easier to read...";
-  const [typed, setTyped] = useState("");
-
-  useEffect(() => {
-    // react-type-animation speed={5} is |5 - 100| = 95ms per character.
-
-    let index = 0;
-
-    const intervalId = window.setInterval(() => {
-      index += 1;
-      setTyped(messageText.slice(0, index));
-
-      if (index >= messageText.length) {
-        window.clearInterval(intervalId);
-      }
-    }, 95);
-
-    return () => {
-      window.clearInterval(intervalId);
-    };
-  }, []);
+  const typed = useTypedText(messageText, 95);
 
   return (
     <div
