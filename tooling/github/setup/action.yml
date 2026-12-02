@@ -1,13 +1,18 @@
 name: "Setup and install"
 description: "Setup and install dependencies"
 
+inputs:
+  bun-version:
+    description: "Bun version to install"
+    default: "1.4.5"
+
 runs:
   using: "composite"
   steps:
     - name: Setup Bun
       uses: oven-sh/setup-bun@v2
       with:
-        bun-version: 1.4.5
+        bun-version: ${{ inputs.bun-version }}
 
     - shell: bash
       run: bun install --frozen-lockfile

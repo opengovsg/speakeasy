@@ -33,6 +33,9 @@ jobs:
 
       - name: Setup
         uses: ./tooling/github/setup
+        # bun lint is only in canary so far.
+        with:
+          bun-version: canary
 
       - name: Run linting
         run: bun run lint
