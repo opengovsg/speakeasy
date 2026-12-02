@@ -1,11 +1,10 @@
-import { Suspense, useEffect, useState } from "react";
-import { useBoolean } from "usehooks-ts";
+import { Suspense } from "react";
 
 import type { AnimatedModalProps } from "../components/AnimatedModal";
 import { LoadingOverlay } from "../components/LoadingOverlay";
 import type { MethodologyModalProps } from "../components/MethodologyModal";
+import { useDialog } from "../hooks/useDialog";
 import { lazyWithPreload } from "../lib/lazyWithPreload";
-import { hasDraftText } from "../stores/appMachine";
 import { useAppStore } from "../stores/appStore";
 import { plural } from "../utils/plural";
 import { getEducationLevel } from "../utils/textAnalysis";
@@ -31,7 +30,6 @@ export const AnalyzedView = () => {
     metrics,
     detectedAcronyms,
     detectedLongSentences,
-    analyse,
     generate,
     isGenerating,
     setText,
@@ -42,40 +40,8 @@ export const AnalyzedView = () => {
 
   const educationLevel = metrics ? getEducationLevel(metrics.gradeLevel) : null;
 
-  useEffect(() => {
-    if (metrics !== null || !hasDraftText(text)) {
-      return;
-    }
-
-    analyse();
-  }, [analyse, metrics, text]);
-
-  // Local UI state for modals
-  const {
-    value: isMethodologyModalOpen,
-    setTrue: setIsMethodologyModalOpenTrue,
-    setFalse: setIsMethodologyModalOpenFalse,
-  } = useBoolean(false);
-
-  const [hasEverOpenedMethodologyModal, setHasEverOpenedMethodologyModal] = useState(false);
-
-  const openMethodologyModal = () => {
-    setHasEverOpenedMethodologyModal(true);
-    setIsMethodologyModalOpenTrue();
-  };
-
-  const {
-    value: isAnalysisDetailsModalOpen,
-    setTrue: setIsAnalysisDetailsModalOpenTrue,
-    setFalse: setIsAnalysisDetailsModalOpenFalse,
-  } = useBoolean(false);
-
-  const [hasEverOpenedAnalysisDetailsModal, setHasEverOpenedAnalysisDetailsModal] = useState(false);
-
-  const openAnalysisDetailsModal = () => {
-    setHasEverOpenedAnalysisDetailsModal(true);
-    setIsAnalysisDetailsModalOpenTrue();
-  };
+  const methodology = useDialog();
+  const analysisDetails = useDialog();
 
   return (
     <>
@@ -92,27 +58,24 @@ export const AnalyzedView = () => {
           onTextChange={setText}
           onGenerate={generate}
           onBack={back}
-          onOpenMethodology={openMethodologyModal}
-          onOpenResults={openAnalysisDetailsModal}
+          onOpenMethodology={methodology.handleOpen}
+          onOpenResults={analysisDetails.handleOpen}
           preloadMethodologyModal={preloadMethodologyModal}
           preloadAnimatedModal={preloadAnimatedModal}
         />
         {/* Methodology Modal - lazy-loaded when first opened; stays mounted for close animation */}
-        {hasEverOpenedMethodologyModal ? (
+        {methodology.isMounted ? (
           <Suspense fallback={null}>
-            <MethodologyModal
-              isOpen={isMethodologyModalOpen}
-              onClose={setIsMethodologyModalOpenFalse}
-            />
+            <MethodologyModal isOpen={methodology.isOpen} onClose={methodology.handleClose} />
           </Suspense>
         ) : null}
 
         {/* Analysis details modal: Long sentences and Acronyms — tall and scrollable for phones/curved screens */}
-        {hasEverOpenedAnalysisDetailsModal ? (
+        {analysisDetails.isMounted ? (
           <Suspense fallback={null}>
             <AnimatedModal
-              isOpen={isAnalysisDetailsModalOpen}
-              onClose={setIsAnalysisDetailsModalOpenFalse}
+              isOpen={analysisDetails.isOpen}
+              onClose={analysisDetails.handleClose}
               title="Analysis details"
               titleId="analysis-details-modal-title"
               modalKey="analysis-details-modal"

@@ -1,4 +1,4 @@
-import { sileo } from "sileo";
+import { sileo } from "./toast";
 
 /**
  * Extended Error interface with optional HTTP status code
@@ -45,11 +45,8 @@ type ErrorMessages = Partial<typeof DEFAULT_ERROR_MESSAGES>;
  *
  * @example
  * ```ts
- * useMutation({
- *   mutationFn: myApiCall,
- *   onError: (error) => handleApiError(error, {
- *     tooLarge: "Your text is too long. Please shorten it.",
- *   }),
+ * handleApiError(error, {
+ *   tooLarge: "Your text is too long. Please shorten it.",
  * });
  * ```
  */

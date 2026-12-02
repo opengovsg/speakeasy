@@ -1,5 +1,4 @@
 import sanitizeHtml from "sanitize-html";
-import { sileo } from "sileo";
 import { assign, fromPromise, setup } from "xstate";
 import { z } from "zod";
 
@@ -9,6 +8,7 @@ import { CHANGE_TYPE_VALUES } from "../lib/changeTypes";
 import type { ChangeType } from "../lib/changeTypes";
 import { convertTextToHTML } from "../lib/htmlUtils";
 import { SANITIZE_HTML_DISPLAY_OPTIONS } from "../lib/sanitizeHtmlConfig";
+import { sileo } from "../lib/toast";
 import type { Replacement } from "../lib/types";
 import { calculateReadability, runAnalysis } from "../utils/textAnalysis";
 import type { ReadabilityMetrics } from "../utils/textAnalysis";
@@ -209,6 +209,13 @@ export const appMachine = setup({
         replacements: [],
       };
     }),
+    ensureAnalysis: assign(({ context }) => {
+      if (context.metrics !== null || !hasDraftText(context.text)) {
+        return {};
+      }
+
+      return analysisOf(context.text);
+    }),
     notifyEmpty: () => {
       toast("The improved text came back empty. Please try again.");
     },
@@ -283,6 +290,7 @@ export const appMachine = setup({
   },
   states: {
     analyzed: {
+      entry: "ensureAnalysis",
       on: {
         BACK: { target: "default" },
         GENERATE: { actions: "rememberSubmission", guard: "canGenerate", target: "generating" },

@@ -1,11 +1,10 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Analytics } from "@vercel/analytics/react";
 import { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Outlet, Route, Routes } from "react-router-dom";
-import { Toaster } from "sileo";
 
 import { StickyBanner } from "./components/StickyBanner.tsx";
+import { Toaster } from "./components/Toaster.tsx";
 import { HomeView } from "./views/HomeView.tsx";
 
 import "./index.css";
@@ -28,15 +27,6 @@ const GeoAccessHelp = lazy(async () => {
   return { default: m.GeoAccessHelp };
 });
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    mutations: {
-      // Don't retry mutations by default
-      retry: false,
-    },
-  },
-});
-
 const AppShell = () => (
   <div className="flex h-dvh flex-col bg-surface-app">
     <StickyBanner />
@@ -53,39 +43,37 @@ if (rootElement === null) {
 }
 
 createRoot(rootElement).render(
-  <QueryClientProvider client={queryClient}>
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<AppShell />}>
-          <Route index element={<HomeView />} />
-          <Route
-            path="terms-of-use"
-            element={
-              <Suspense fallback={null}>
-                <TermsOfUse />
-              </Suspense>
-            }
-          />
-          <Route
-            path="privacy-policy"
-            element={
-              <Suspense fallback={null}>
-                <PrivacyPolicy />
-              </Suspense>
-            }
-          />
-          <Route
-            path="geo-access-help"
-            element={
-              <Suspense fallback={null}>
-                <GeoAccessHelp />
-              </Suspense>
-            }
-          />
-        </Route>
-      </Routes>
-      <Toaster position="bottom-right" />
-    </BrowserRouter>
+  <BrowserRouter>
+    <Routes>
+      <Route path="/" element={<AppShell />}>
+        <Route index element={<HomeView />} />
+        <Route
+          path="terms-of-use"
+          element={
+            <Suspense fallback={null}>
+              <TermsOfUse />
+            </Suspense>
+          }
+        />
+        <Route
+          path="privacy-policy"
+          element={
+            <Suspense fallback={null}>
+              <PrivacyPolicy />
+            </Suspense>
+          }
+        />
+        <Route
+          path="geo-access-help"
+          element={
+            <Suspense fallback={null}>
+              <GeoAccessHelp />
+            </Suspense>
+          }
+        />
+      </Route>
+    </Routes>
+    <Toaster position="bottom-right" />
     <Analytics />
-  </QueryClientProvider>
+  </BrowserRouter>
 );

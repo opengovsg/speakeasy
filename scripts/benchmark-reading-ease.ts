@@ -2,10 +2,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { availableParallelism, cpus } from "node:os";
 import { join } from "node:path";
 
-import pLimit from "p-limit";
-import { table } from "table";
-
 import { extractPlainText } from "../src/lib/htmlUtils";
+import { pLimit } from "../src/lib/replacements/p-limit";
+import { formatTable } from "../src/lib/replacements/table";
 import type { GenerateImprovedRequest } from "../src/lib/types";
 import {
   calculateReadability,
@@ -376,7 +375,7 @@ const tableConfig = {
   ],
 };
 
-summaryOut(table([...tableHeader, ...tableRows], tableConfig));
+summaryOut(formatTable([...tableHeader, ...tableRows], tableConfig.columns));
 
 const inputStats = stats(inputREs);
 const inputPassingSec1_2 = countPassingByGrade(inputGrades, PASSING_MAX_GRADE_LEVEL_SEC1_2);

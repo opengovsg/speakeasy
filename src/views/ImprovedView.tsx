@@ -1,12 +1,12 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { sileo } from "sileo";
-import { useBoolean, useTimeout } from "usehooks-ts";
+import { lazy, Suspense, useRef, useState } from "react";
 
 import type { AnimatedModalProps } from "../components/AnimatedModal";
 import type { MethodologyModalProps } from "../components/MethodologyModal";
 import type { StartNewModalProps } from "../components/StartNewModal";
+import { useCopyFeedback, useDialog } from "../hooks/useDialog";
 import { CHANGE_TYPE_LABELS } from "../lib/changeTypes";
 import { lazyWithPreload } from "../lib/lazyWithPreload";
+import { sileo } from "../lib/toast";
 import { useAppStore } from "../stores/appStore";
 import { getEducationLevel } from "../utils/textAnalysis";
 import {
@@ -57,87 +57,24 @@ export const ImprovedView = () => {
     resetAll,
   } = useAppStore();
 
-  const [copiedImproved, setCopiedImproved] = useState(false);
-  useTimeout(
-    () => {
-      setCopiedImproved(false);
-    },
-    copiedImproved ? 2000 : null
-  );
-
-  const {
-    value: isMethodologyModalOpen,
-    setTrue: setIsMethodologyModalOpenTrue,
-    setFalse: setIsMethodologyModalOpenFalse,
-  } = useBoolean(false);
-
-  const [hasEverOpenedMethodologyModal, setHasEverOpenedMethodologyModal] = useState(false);
-
-  const openMethodologyModal = () => {
-    setHasEverOpenedMethodologyModal(true);
-    setIsMethodologyModalOpenTrue();
-  };
-
-  const {
-    value: isStartNewModalOpen,
-    setTrue: setIsStartNewModalOpenTrue,
-    setFalse: setIsStartNewModalOpenFalse,
-  } = useBoolean(false);
-
-  const [hasEverOpenedStartNewModal, setHasEverOpenedStartNewModal] = useState(false);
-
+  const { copied: copiedImproved, markCopied } = useCopyFeedback(2000);
+  const methodology = useDialog();
+  const startNew = useDialog(true);
+  const results = useDialog();
   const startNewCancelRef = useRef<HTMLButtonElement>(null);
 
   const openStartNewModal = () => {
-    setHasEverOpenedStartNewModal(true);
-    setIsStartNewModalOpenTrue();
+    startNew.handleOpen();
     queueMicrotask(() => {
       startNewCancelRef.current?.focus();
     });
   };
 
-  const {
-    value: isResultsModalOpen,
-    setTrue: setIsResultsModalOpenTrue,
-    setFalse: setIsResultsModalOpenFalse,
-  } = useBoolean(false);
-
-  const [hasEverOpenedResultsModal, setHasEverOpenedResultsModal] = useState(false);
-
-  const openResultsModal = () => {
-    setHasEverOpenedResultsModal(true);
-    setIsResultsModalOpenTrue();
-  };
-
   const [textTab, setTextTab] = useState<"original" | "improved">("improved");
 
   const handleConfirmStartNew = () => {
-    setIsStartNewModalOpenFalse();
+    startNew.handleClose();
     resetAll();
-  };
-
-  useEffect(() => {
-    if (!isStartNewModalOpen) {
-      return () => {
-        void 0;
-      };
-    }
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setIsStartNewModalOpenFalse();
-      }
-    };
-
-    window.addEventListener("keydown", onKeyDown);
-
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [isStartNewModalOpen, setIsStartNewModalOpenFalse]);
-
-  const showCopiedFeedback = () => {
-    setCopiedImproved(true);
   };
 
   const handleCopyImproved = async () => {
@@ -153,7 +90,7 @@ export const ImprovedView = () => {
 
       if (!supportsRichClipboard) {
         await navigator.clipboard.writeText(plainText);
-        showCopiedFeedback();
+        markCopied();
 
         return;
       }
@@ -167,7 +104,7 @@ export const ImprovedView = () => {
           "text/plain": textBlob,
         }),
       ]);
-      showCopiedFeedback();
+      markCopied();
     } catch (error) {
       console.error("Failed to copy:", error);
       sileo.error({
@@ -191,8 +128,8 @@ export const ImprovedView = () => {
     improvedVersion,
     metrics,
     onCopyImproved,
-    onOpenMethodology: openMethodologyModal,
-    onOpenResults: openResultsModal,
+    onOpenMethodology: methodology.handleOpen,
+    onOpenResults: results.handleOpen,
     onOpenStartNew: openStartNewModal,
     originalText,
     preloadAnimatedModal,
@@ -213,11 +150,11 @@ export const ImprovedView = () => {
       />
       <ImprovedViewDesktop {...panelProps} changesMade={changesMade} />
 
-      {hasEverOpenedResultsModal ? (
+      {results.isMounted ? (
         <Suspense fallback={null}>
           <AnimatedModal
-            isOpen={isResultsModalOpen}
-            onClose={setIsResultsModalOpenFalse}
+            isOpen={results.isOpen}
+            onClose={results.handleClose}
             title="Reading level & changes"
             titleId="results-modal-title"
             modalKey="results-modal"
@@ -303,20 +240,17 @@ export const ImprovedView = () => {
         </Suspense>
       ) : null}
 
-      {hasEverOpenedMethodologyModal ? (
+      {methodology.isMounted ? (
         <Suspense fallback={null}>
-          <MethodologyModal
-            isOpen={isMethodologyModalOpen}
-            onClose={setIsMethodologyModalOpenFalse}
-          />
+          <MethodologyModal isOpen={methodology.isOpen} onClose={methodology.handleClose} />
         </Suspense>
       ) : null}
 
-      {hasEverOpenedStartNewModal ? (
+      {startNew.isMounted ? (
         <Suspense fallback={null}>
           <StartNewModal
-            isOpen={isStartNewModalOpen}
-            onClose={setIsStartNewModalOpenFalse}
+            isOpen={startNew.isOpen}
+            onClose={startNew.handleClose}
             onConfirm={handleConfirmStartNew}
             onCopyImproved={onCopyImproved}
             copiedImproved={copiedImproved}
