@@ -56,7 +56,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 
 ### Development Tools
 
-- 🔎 **oxlint** + [**Ultracite**](https://www.ultracite.ai/) presets (core, React, type-aware, react-doctor, anti-slop) via `oxlint.config.mts`
+- 🔎 **bun lint** (canary) + [**Ultracite**](https://www.ultracite.ai/) presets (core, React, type-aware, react-doctor, anti-slop) via `oxlint.config.mts`
 - 🎨 **bun fmt** - Formatter (`oxfmt.config.mts`)
 - 🧪 **Bun Test** - Native test runner built into Bun
 - 📐 **bun check** - Native TypeScript type checking (app + API)
@@ -231,7 +231,7 @@ Health check. Returns:
 | `bun run start`           | Start development server (frontend + API)                       |
 | `bun run dev`             | Start frontend only (faster)                                    |
 | `bun run build`           | Build for production                                            |
-| `bun run lint`            | Run linter (`oxlint` + Ultracite presets)                       |
+| `bun run lint`            | Run linter (`bun lint` + Ultracite presets)                     |
 | `bun run lint:fix`        | Lint and auto-fix where possible                                |
 | `bun run format`          | Check formatting (`bun fmt --check`)                            |
 | `bun run format:fix`      | Format code (`bun fmt`)                                         |

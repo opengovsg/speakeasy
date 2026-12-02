@@ -7,10 +7,19 @@ import react from "ultracite/oxlint/react";
 
 const reactDoctor = selectJsPlugins(["react-doctor"]);
 
+// bun lint has no jsdoc rules.
+const coreWithoutJsdoc = {
+  ...core,
+  plugins: core.plugins?.filter((plugin) => plugin !== "jsdoc"),
+  rules: Object.fromEntries(
+    Object.entries(core.rules ?? {}).filter(([rule]) => !rule.startsWith("jsdoc/"))
+  ),
+};
+
 export default defineConfig({
   // oxlint does not carry `env` through `extends`.
   env: core.env,
-  extends: [core, react, antiSlop, reactDoctor, oxlintTailwindcss()],
+  extends: [coreWithoutJsdoc, react, antiSlop, reactDoctor, oxlintTailwindcss()],
   ignorePatterns: [
     ...(core.ignorePatterns ?? []),
     "scripts/benchmark-reading-ease.ts",
@@ -25,7 +34,7 @@ export default defineConfig({
         "**/__tests__/**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}",
       ],
       rules: {
-        // oxlint-tsgolint does not type Bun's expect() matchers.
+        // Type-aware linting does not type Bun's expect() matchers.
         "typescript/no-unsafe-argument": "off",
         "typescript/no-unsafe-assignment": "off",
         "typescript/no-unsafe-call": "off",
