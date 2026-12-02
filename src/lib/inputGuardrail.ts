@@ -46,7 +46,6 @@ export async function checkInputWithGuardrail(plainText: string): Promise<{
   const truncated = plainText.slice(0, GUARDRAIL_INPUT_LIMIT);
 
   const result = await generateStructured({
-    model: "openai/gpt-4o-mini",
     schema: guardrailSchema,
     systemPrompt: GUARDRAIL_SYSTEM_PROMPT,
     temperature: 0.2,
