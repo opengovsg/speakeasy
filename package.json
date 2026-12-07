@@ -32,7 +32,7 @@
     "@tiptap/starter-kit": "^3.23.6",
     "@upstash/redis": "^1.39.0",
     "@vercel/analytics": "^2.0.1",
-    "ai": "^6.0.208",
+    "ai": "^7.1.0",
     "entities": "^7.0.1",
     "hono": "^4.13.14",
     "hono-rate-limiter": "^0.5.4",
