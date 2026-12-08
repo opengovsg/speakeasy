@@ -1,4 +1,10 @@
-import { createGateway, generateText, Output } from "ai";
+import {
+  createGateway,
+  extractJsonMiddleware,
+  generateText,
+  Output,
+  wrapLanguageModel,
+} from "ai";
 import { z } from "zod";
 
 import { env } from "./env";
@@ -13,6 +19,12 @@ export interface GenerateStructuredOptions<T> {
 }
 
 const gateway = createGateway({ apiKey: env.aiGateway.apiKey });
+
+const gatewayLanguageModel = (modelId: string) =>
+  wrapLanguageModel({
+    middleware: extractJsonMiddleware(),
+    model: gateway(modelId),
+  });
 
 /**
  * Call Vercel AI Gateway with the given prompts and schema; returns the parsed object.
@@ -32,12 +44,13 @@ export const generateStructured = async <T>({
     const response = await generateText({
       abortSignal,
       instructions: systemPrompt,
-      model: gateway(model),
+      model: gatewayLanguageModel(model),
       output: Output.object({ schema }),
       prompt: userPrompt,
       providerOptions: {
+        gateway: { has: ["structured-output"] },
         // Luna defaults to medium reasoning. none keeps temperature and skips the think step.
-        openai: { reasoningEffort: "none" },
+        openai: { reasoningEffort: "none", reasoningSummary: null },
       },
       temperature,
     });

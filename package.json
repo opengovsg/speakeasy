@@ -2,6 +2,9 @@
   "name": "SpeakEasy",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "benchmark": "bun run scripts/benchmark-reading-ease.ts",
     "benchmark:generate": "bun run benchmark -- --generate --csv",
