@@ -31,6 +31,7 @@ export const generateStructured = async <T>({
   try {
     const response = await generateText({
       abortSignal,
+      instructions: systemPrompt,
       model: gateway(model),
       output: Output.object({ schema }),
       prompt: userPrompt,
@@ -38,7 +39,6 @@ export const generateStructured = async <T>({
         // Luna defaults to medium reasoning. none keeps temperature and skips the think step.
         openai: { reasoningEffort: "none" },
       },
-      system: systemPrompt,
       temperature,
     });
 
