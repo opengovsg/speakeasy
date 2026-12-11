@@ -4,12 +4,12 @@
  */
 import { getRequestListener } from "@hono/node-server";
 import { scan } from "@promptshield/core";
+import { Cause, Data, Effect, Result, Schema } from "effect";
 import { Hono } from "hono";
 import type { Context } from "hono";
 import { rateLimiter } from "hono-rate-limiter";
 import { cors } from "hono/cors";
 import { createMiddleware } from "hono/factory";
-import { z } from "zod";
 
 import { isAllowedOrigin } from "../src/lib/cors";
 import { env } from "../src/lib/env";
@@ -22,44 +22,23 @@ import {
   containsInjectionPattern,
 } from "../src/lib/promptInjectionBlocklist";
 import { createStore } from "../src/lib/redis";
+import { generateImprovedRequestSchema, issueMessage, jsonObjectSchema } from "../src/lib/schema";
 import type { GenerateImprovedRequest } from "../src/lib/types";
 import { countryFromVercelHeader, isSingaporeOrUnknownCountry } from "../src/lib/vercelGeo";
 import { runAnalysis } from "../src/utils/textAnalysis";
 
 const handle = (app: Hono) => getRequestListener(app.fetch);
 
-const jsonObjectSchema = z.record(z.string(), z.unknown());
-
-const MIN_CONTENT_LENGTH = 10;
-
-// 50KB max text length to prevent abuse
-const MAX_CONTENT_LENGTH = 50_000;
-
 // 100KB max request body size
 const MAX_BODY_SIZE = 100_000;
 
-// Single required field: content (HTML or plain text). Backend derives metrics and uses fixed target level.
-const generateImprovedRequestSchema = z
-  .object({
-    htmlText: z
-      .string()
-      .max(MAX_CONTENT_LENGTH, `Content must not exceed ${MAX_CONTENT_LENGTH} characters`),
-  })
-  .refine((data) => data.htmlText.trim().length >= MIN_CONTENT_LENGTH, {
-    message: `Content must be at least ${MIN_CONTENT_LENGTH} characters (after trimming whitespace)`,
-  });
+const GENERATE_FAILED = "Failed to generate improved version. Please try again later.";
 
-type SlimGenerateImprovedRequest = z.infer<typeof generateImprovedRequestSchema>;
-
-class HttpError extends Error {
-  readonly status: 400 | 413;
-
-  constructor(status: 400 | 413, message: string) {
-    super(message);
-    this.name = "HttpError";
-    this.status = status;
-  }
-}
+class HttpError extends Data.TaggedError("HttpError")<{
+  readonly cause?: unknown;
+  readonly message: string;
+  readonly status: 400 | 413 | 500;
+}> {}
 
 /** Build request for LLM from API payload. Only includes fields used in the prompt. */
 function buildFullRequestFromHtmlText(htmlText: string): GenerateImprovedRequest {
@@ -75,32 +54,34 @@ function buildFullRequestFromHtmlText(htmlText: string): GenerateImprovedRequest
   };
 }
 
-type JsonObject = z.infer<typeof jsonObjectSchema>;
-
 /** Node request (from @hono/node-server). Vercel may set req.body when NODEJS_HELPERS is on. */
+interface JsonRecord {
+  readonly [key: string]: JsonValue;
+}
+
+type JsonValue = string | number | boolean | null | readonly JsonValue[] | JsonRecord;
+
 interface NodeIncoming {
-  body?: string | JsonObject | unknown[] | null;
+  readonly body?: JsonValue;
 }
 
-interface HonoNodeEnv {
-  incoming?: NodeIncoming;
+const honoNodeEnvSchema = Schema.Struct({
+  incoming: Schema.optionalKey(Schema.Unknown),
+});
+
+function isHonoNodeEnv(value: unknown): value is { readonly incoming?: NodeIncoming } {
+  return Result.isSuccess(Schema.decodeUnknownResult(honoNodeEnvSchema)(value));
 }
 
-const honoNodeEnvSchema = z.object({ incoming: z.custom<NodeIncoming>().optional() });
-
-function isHonoNodeEnv(value: unknown): value is HonoNodeEnv {
-  return honoNodeEnvSchema.safeParse(value).success;
-}
-
-function bodyFromNodeIncoming(body: NodeIncoming["body"]): string | null {
+function bodyFromNodeIncoming(body: JsonValue | undefined): string | null {
   if (body === undefined || body === null) {
     return null;
   }
 
-  const asString = z.string().safeParse(body);
+  const asString = Schema.decodeUnknownResult(Schema.String)(body);
 
-  if (asString.success) {
-    return asString.data;
+  if (Result.isSuccess(asString)) {
+    return asString.success;
   }
 
   return JSON.stringify(body);
@@ -115,7 +96,7 @@ async function readRequestBodyText(c: Context): Promise<string> {
   const trimmed = rawText.trim();
 
   if (trimmed.length === 0 && isHonoNodeEnv(c.env)) {
-    const fallback = bodyFromNodeIncoming(c.env.incoming?.body ?? null);
+    const fallback = bodyFromNodeIncoming(c.env.incoming?.body);
 
     if (fallback !== null) {
       rawText = fallback;
@@ -125,62 +106,11 @@ async function readRequestBodyText(c: Context): Promise<string> {
   return rawText;
 }
 
-function assertNonEmptyBody(rawText: string): void {
-  if (rawText.trim().length === 0) {
-    throw new HttpError(
-      400,
-      'Request body is required. Send a POST request with Content-Type: application/json and a JSON body containing htmlText (e.g. {"htmlText": "Your content here"}).'
-    );
-  }
-}
+const INVALID_JSON =
+  'Invalid JSON. Request body must be valid JSON with an htmlText field (e.g. {"htmlText": "Your content here"}).';
 
-function assertBodySize(rawText: string): void {
-  const bodySize = new TextEncoder().encode(rawText).length;
-
-  if (bodySize > MAX_BODY_SIZE) {
-    throw new HttpError(413, `Request body too large. Maximum size is ${MAX_BODY_SIZE} bytes.`);
-  }
-}
-
-function parseJsonBody(rawText: string): JsonObject {
-  let parsed: unknown;
-
-  try {
-    parsed = JSON.parse(rawText);
-  } catch {
-    throw new HttpError(
-      400,
-      'Invalid JSON. Request body must be valid JSON with an htmlText field (e.g. {"htmlText": "Your content here"}).'
-    );
-  }
-
-  const objectResult = jsonObjectSchema.safeParse(parsed);
-
-  if (!objectResult.success) {
-    throw new HttpError(
-      400,
-      'Invalid JSON. Request body must be a JSON object with an htmlText field (e.g. {"htmlText": "Your content here"}).'
-    );
-  }
-
-  return objectResult.data;
-}
-
-function parseGenerateImprovedBody(rawBody: JsonObject): SlimGenerateImprovedRequest {
-  // Validate request body with Zod (slim payload: content only; backend derives metrics and uses fixed target level)
-  const parseResult = generateImprovedRequestSchema.safeParse(rawBody);
-
-  if (!parseResult.success) {
-    const [firstIssue] = parseResult.error.issues;
-    throw new HttpError(400, firstIssue?.message ?? "Invalid request");
-  }
-
-  return parseResult.data;
-}
-
-function computePlainTextForSecurity(htmlText: string): string {
-  return extractPlainTextForSecurity(htmlText);
-}
+const INVALID_JSON_OBJECT =
+  'Invalid JSON. Request body must be a JSON object with an htmlText field (e.g. {"htmlText": "Your content here"}).';
 
 function runSecurityPreflight(htmlText: string, plainText: string): string | null {
   // Reject obvious prompt-injection phrases (plainText has HTML entities decoded
@@ -206,27 +136,62 @@ function runSecurityPreflight(htmlText: string, plainText: string): string | nul
   return null;
 }
 
-async function prepareGenerateImprovedInput(
-  c: Context
-): Promise<{ fullRequest: GenerateImprovedRequest; plainText: string }> {
-  const rawText = await readRequestBodyText(c);
-  assertNonEmptyBody(rawText);
-  assertBodySize(rawText);
+const prepareGenerateImprovedInput = (c: Context) =>
+  Effect.gen(function* readGenerateInput() {
+    const rawText = yield* Effect.tryPromise({
+      catch: (cause) => new HttpError({ cause, message: GENERATE_FAILED, status: 500 }),
+      try: async () => await readRequestBodyText(c),
+    });
 
-  const rawBody = parseJsonBody(rawText);
-  const slimBody = parseGenerateImprovedBody(rawBody);
+    if (rawText.trim().length === 0) {
+      return yield* new HttpError({
+        message:
+          'Request body is required. Send a POST request with Content-Type: application/json and a JSON body containing htmlText (e.g. {"htmlText": "Your content here"}).',
+        status: 400,
+      });
+    }
 
-  const fullRequest = buildFullRequestFromHtmlText(slimBody.htmlText);
-  const plainText = computePlainTextForSecurity(slimBody.htmlText);
+    const bodySize = new TextEncoder().encode(rawText).length;
 
-  const securityError = runSecurityPreflight(slimBody.htmlText, plainText);
+    if (bodySize > MAX_BODY_SIZE) {
+      return yield* new HttpError({
+        message: `Request body too large. Maximum size is ${MAX_BODY_SIZE} bytes.`,
+        status: 413,
+      });
+    }
 
-  if (securityError !== null) {
-    throw new HttpError(400, securityError);
-  }
+    let parsed: unknown;
 
-  return { fullRequest, plainText };
-}
+    try {
+      parsed = JSON.parse(rawText);
+    } catch {
+      return yield* new HttpError({ message: INVALID_JSON, status: 400 });
+    }
+
+    const objectResult = Schema.decodeUnknownResult(jsonObjectSchema)(parsed);
+
+    if (Result.isFailure(objectResult)) {
+      return yield* new HttpError({ message: INVALID_JSON_OBJECT, status: 400 });
+    }
+
+    const parseResult = Schema.decodeUnknownResult(generateImprovedRequestSchema)(
+      objectResult.success
+    );
+
+    if (Result.isFailure(parseResult)) {
+      return yield* new HttpError({ message: issueMessage(parseResult.failure), status: 400 });
+    }
+
+    const fullRequest = buildFullRequestFromHtmlText(parseResult.success.htmlText);
+    const plainText = extractPlainTextForSecurity(parseResult.success.htmlText);
+    const securityError = runSecurityPreflight(parseResult.success.htmlText, plainText);
+
+    if (securityError !== null) {
+      return yield* new HttpError({ message: securityError, status: 400 });
+    }
+
+    return { fullRequest, plainText };
+  });
 
 const app = new Hono().basePath("/api");
 
@@ -443,42 +408,45 @@ app.use(
   bodySizeLimiter
 );
 
+const GUARDRAIL_REJECTED =
+  "Your text appears to contain instructions we can't process. Please submit only the content you want simplified.";
+
 app.post("/generate-improved", async (c) => {
-  try {
-    const { fullRequest, plainText } = await prepareGenerateImprovedInput(c);
+  const program = prepareGenerateImprovedInput(c).pipe(
+    Effect.flatMap(({ fullRequest, plainText }) => runWithGuardrail(fullRequest, plainText)),
+    Effect.map((result) => ({ body: result, status: 200 as const })),
+    Effect.catchCause(
+      (
+        cause
+      ): Effect.Effect<{
+        readonly body: { readonly error: string };
+        readonly status: 400 | 413 | 500;
+      }> => {
+        const error = Cause.squash(cause);
 
-    try {
-      const result = await runWithGuardrail(fullRequest, plainText);
+        if (error instanceof HttpError) {
+          if (error.status === 500) {
+            console.error("Error generating improved version:", error.cause ?? error);
+          }
 
-      return c.json(result);
-    } catch (error) {
-      if (error instanceof GuardrailBlockedError) {
-        return c.json(
-          {
-            error:
-              "Your text appears to contain instructions we can't process. Please submit only the content you want simplified.",
-          },
-          400
-        );
+          return Effect.succeed({ body: { error: error.message }, status: error.status });
+        }
+
+        if (error instanceof GuardrailBlockedError) {
+          return Effect.succeed({ body: { error: GUARDRAIL_REJECTED }, status: 400 });
+        }
+
+        // Log detailed error server-side for debugging (never expose to client)
+        console.error("Error generating improved version:", error);
+
+        return Effect.succeed({ body: { error: GENERATE_FAILED }, status: 500 });
       }
+    )
+  );
 
-      throw error;
-    }
-  } catch (error) {
-    if (error instanceof HttpError) {
-      return c.json({ error: error.message }, error.status);
-    }
+  const result = await Effect.runPromise(program);
 
-    // Log detailed error server-side for debugging (never expose to client)
-    console.error("Error generating improved version:", error);
-
-    return c.json(
-      {
-        error: "Failed to generate improved version. Please try again later.",
-      },
-      500
-    );
-  }
+  return c.json(result.body, result.status);
 });
 
 // Health check endpoint

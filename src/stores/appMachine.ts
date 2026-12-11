@@ -1,13 +1,13 @@
+import { Result, Schema } from "effect";
 import sanitizeHtml from "sanitize-html";
 import { assign, fromPromise, setup } from "xstate";
-import { z } from "zod";
 
 import { generateImprovedText } from "../hooks/useGenerateImproved";
 import { handleApiError } from "../lib/apiErrors";
-import { CHANGE_TYPE_VALUES } from "../lib/changeTypes";
 import type { ChangeType } from "../lib/changeTypes";
 import { convertTextToHTML } from "../lib/htmlUtils";
 import { SANITIZE_HTML_DISPLAY_OPTIONS } from "../lib/sanitizeHtmlConfig";
+import { errorInstanceSchema, improvedOutputSchema } from "../lib/schema";
 import { sileo } from "../lib/toast";
 import type { Replacement } from "../lib/types";
 import { calculateReadability, runAnalysis } from "../utils/textAnalysis";
@@ -120,26 +120,17 @@ const improvedHtml = (raw: string) => {
   return sanitized;
 };
 
-const improvedOutputSchema = z.object({
-  achievedGradeLevel: z.number(),
-  changesMade: z.array(z.enum(CHANGE_TYPE_VALUES)),
-  improvedText: z.string(),
-  replacements: z.array(
-    z.object({
-      original: z.string(),
-      replacement: z.string(),
-      type: z.enum(["jargon", "acronym"]),
-    })
-  ),
-});
-
-const doneEventSchema = z.object({
+const doneEventSchema = Schema.Struct({
   output: improvedOutputSchema,
 });
 
-const failureEventSchema = z.object({
-  error: z.instanceof(Error),
+const failureEventSchema = Schema.Struct({
+  error: errorInstanceSchema,
 });
+
+const decodeDone = Schema.decodeUnknownResult(doneEventSchema);
+
+const decodeFailure = Schema.decodeUnknownResult(failureEventSchema);
 
 const toast = (title: string) => {
   sileo.error({ title });
@@ -150,7 +141,7 @@ const reportFailure = (error: Error) => {
     return;
   }
 
-  if (error.name === "ZodError") {
+  if (error.name === "SchemaError") {
     toast("We couldn't read the improved text. Please try again.");
 
     return;
@@ -178,13 +169,13 @@ export const appMachine = setup({
       text: event.type === "SET_TEXT" ? event.text : "",
     })),
     commitImproved: assign(({ context, event }) => {
-      const parsed = doneEventSchema.safeParse(event);
+      const parsed = decodeDone(event);
 
-      if (!parsed.success) {
+      if (Result.isFailure(parsed)) {
         return {};
       }
 
-      const { output } = parsed.data;
+      const { output } = parsed.success;
 
       const improvedVersion = improvedHtml(output.improvedText);
 
@@ -220,15 +211,18 @@ export const appMachine = setup({
       toast("The improved text came back empty. Please try again.");
     },
     notifyFailure: ({ event }) => {
-      const parsed = failureEventSchema.safeParse(event);
+      const parsed = decodeFailure(event);
 
-      if (!parsed.success) {
+      if (Result.isFailure(parsed)) {
         toast("Something went wrong. Please try again.");
 
         return;
       }
 
-      reportFailure(parsed.data.error);
+      reportFailure(parsed.success.error);
+    },
+    notifyUnreadable: () => {
+      toast("We couldn't read the improved text. Please try again.");
     },
     rememberSubmission: assign({
       submittedText: ({ context }) => context.text,
@@ -255,15 +249,16 @@ export const appMachine = setup({
     canGenerate: ({ context }) => hasDraftText(context.text) && context.metrics !== null,
     hasDraft: ({ context }) => hasDraftText(context.text),
     improvedIsEmpty: ({ event }) => {
-      const parsed = doneEventSchema.safeParse(event);
+      const parsed = decodeDone(event);
 
-      return parsed.success && !hasDraftText(parsed.data.output.improvedText);
+      return Result.isSuccess(parsed) && !hasDraftText(parsed.success.output.improvedText);
     },
     isAbort: ({ event }) => {
-      const parsed = failureEventSchema.safeParse(event);
+      const parsed = decodeFailure(event);
 
-      return parsed.success && parsed.data.error.name === "AbortError";
+      return Result.isSuccess(parsed) && parsed.success.error.name === "AbortError";
     },
+    outputIsUnreadable: ({ event }) => Result.isFailure(decodeDone(event)),
     seedIsAnalyzed: ({ event }) => event.type === "HYDRATE" && event.seed.viewStep === "analyzed",
     seedIsImproved: ({ event }) => event.type === "HYDRATE" && event.seed.viewStep === "improved",
     textIsEmpty: ({ event }) => event.type === "SET_TEXT" && !hasDraftText(event.text),
@@ -310,6 +305,7 @@ export const appMachine = setup({
       invoke: {
         input: ({ context }) => ({ htmlText: context.submittedText }),
         onDone: [
+          { actions: "notifyUnreadable", guard: "outputIsUnreadable", target: "analyzed" },
           { actions: "notifyEmpty", guard: "improvedIsEmpty", target: "analyzed" },
           { actions: "commitImproved", target: "improved" },
         ],

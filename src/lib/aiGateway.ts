@@ -1,12 +1,21 @@
 import { createGateway, generateText, Output } from "ai";
-import { z } from "zod";
+import { Data, Effect, Schema } from "effect";
 
 import { env } from "./env";
+import { toAiSchema } from "./schema";
 
-export interface GenerateStructuredOptions<T> {
+export class ModelOutputError extends Data.TaggedError("ModelOutputError")<{
+  readonly cause?: unknown;
+  readonly message: string;
+}> {}
+
+const UNREADABLE_MODEL_OUTPUT =
+  "Model response could not be parsed. The model may have refused to respond or the response format was invalid.";
+
+export interface GenerateStructuredOptions<A, I> {
   systemPrompt: string;
   userPrompt: string;
-  schema: z.ZodType<T>;
+  schema: Schema.Codec<A, I>;
   model?: string;
   temperature?: number;
   abortSignal?: AbortSignal;
@@ -14,62 +23,62 @@ export interface GenerateStructuredOptions<T> {
 
 const gateway = createGateway({ apiKey: env.aiGateway.apiKey });
 
+const isAbortError = (error: unknown): error is Error =>
+  error instanceof Error && error.name === "AbortError";
+
 /**
  * Call Vercel AI Gateway with the given prompts and schema; returns the parsed object.
  * Prompts and schema are provided by the caller (prompts- and schema-agnostic).
  */
-export const generateStructured = async <T>({
+export const generateStructured = <A, I>({
   systemPrompt,
   userPrompt,
   schema,
   model = "openai/gpt-6-luna",
   temperature = 0.7,
   abortSignal,
-}: GenerateStructuredOptions<T>): Promise<T> => {
-  let raw: unknown;
+}: GenerateStructuredOptions<A, I>): Effect.Effect<A, ModelOutputError | Error> =>
+  Effect.gen(function* requestStructured() {
+    const raw = yield* Effect.tryPromise({
+      catch: (error) => {
+        if (isAbortError(error)) {
+          return error;
+        }
 
-  try {
-    const response = await generateText({
-      abortSignal,
-      model: gateway(model),
-      output: Output.object({ schema }),
-      prompt: userPrompt,
-      providerOptions: {
-        // Luna defaults to medium reasoning. none keeps temperature and skips the think step.
-        openai: { reasoningEffort: "none" },
+        const errorMessage = error instanceof Error ? error.message : "Unknown error";
+
+        return new ModelOutputError({
+          cause: error,
+          message: `Failed to generate structured response: ${errorMessage}`,
+        });
       },
-      system: systemPrompt,
-      temperature,
+      try: async () => {
+        const response = await generateText({
+          abortSignal,
+          model: gateway(model),
+          output: Output.object({ schema: toAiSchema(schema) }),
+          prompt: userPrompt,
+          providerOptions: {
+            // Luna defaults to medium reasoning. none keeps temperature and skips the think step.
+            openai: { reasoningEffort: "none" },
+          },
+          system: systemPrompt,
+          temperature,
+        });
+
+        return response.output;
+      },
     });
 
-    raw = response.output;
-  } catch (error) {
-    // Preserve AbortError so upstream guardrail logic can detect and handle it
-    if (error instanceof Error && error.name === "AbortError") {
-      throw error;
+    if (raw === null) {
+      return yield* new ModelOutputError({ message: UNREADABLE_MODEL_OUTPUT });
     }
 
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
-    throw new Error(`Failed to generate structured response: ${errorMessage}`, { cause: error });
-  }
+    return yield* Schema.decodeUnknownEffect(schema)(raw).pipe(
+      Effect.mapError((error) => {
+        console.error("Schema validation failed:", error.message);
 
-  if (raw === null) {
-    throw new Error(
-      "Model response could not be parsed. The model may have refused to respond or the response format was invalid."
+        return new ModelOutputError({ cause: error, message: UNREADABLE_MODEL_OUTPUT });
+      })
     );
-  }
-
-  const parsed = schema.safeParse(raw);
-
-  if (!parsed.success) {
-    console.error(
-      "Schema validation failed:",
-      JSON.stringify(z.treeifyError(parsed.error), null, 2)
-    );
-    throw new Error(
-      "Model response could not be parsed. The model may have refused to respond or the response format was invalid."
-    );
-  }
-
-  return parsed.data;
-};
+  });

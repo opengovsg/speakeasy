@@ -1,48 +1,15 @@
-/**
- * Environment variable validation and access.
- * Import this module to ensure all required env vars are present.
- */
+import { Result, Schema } from "effect";
 
-import { z } from "zod";
+import { envSchema } from "./schema";
 
-// Schema for environment variables
-const envSchema = z
-  .object({
-    // Vercel AI Gateway — used for AI improvement
-    AI_GATEWAY_API_KEY: z.string().min(1, "AI_GATEWAY_API_KEY is required"),
+const parsed = Schema.decodeUnknownResult(envSchema)(process.env);
 
-    // Upstash Redis (required for rate limiting)
-    // Must be the REST API URL (https://...), NOT the Redis connection string (rediss://...)
-    KV_REST_API_TOKEN: z.string().min(1),
-    KV_REST_API_URL: z.url(),
-    NODE_ENV: z.enum(["development", "production", "test"] as const).default("development"),
-  })
-  .refine(
-    (data) => {
-      if (
-        data.KV_REST_API_URL.startsWith("redis://") ||
-        data.KV_REST_API_URL.startsWith("rediss://")
-      ) {
-        return false;
-      }
-
-      return data.KV_REST_API_URL.startsWith("https://");
-    },
-    {
-      message:
-        "KV_REST_API_URL must be the Upstash REST API URL (https://...). Use the REST URL from the Upstash console, not the Redis connection string (rediss://...).",
-    }
-  );
-
-// Parse and validate environment variables
-const parsed = envSchema.safeParse(process.env);
-
-if (!parsed.success) {
-  console.error("❌ Invalid environment variables:", z.treeifyError(parsed.error));
-  throw new Error(`Invalid environment variables: ${parsed.error.message}`);
+if (Result.isFailure(parsed)) {
+  console.error("❌ Invalid environment variables:", parsed.failure.message);
+  throw new Error(`Invalid environment variables: ${parsed.failure.message}`);
 }
 
-const validatedEnv = parsed.data;
+const validatedEnv = parsed.success;
 
 export const env = {
   NODE_ENV: validatedEnv.NODE_ENV,

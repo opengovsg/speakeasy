@@ -1,31 +1,21 @@
-import { z } from "zod";
+import { Effect, Result, Schema } from "effect";
 
 import { GeoAccessApiError } from "../lib/apiErrors";
 import type { ApiError } from "../lib/apiErrors";
-import { CHANGE_TYPE_VALUES } from "../lib/changeTypes";
 import { GEO_403_TROUBLESHOOT_PATH_HEADER } from "../lib/geoForbiddenResponseHeaders";
 import { calculateGradeLevel } from "../lib/gradeLevel";
 import { extractPlainText } from "../lib/htmlUtils";
+import { aiOutputSchema, apiErrorBodySchema } from "../lib/schema";
 import type { GenerateImprovedApiRequest, GenerateImprovedResponse } from "../lib/types";
-
-/** Schema for the /generate-improved API response (AI object only; client adds achievedGradeLevel). */
-const improveResponseSchema = z.object({
-  changesMade: z.array(z.enum(CHANGE_TYPE_VALUES)),
-  improvedText: z.string(),
-  replacements: z.array(
-    z.object({
-      original: z.string(),
-      replacement: z.string(),
-      type: z.enum(["jargon", "acronym"]),
-    })
-  ),
-});
 
 const DEFAULT_GENERATE_ERROR = "Something went wrong. Please try again.";
 
-const apiErrorBodySchema = z.object({
-  error: z.string().optional(),
-});
+const unreadableOutput = () => {
+  const error = new Error("The improved text could not be read.");
+  error.name = "SchemaError";
+
+  return error;
+};
 
 /**
  * Geo 403 metadata travels in headers so the JSON body is only `{ error }` like other errors.
@@ -39,11 +29,10 @@ async function readGenerateImprovedError(response: Response) {
 
   try {
     const data: unknown = await response.json();
+    const parsed = Schema.decodeUnknownResult(apiErrorBodySchema)(data);
 
-    const parsed = apiErrorBodySchema.safeParse(data);
-
-    if (parsed.success) {
-      const trimmed = parsed.data.error?.trim();
+    if (Result.isSuccess(parsed)) {
+      const trimmed = parsed.success.error?.trim();
 
       if (trimmed !== undefined && trimmed.length > 0) {
         message = trimmed;
@@ -59,36 +48,64 @@ async function readGenerateImprovedError(response: Response) {
 export const generateImprovedText = async (
   request: GenerateImprovedApiRequest,
   signal?: AbortSignal
-): Promise<GenerateImprovedResponse> => {
-  const response = await fetch("/api/generate-improved", {
-    body: JSON.stringify(request),
-    headers: {
-      "Content-Type": "application/json",
-    },
-    method: "POST",
-    signal,
-  });
+): Promise<GenerateImprovedResponse> =>
+  await Effect.runPromise(
+    Effect.gen(function* readImproved() {
+      const response = yield* Effect.tryPromise({
+        catch: (error) => error,
+        try: async () =>
+          await fetch("/api/generate-improved", {
+            body: JSON.stringify(request),
+            headers: {
+              "Content-Type": "application/json",
+            },
+            method: "POST",
+            signal,
+          }),
+      });
 
-  if (!response.ok) {
-    const { message, troubleshootPath } = await readGenerateImprovedError(response);
+      if (!response.ok) {
+        const { message, troubleshootPath } = yield* Effect.promise(
+          async () => await readGenerateImprovedError(response)
+        );
 
-    if (response.status === 403 && troubleshootPath !== undefined && troubleshootPath.length > 0) {
-      throw new GeoAccessApiError(message, troubleshootPath);
-    }
+        if (
+          response.status === 403 &&
+          troubleshootPath !== undefined &&
+          troubleshootPath.length > 0
+        ) {
+          return yield* Effect.fail(new GeoAccessApiError(message, troubleshootPath));
+        }
 
-    const err = new Error(message) satisfies Error & Pick<ApiError, "message">;
-    const apiError: ApiError = Object.assign(err, { status: response.status });
-    throw apiError;
-  }
+        const err = new Error(message) satisfies Error & Pick<ApiError, "message">;
 
-  const result: unknown = await response.json();
-  const output = improveResponseSchema.parse(result);
-  const achievedGradeLevel = calculateGradeLevel(extractPlainText(output.improvedText));
+        return yield* Effect.fail(Object.assign(err, { status: response.status }));
+      }
 
-  return {
-    achievedGradeLevel,
-    changesMade: output.changesMade,
-    improvedText: output.improvedText,
-    replacements: output.replacements,
-  };
-};
+      const result = yield* Effect.tryPromise({
+        catch: () => unreadableOutput(),
+        try: async () => {
+          const data: unknown = await response.json();
+
+          return data;
+        },
+      });
+
+      const output = yield* Schema.decodeUnknownEffect(aiOutputSchema)(result).pipe(
+        Effect.mapError(() => unreadableOutput())
+      );
+
+      const achievedGradeLevel = calculateGradeLevel(extractPlainText(output.improvedText));
+
+      return {
+        achievedGradeLevel,
+        changesMade: [...output.changesMade],
+        improvedText: output.improvedText,
+        replacements: output.replacements.map((item) => ({
+          original: item.original,
+          replacement: item.replacement,
+          type: item.type,
+        })),
+      };
+    })
+  );

@@ -1,31 +1,12 @@
-import { z } from "zod";
+import { Effect } from "effect";
 
 import { LONG_SENTENCE_WORD_THRESHOLD } from "../utils/textAnalysis";
-import { CHANGE_TYPE_VALUES } from "./changeTypes";
+import { aiOutputSchema } from "./schema";
 import type { GenerateImprovedRequest } from "./types";
 
 /** Target: Secondary 1-2 = grade 7-8. Flesch Reading Ease 60+ (higher = easier). */
 const TARGET_AVG_WORDS_PER_SENTENCE = 15;
 const TARGET_READING_EASE_MIN = 60;
-
-/** Schema with .describe() for LLM structured output (AI Gateway). */
-const aiOutputSchema = z.object({
-  changesMade: z
-    .array(z.enum(CHANGE_TYPE_VALUES))
-    .describe("Change types applied (each at most once)."),
-  improvedText: z.string().describe("The improved text with HTML preserved if input was HTML"),
-  replacements: z
-    .array(
-      z.object({
-        original: z.string(),
-        replacement: z.string(),
-        type: z.enum(["jargon", "acronym"] as const),
-      })
-    )
-    .describe("Jargon and acronym replacements"),
-});
-
-type AiOutput = z.infer<typeof aiOutputSchema>;
 
 const buildSystemPrompt = (): string =>
   `You are an expert writing assistant specializing in improving text readability for government and public communications. Your goal is to make text more accessible while maintaining its meaning, accuracy, and professional tone. Content should be understandable for people with cognitive, language, and reading disabilities (e.g. dyslexia, screen reader users).
@@ -118,18 +99,19 @@ You MUST:
  * The client computes achievedGradeLevel from the returned improvedText.
  * Pass abortSignal to allow cancelling when a concurrent guardrail flags the input.
  */
-export const getImprovedText = async (
+export const getImprovedText = (
   request: GenerateImprovedRequest,
   options?: { abortSignal?: AbortSignal }
-): Promise<AiOutput> => {
-  // Lazy import so prompt-builder unit tests don't require env vars.
-  const { generateStructured } = await import("./aiGateway");
+) =>
+  Effect.gen(function* loadImproved() {
+    // Lazy import so prompt-builder unit tests don't require env vars.
+    const { generateStructured } = yield* Effect.promise(async () => await import("./aiGateway"));
 
-  return await generateStructured({
-    abortSignal: options?.abortSignal,
-    schema: aiOutputSchema,
-    systemPrompt: buildSystemPrompt(),
-    temperature: 0.7,
-    userPrompt: buildUserPrompt(request),
+    return yield* generateStructured({
+      abortSignal: options?.abortSignal,
+      schema: aiOutputSchema,
+      systemPrompt: buildSystemPrompt(),
+      temperature: 0.7,
+      userPrompt: buildUserPrompt(request),
+    });
   });
-};
