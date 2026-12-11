@@ -89,6 +89,14 @@ export const AnalyzedViewMobile = ({
                       Reading ease score
                     </div>
                   </div>
+                  <div>
+                    <p className="mb-1 text-[15px] leading-none font-bold text-ink-stat sm:text-[20px]">
+                      {metrics.avgWordsPerSentence.toFixed(1)}
+                    </p>
+                    <div className="text-[12px] font-medium text-ink-secondary sm:text-[14px]">
+                      Avg. words per sentence
+                    </div>
+                  </div>
                 </div>
               ) : (
                 <div className="py-6 text-center">
