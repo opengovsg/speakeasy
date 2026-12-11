@@ -94,6 +94,14 @@ export const AnalyzedViewDesktop = ({
                           Reading ease score
                         </div>
                       </div>
+                      <div>
+                        <p className="mb-1 text-[15px] leading-none font-bold text-ink-stat sm:text-[20px]">
+                          {metrics.avgWordsPerSentence.toFixed(1)}
+                        </p>
+                        <div className="text-[12px] font-medium text-ink-secondary sm:text-[14px]">
+                          Avg. words per sentence
+                        </div>
+                      </div>
                     </div>
                   ) : (
                     <div className="py-6 text-center">
@@ -167,6 +175,14 @@ export const AnalyzedViewDesktop = ({
                       </p>
                       <div className="flex items-center gap-1 text-[12px] font-medium text-ink-secondary sm:text-[14px]">
                         <span>Reading ease score</span>
+                      </div>
+                    </div>
+                    <div>
+                      <p className="mb-1 text-[15px] leading-none font-bold text-ink-stat sm:text-[20px]">
+                        {metrics.avgWordsPerSentence.toFixed(1)}
+                      </p>
+                      <div className="flex items-center gap-1 text-[12px] font-medium text-ink-secondary sm:text-[14px]">
+                        <span>Avg. words per sentence</span>
                       </div>
                     </div>
                   </div>
