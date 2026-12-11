@@ -19,7 +19,10 @@ import {
 } from "../src/lib/contentLimits";
 import { isAllowedOrigin } from "../src/lib/cors";
 import { env } from "../src/lib/env";
-import { GEO_403_TROUBLESHOOT_PATH_HEADER } from "../src/lib/geoForbiddenResponseHeaders";
+import {
+  GEO_403_COUNTRY_HEADER,
+  GEO_403_TROUBLESHOOT_PATH_HEADER,
+} from "../src/lib/geoForbiddenResponseHeaders";
 import { getClientIpFromHeaders } from "../src/lib/getClientIp";
 import { GuardrailBlockedError, runWithGuardrail } from "../src/lib/guardrailRunner";
 import { extractPlainTextForSecurity } from "../src/lib/htmlUtils";
@@ -367,6 +370,7 @@ const enforceSingaporeGeo = createMiddleware(async (c, next) => {
         : `/geo-access-help?country=${encodeURIComponent(country)}`;
 
     c.header(GEO_403_TROUBLESHOOT_PATH_HEADER, troubleshoot);
+    c.header(GEO_403_COUNTRY_HEADER, country ?? "unknown");
 
     return c.json(
       {
