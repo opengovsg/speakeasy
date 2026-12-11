@@ -3,18 +3,19 @@ import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { EditorContent } from "@tiptap/react";
+import { Result, Schema } from "effect";
 import { Check, ChevronDown, ChevronUp, Copy } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { z } from "zod";
 
 import { useBaseEditor } from "../hooks/useBaseEditor";
 import { cn } from "../lib/cn";
+import { replacementSchema } from "../lib/schema";
 import type { Replacement } from "../lib/types";
 import { EditorToolbar } from "./EditorToolbar";
 
 interface ReplacementHighlightData {
-  replacements: Replacement[];
-  originalContent: string;
+  readonly replacements: readonly Replacement[];
+  readonly originalContent: string;
 }
 
 interface ReplacementHighlightState {
@@ -27,15 +28,9 @@ const replacementHighlightPluginKey = new PluginKey<ReplacementHighlightState>(
   "replacementHighlights"
 );
 
-const replacementHighlightDataSchema = z.object({
-  originalContent: z.string(),
-  replacements: z.array(
-    z.object({
-      original: z.string(),
-      replacement: z.string(),
-      type: z.enum(["jargon", "acronym"]),
-    })
-  ),
+const replacementHighlightDataSchema = Schema.Struct({
+  originalContent: Schema.String,
+  replacements: Schema.Array(replacementSchema),
 });
 
 function eventTargetIsElement(target: EventTarget | null): target is HTMLElement {
@@ -153,18 +148,22 @@ const ReplacementHighlights = Extension.create({
         },
         state: {
           apply(tr, oldState) {
-            const parsedReplacement = replacementHighlightDataSchema.safeParse(
+            const parsedReplacement = Schema.decodeUnknownResult(replacementHighlightDataSchema)(
               tr.getMeta(replacementHighlightPluginKey)
             );
 
             // When we receive replacements/originalContent via React, fully recompute.
-            if (parsedReplacement.success) {
-              const meta = parsedReplacement.data;
+            if (Result.isSuccess(parsedReplacement)) {
+              const meta = parsedReplacement.success;
 
               return {
                 decorations: createReplacementDecorations(tr.doc, meta),
                 originalContent: meta.originalContent,
-                replacements: meta.replacements,
+                replacements: meta.replacements.map((item) => ({
+                  original: item.original,
+                  replacement: item.replacement,
+                  type: item.type,
+                })),
               };
             }
 

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { Result, Schema } from "effect";
 
 /** Two ASCII letters A–Z, matching ISO 3166-1 alpha-2 shape (what Vercel sends). */
 const ISO_ALPHA_2 = /^[A-Z]{2}$/u;
@@ -11,13 +11,13 @@ const ISO_ALPHA_2 = /^[A-Z]{2}$/u;
 export function coerceOptionalIsoAlpha2(
   rawQueryValue: string | string[] | null | undefined
 ): string | undefined {
-  const asString = z.string().safeParse(rawQueryValue);
+  const asString = Schema.decodeUnknownResult(Schema.String)(rawQueryValue);
 
-  if (!asString.success) {
+  if (Result.isFailure(asString)) {
     return undefined;
   }
 
-  const code = asString.data.trim().toUpperCase();
+  const code = asString.success.trim().toUpperCase();
 
   if (!ISO_ALPHA_2.test(code)) {
     return undefined;

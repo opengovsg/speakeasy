@@ -3,9 +3,9 @@ import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { EditorContent } from "@tiptap/react";
+import { Result, Schema } from "effect";
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
-import { z } from "zod";
 
 import { useBaseEditor } from "../hooks/useBaseEditor";
 import { cn } from "../lib/cn";
@@ -15,15 +15,15 @@ import { EditorToolbar } from "./EditorToolbar";
 // TipTap schema (StarterKit + heading levels 1–3) aligns with ALLOWED_HTML_TAGS in lib/allowedHtmlTags.ts
 
 interface HighlightData {
-  longSentences: string[];
-  acronyms: string[];
+  readonly longSentences: readonly string[];
+  readonly acronyms: readonly string[];
 }
 
 const highlightPluginKey = new PluginKey<DecorationSet>("analysisHighlights");
 
-const highlightDataSchema = z.object({
-  acronyms: z.array(z.string()),
-  longSentences: z.array(z.string()),
+const highlightDataSchema = Schema.Struct({
+  acronyms: Schema.Array(Schema.String),
+  longSentences: Schema.Array(Schema.String),
 });
 
 // Create decorations by walking through the document
@@ -148,11 +148,13 @@ const AnalysisHighlights = Extension.create({
         },
         state: {
           apply(tr, oldState) {
-            const parsedHighlight = highlightDataSchema.safeParse(tr.getMeta(highlightPluginKey));
+            const parsedHighlight = Schema.decodeUnknownResult(highlightDataSchema)(
+              tr.getMeta(highlightPluginKey)
+            );
 
-            if (parsedHighlight.success) {
+            if (Result.isSuccess(parsedHighlight)) {
               // Rebuild decorations from new highlight data
-              return createDecorations(tr.doc, parsedHighlight.data);
+              return createDecorations(tr.doc, parsedHighlight.success);
             }
 
             // Map existing decorations to new positions if document changed

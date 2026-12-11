@@ -174,6 +174,40 @@ describe("appMachine", () => {
     expect(actor.getSnapshot().context.improvedVersion).toBe("");
   });
 
+  test("an unreadable model payload stays on analysis", async () => {
+    const machine = appMachine.provide({
+      actions: {
+        notifyUnreadable: () => {
+          // This test asserts the transition, not the toast.
+        },
+      },
+      actors: {
+        generateImproved: fromPromise(async (): Promise<GenerateImprovedResponse> => {
+          await Promise.resolve();
+
+          return {
+            achievedGradeLevel: Number.NaN,
+            changesMade: ["simpler_words"],
+            improvedText: "<p>Send the form before the office closes today.</p>",
+            replacements: [],
+          };
+        }),
+      },
+    });
+
+    const actor = createActor(machine);
+
+    actor.start();
+    actor.send({ text: DRAFT, type: "SET_TEXT" });
+    actor.send({ type: "ANALYSE" });
+    actor.send({ type: "GENERATE" });
+
+    await waitFor(actor, (snapshot) => snapshot.matches("analyzed"));
+
+    expect(actor.getSnapshot().context.improvedVersion).toBe("");
+    expect(actor.getSnapshot().context.originalText).toBe("");
+  });
+
   test("editing the improved text drops annotations that described the model output", () => {
     const actor = start();
     actor.send({

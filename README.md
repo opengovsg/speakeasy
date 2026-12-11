@@ -49,7 +49,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 
 ### Utilities
 
-- ✅ **Zod** - Runtime validation for API requests and env
+- ✅ **Effect** - Schema validation, typed errors, and the generate-improved pipeline ([effect.website](https://effect.website))
 - 🧹 **sanitize-html** - HTML sanitization for editor and display
 - 🔤 **entities** - HTML entity encoding/decoding
 - 📎 **tailwind-merge** - Merge Tailwind classes in components

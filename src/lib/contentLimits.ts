@@ -1,5 +1,3 @@
-import { z } from "zod";
-
 /**
  * Caps for POST /api/generate-improved.
  * The guardrail truncates to `maxChars` so a payload cannot sit past the window the API accepts.
@@ -21,16 +19,3 @@ export const RATE_LIMIT_WINDOW_MS = {
   hour: 60 * 60 * 1000,
   minute: 60 * 1000,
 } as const;
-
-export const generateImprovedRequestSchema = z
-  .object({
-    htmlText: z
-      .string()
-      .max(
-        CONTENT_LIMITS.maxChars,
-        `Content must not exceed ${CONTENT_LIMITS.maxChars} characters`
-      ),
-  })
-  .refine((data) => data.htmlText.trim().length >= CONTENT_LIMITS.minChars, {
-    message: `Content must be at least ${CONTENT_LIMITS.minChars} characters (after trimming whitespace)`,
-  });

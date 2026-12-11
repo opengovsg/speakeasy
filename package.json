@@ -33,6 +33,7 @@
     "@upstash/redis": "^1.39.0",
     "@vercel/analytics": "^2.0.1",
     "ai": "^6.0.208",
+    "effect": "^4",
     "entities": "^7.0.1",
     "hono": "^4.13.23",
     "hono-rate-limiter": "^0.5.4",
@@ -42,8 +43,7 @@
     "react-router-dom": "^7.15.0",
     "sanitize-html": "^2.17.3",
     "tailwind-merge": "^3.6.0",
-    "xstate": "^5.33.4",
-    "zod": "^4.4.3"
+    "xstate": "^5.33.4"
   },
   "devDependencies": {
     "@e18e/eslint-plugin": "^0.8.1",
