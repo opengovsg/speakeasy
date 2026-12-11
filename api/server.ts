@@ -369,6 +369,7 @@ const enforceSingaporeGeo = createMiddleware(async (c, next) => {
         ? "/geo-access-help"
         : `/geo-access-help?country=${encodeURIComponent(country)}`;
 
+    c.header(GEO_403_COUNTRY_HEADER, country ?? "unknown");
     c.header(GEO_403_TROUBLESHOOT_PATH_HEADER, troubleshoot);
     c.header(GEO_403_COUNTRY_HEADER, country ?? "unknown");
 
