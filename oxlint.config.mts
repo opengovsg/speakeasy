@@ -1,3 +1,4 @@
+import { recommended } from "@effect/tsgo/oxlint-presets";
 import { defineConfig } from "oxlint";
 import oxlintTailwindcss from "oxlint-tailwindcss/config";
 import antiSlop from "ultracite/oxlint/anti-slop";
@@ -10,7 +11,7 @@ const reactDoctor = selectJsPlugins(["react-doctor"]);
 export default defineConfig({
   // oxlint does not carry `env` through `extends`.
   env: core.env,
-  extends: [core, react, antiSlop, reactDoctor, oxlintTailwindcss()],
+  extends: [core, react, antiSlop, reactDoctor, oxlintTailwindcss(), recommended],
   ignorePatterns: [
     ...(core.ignorePatterns ?? []),
     "scripts/benchmark-reading-ease.ts",
