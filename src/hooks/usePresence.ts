@@ -1,49 +1,53 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
-import { stepPresence } from "../lib/uiMachine";
-import type { PresenceState } from "../lib/uiMachine";
+import { presenceMachine } from "../lib/uiMachine";
+import { useActor } from "./useActor";
 
 /** Keep a node mounted until its exit transition finishes. */
 export function usePresence(open: boolean, ms: number) {
-  const [state, setState] = useState<PresenceState>(open ? "entering" : "closed");
+  const { send, snapshot } = useActor(presenceMachine, (actor) => {
+    if (open) {
+      actor.send({ type: "OPEN" });
+    }
+  });
 
-  if (open && (state === "closed" || state === "exiting")) {
-    setState(stepPresence(state, "open"));
-  } else if (!open && (state === "entering" || state === "open")) {
-    setState(stepPresence(state, "close"));
+  if (open && (snapshot.matches("closed") || snapshot.matches("exiting"))) {
+    send({ type: "OPEN" });
+  } else if (!open && (snapshot.matches("entering") || snapshot.matches("open"))) {
+    send({ type: "CLOSE" });
   }
 
   useEffect(() => {
-    if (state !== "entering") {
+    if (!snapshot.matches("entering")) {
       return () => {
         void 0;
       };
     }
 
     const frame = requestAnimationFrame(() => {
-      setState((current) => stepPresence(current, "entered"));
+      send({ type: "ENTERED" });
     });
 
     return () => {
       cancelAnimationFrame(frame);
     };
-  }, [state]);
+  }, [send, snapshot]);
 
   useEffect(() => {
-    if (state !== "exiting") {
+    if (!snapshot.matches("exiting")) {
       return () => {
         void 0;
       };
     }
 
     const timer = window.setTimeout(() => {
-      setState((current) => stepPresence(current, "exited"));
+      send({ type: "EXITED" });
     }, ms);
 
     return () => {
       window.clearTimeout(timer);
     };
-  }, [ms, state]);
+  }, [ms, send, snapshot]);
 
-  return { present: state !== "closed", shown: state === "open" };
+  return { present: !snapshot.matches("closed"), shown: snapshot.matches("open") };
 }
