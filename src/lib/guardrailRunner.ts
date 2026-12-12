@@ -1,4 +1,4 @@
-import { Data, Effect, Result } from "effect";
+import { Data, Effect, Exit, Result, Scope } from "effect";
 
 import { getImprovedText } from "./generateImproved";
 import type { GenerateImprovedRequest } from "./types";
@@ -20,46 +20,51 @@ const isAbortError = (error: unknown): error is Error =>
  * An abort from that signal, or an unsafe verdict after `main` succeeds, is
  * `GuardrailBlockedError`.
  */
-export const combineGuardrail = <A, E>(
+export const combineGuardrail = <A, E, E2>(
   main: (signal: AbortSignal) => Effect.Effect<A, E>,
-  guardrail: Effect.Effect<{ readonly safe: boolean }, unknown>
+  guardrail: Effect.Effect<{ readonly safe: boolean }, E2>
 ): Effect.Effect<A, E | GuardrailBlockedError> =>
-  Effect.gen(function* runCombined() {
-    const controller = new AbortController();
+  Effect.scoped(
+    Effect.gen(function* runCombined() {
+      const child = yield* Scope.make();
 
-    const guarded = Effect.gen(function* runGuardrail() {
-      const verdict = yield* Effect.result(guardrail);
+      yield* Effect.addFinalizer(() => Scope.close(child, Exit.void));
 
-      if (Result.isFailure(verdict)) {
-        return { safe: true };
-      }
+      const signal = yield* Scope.provide(child)(Effect.abortSignal);
 
-      if (!verdict.success.safe) {
-        controller.abort();
-      }
+      const guarded = Effect.gen(function* runGuardrail() {
+        const verdict = yield* Effect.result(guardrail);
 
-      return verdict.success;
-    });
+        if (Result.isFailure(verdict)) {
+          return { safe: true };
+        }
 
-    const [mainResult, verdict] = yield* Effect.all(
-      [Effect.result(main(controller.signal)), guarded],
-      { concurrency: "unbounded" }
-    );
+        if (!verdict.success.safe) {
+          yield* Scope.close(child, Exit.void);
+        }
 
-    if (!verdict.safe) {
-      return yield* blocked();
-    }
+        return verdict.success;
+      });
 
-    if (Result.isFailure(mainResult)) {
-      if (isAbortError(mainResult.failure)) {
+      const [mainResult, verdict] = yield* Effect.all([Effect.result(main(signal)), guarded], {
+        concurrency: "unbounded",
+      });
+
+      if (!verdict.safe) {
         return yield* blocked();
       }
 
-      return yield* Effect.fail(mainResult.failure);
-    }
+      if (Result.isFailure(mainResult)) {
+        if (isAbortError(mainResult.failure)) {
+          return yield* blocked();
+        }
 
-    return mainResult.success;
-  });
+        return yield* Effect.fail(mainResult.failure);
+      }
+
+      return mainResult.success;
+    })
+  );
 
 /**
  * Run the main readability improvement call together with a guardrail.

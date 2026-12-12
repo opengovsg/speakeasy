@@ -1,7 +1,6 @@
-import { Effect, Result, Schema } from "effect";
+import { Data, Effect, Result, Schema } from "effect";
 
 import { GeoAccessApiError } from "../lib/apiErrors";
-import type { ApiError } from "../lib/apiErrors";
 import { GEO_403_TROUBLESHOOT_PATH_HEADER } from "../lib/geoForbiddenResponseHeaders";
 import { calculateGradeLevel } from "../lib/gradeLevel";
 import { extractPlainText } from "../lib/htmlUtils";
@@ -10,12 +9,23 @@ import type { GenerateImprovedApiRequest, GenerateImprovedResponse } from "../li
 
 const DEFAULT_GENERATE_ERROR = "Something went wrong. Please try again.";
 
-const unreadableOutput = () => {
-  const error = new Error("The improved text could not be read.");
-  error.name = "SchemaError";
+class GenerateImprovedFailure extends Data.TaggedError("GenerateImprovedFailure")<{
+  readonly cause?: unknown;
+  readonly message: string;
+  readonly status?: number;
+}> {}
+
+const isAbortError = (error: unknown): error is Error =>
+  error instanceof Error && error.name === "AbortError";
+
+const namedFailure = (name: "AbortError" | "SchemaError", message: string, cause?: unknown) => {
+  const error = new GenerateImprovedFailure({ cause, message });
+  error.name = name;
 
   return error;
 };
+
+const unreadableOutput = () => namedFailure("SchemaError", "The improved text could not be read.");
 
 /**
  * Geo 403 metadata travels in headers so the JSON body is only `{ error }` like other errors.
@@ -52,7 +62,15 @@ export const generateImprovedText = async (
   await Effect.runPromise(
     Effect.gen(function* readImproved() {
       const response = yield* Effect.tryPromise({
-        catch: (error) => error,
+        catch: (error) => {
+          if (isAbortError(error)) {
+            return namedFailure("AbortError", error.message, error);
+          }
+
+          const message = error instanceof Error ? error.message : DEFAULT_GENERATE_ERROR;
+
+          return new GenerateImprovedFailure({ cause: error, message });
+        },
         try: async () =>
           await fetch("/api/generate-improved", {
             body: JSON.stringify(request),
@@ -77,9 +95,7 @@ export const generateImprovedText = async (
           return yield* Effect.fail(new GeoAccessApiError(message, troubleshootPath));
         }
 
-        const err = new Error(message) satisfies Error & Pick<ApiError, "message">;
-
-        return yield* Effect.fail(Object.assign(err, { status: response.status }));
+        return yield* new GenerateImprovedFailure({ message, status: response.status });
       }
 
       const result = yield* Effect.tryPromise({
