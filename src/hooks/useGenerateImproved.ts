@@ -1,4 +1,4 @@
-import { Data, Effect, Result, Schema } from "effect";
+import { Data, Effect, Option, Result, Schema } from "effect";
 
 import { GeoAccessApiError } from "../lib/apiErrors";
 import { GEO_403_TROUBLESHOOT_PATH_HEADER } from "../lib/geoForbiddenResponseHeaders";
@@ -31,29 +31,36 @@ const unreadableOutput = () => namedFailure("SchemaError", "The improved text co
  * Geo 403 metadata travels in headers so the JSON body is only `{ error }` like other errors.
  * We still call `response.json()` once for the message—`fetch` does not auto-parse bodies.
  */
-async function readGenerateImprovedError(response: Response) {
-  const troubleshootPath =
-    response.headers.get(GEO_403_TROUBLESHOOT_PATH_HEADER)?.trim() ?? undefined;
+const readGenerateImprovedError = (response: Response) =>
+  Effect.gen(function* readErrorBody() {
+    const troubleshootPath =
+      response.headers.get(GEO_403_TROUBLESHOOT_PATH_HEADER)?.trim() ?? undefined;
 
-  let message = DEFAULT_GENERATE_ERROR;
+    const body = yield* Effect.tryPromise({
+      catch: () => new GenerateImprovedFailure({ message: DEFAULT_GENERATE_ERROR }),
+      try: async () => {
+        const data: unknown = await response.json();
 
-  try {
-    const data: unknown = await response.json();
-    const parsed = Schema.decodeUnknownResult(apiErrorBodySchema)(data);
+        return data;
+      },
+    }).pipe(Effect.option);
 
-    if (Result.isSuccess(parsed)) {
-      const trimmed = parsed.success.error?.trim();
+    let message = DEFAULT_GENERATE_ERROR;
 
-      if (trimmed !== undefined && trimmed.length > 0) {
-        message = trimmed;
+    if (Option.isSome(body)) {
+      const parsed = Schema.decodeUnknownResult(apiErrorBodySchema)(body.value);
+
+      if (Result.isSuccess(parsed)) {
+        const trimmed = parsed.success.error?.trim();
+
+        if (trimmed !== undefined && trimmed.length > 0) {
+          message = trimmed;
+        }
       }
     }
-  } catch {
-    // non-JSON body
-  }
 
-  return { message, troubleshootPath };
-}
+    return { message, troubleshootPath };
+  });
 
 export const generateImprovedText = async (
   request: GenerateImprovedApiRequest,
@@ -83,9 +90,7 @@ export const generateImprovedText = async (
       });
 
       if (!response.ok) {
-        const { message, troubleshootPath } = yield* Effect.promise(
-          async () => await readGenerateImprovedError(response)
-        );
+        const { message, troubleshootPath } = yield* readGenerateImprovedError(response);
 
         if (
           response.status === 403 &&
