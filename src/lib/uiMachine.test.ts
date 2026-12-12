@@ -1,48 +1,113 @@
 import { describe, expect, test } from "bun:test";
 
-import { stepCopy, stepDialog, stepPresence } from "./uiMachine";
+import { createActor } from "xstate";
 
-describe("stepPresence", () => {
+import { copyMachine, dialogMachine, presenceMachine } from "./uiMachine";
+
+describe("presenceMachine", () => {
   test("opens through entering and closes through exiting", () => {
-    let state = stepPresence("closed", "open");
+    const actor = createActor(presenceMachine).start();
 
-    expect(state).toBe("entering");
-    state = stepPresence(state, "entered");
-    expect(state).toBe("open");
-    state = stepPresence(state, "close");
-    expect(state).toBe("exiting");
-    state = stepPresence(state, "exited");
-    expect(state).toBe("closed");
+    actor.send({ type: "OPEN" });
+    expect(actor.getSnapshot().matches("entering")).toBe(true);
+
+    actor.send({ type: "ENTERED" });
+    expect(actor.getSnapshot().matches("open")).toBe(true);
+
+    actor.send({ type: "CLOSE" });
+    expect(actor.getSnapshot().matches("exiting")).toBe(true);
+
+    actor.send({ type: "EXITED" });
+    expect(actor.getSnapshot().matches("closed")).toBe(true);
+
+    actor.stop();
+  });
+
+  test("closing while entering skips the open state", () => {
+    const actor = createActor(presenceMachine).start();
+
+    actor.send({ type: "OPEN" });
+    actor.send({ type: "CLOSE" });
+
+    expect(actor.getSnapshot().matches("exiting")).toBe(true);
+    actor.stop();
   });
 
   test("reopening during exit goes back to entering", () => {
-    expect(stepPresence("exiting", "open")).toBe("entering");
+    const actor = createActor(presenceMachine).start();
+
+    actor.send({ type: "OPEN" });
+    actor.send({ type: "ENTERED" });
+    actor.send({ type: "CLOSE" });
+    actor.send({ type: "OPEN" });
+
+    expect(actor.getSnapshot().matches("entering")).toBe(true);
+    actor.stop();
   });
 
   test("ignores events that do not apply", () => {
-    expect(stepPresence("closed", "entered")).toBe("closed");
-    expect(stepPresence("open", "open")).toBe("open");
-    expect(stepPresence("exiting", "entered")).toBe("exiting");
+    const actor = createActor(presenceMachine).start();
+
+    actor.send({ type: "ENTERED" });
+    expect(actor.getSnapshot().matches("closed")).toBe(true);
+
+    actor.send({ type: "OPEN" });
+    actor.send({ type: "ENTERED" });
+    actor.send({ type: "OPEN" });
+    expect(actor.getSnapshot().matches("open")).toBe(true);
+
+    actor.send({ type: "CLOSE" });
+    actor.send({ type: "ENTERED" });
+    expect(actor.getSnapshot().matches("exiting")).toBe(true);
+
+    actor.stop();
   });
 });
 
-describe("stepDialog", () => {
+describe("dialogMachine", () => {
   test("stays unmounted until the first open, then can close and reopen", () => {
-    let state = stepDialog("unmounted", "close");
+    const actor = createActor(dialogMachine).start();
 
-    expect(state).toBe("unmounted");
-    state = stepDialog(state, "open");
-    expect(state).toBe("open");
-    state = stepDialog(state, "close");
-    expect(state).toBe("closed");
-    state = stepDialog(state, "open");
-    expect(state).toBe("open");
+    actor.send({ type: "CLOSE" });
+    expect(actor.getSnapshot().matches("unmounted")).toBe(true);
+
+    actor.send({ type: "OPEN" });
+    expect(actor.getSnapshot().matches("open")).toBe(true);
+
+    actor.send({ type: "CLOSE" });
+    expect(actor.getSnapshot().matches("closed")).toBe(true);
+
+    actor.send({ type: "OPEN" });
+    expect(actor.getSnapshot().matches("open")).toBe(true);
+
+    actor.stop();
   });
 });
 
-describe("stepCopy", () => {
+describe("copyMachine", () => {
   test("copy then clear", () => {
-    expect(stepCopy(stepCopy("idle", "copy"), "clear")).toBe("idle");
-    expect(stepCopy("idle", "clear")).toBe("idle");
+    const actor = createActor(copyMachine).start();
+
+    actor.send({ type: "COPY" });
+    expect(actor.getSnapshot().matches("copied")).toBe(true);
+
+    actor.send({ type: "CLEAR" });
+    expect(actor.getSnapshot().matches("idle")).toBe(true);
+
+    actor.send({ type: "CLEAR" });
+    expect(actor.getSnapshot().matches("idle")).toBe(true);
+
+    actor.stop();
+  });
+
+  test("copy while already copied does not restart the state", () => {
+    const actor = createActor(copyMachine).start();
+
+    actor.send({ type: "COPY" });
+    const copied = actor.getSnapshot();
+    actor.send({ type: "COPY" });
+
+    expect(actor.getSnapshot()).toBe(copied);
+    actor.stop();
   });
 });
