@@ -14,6 +14,7 @@ export function useActor<TLogic extends AnyActorLogic>(
     return started;
   });
 
+  // oxlint-disable-next-line typescript/no-meaningless-void-operator
   void setActor;
 
   const [snapshot, setSnapshot] = useState(() => actor.getSnapshot());
