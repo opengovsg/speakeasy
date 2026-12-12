@@ -11,6 +11,12 @@ import { cors } from "hono/cors";
 import { createMiddleware } from "hono/factory";
 import { z } from "zod";
 
+import {
+  CONTENT_LIMITS,
+  RATE_LIMITS,
+  RATE_LIMIT_WINDOW_MS,
+  generateImprovedRequestSchema,
+} from "../src/lib/contentLimits";
 import { isAllowedOrigin } from "../src/lib/cors";
 import { env } from "../src/lib/env";
 import { GEO_403_TROUBLESHOOT_PATH_HEADER } from "../src/lib/geoForbiddenResponseHeaders";
@@ -29,25 +35,6 @@ import { runAnalysis } from "../src/utils/textAnalysis";
 const handle = (app: Hono) => getRequestListener(app.fetch);
 
 const jsonObjectSchema = z.record(z.string(), z.unknown());
-
-const MIN_CONTENT_LENGTH = 10;
-
-// 50KB max text length to prevent abuse
-const MAX_CONTENT_LENGTH = 50_000;
-
-// 100KB max request body size
-const MAX_BODY_SIZE = 100_000;
-
-// Single required field: content (HTML or plain text). Backend derives metrics and uses fixed target level.
-const generateImprovedRequestSchema = z
-  .object({
-    htmlText: z
-      .string()
-      .max(MAX_CONTENT_LENGTH, `Content must not exceed ${MAX_CONTENT_LENGTH} characters`),
-  })
-  .refine((data) => data.htmlText.trim().length >= MIN_CONTENT_LENGTH, {
-    message: `Content must be at least ${MIN_CONTENT_LENGTH} characters (after trimming whitespace)`,
-  });
 
 type SlimGenerateImprovedRequest = z.infer<typeof generateImprovedRequestSchema>;
 
@@ -137,8 +124,11 @@ function assertNonEmptyBody(rawText: string): void {
 function assertBodySize(rawText: string): void {
   const bodySize = new TextEncoder().encode(rawText).length;
 
-  if (bodySize > MAX_BODY_SIZE) {
-    throw new HttpError(413, `Request body too large. Maximum size is ${MAX_BODY_SIZE} bytes.`);
+  if (bodySize > CONTENT_LIMITS.maxBodyBytes) {
+    throw new HttpError(
+      413,
+      `Request body too large. Maximum size is ${CONTENT_LIMITS.maxBodyBytes} bytes.`
+    );
   }
 }
 
@@ -302,12 +292,10 @@ const getClientIp = (c: Context) =>
 // Per-IP rate limiter: 10 requests per minute per IP
 const perIpMinuteLimiter = rateLimiter({
   keyGenerator: getClientIp,
-  // max 10 requests per window per IP
-  limit: 10,
+  limit: RATE_LIMITS.perIp.perMinute,
   standardHeaders: "draft-6",
   store: createStore("rl:ip:min:"),
-  // 1 minute
-  windowMs: 60 * 1000,
+  windowMs: RATE_LIMIT_WINDOW_MS.minute,
 });
 
 // Global rate limiter: 30 requests per minute across all IPs (DDoS protection)
@@ -315,12 +303,10 @@ const perIpMinuteLimiter = rateLimiter({
 const globalMinuteLimiter = rateLimiter({
   // same key for all requests
   keyGenerator: () => "global",
-  // max 30 requests per window total
-  limit: 30,
+  limit: RATE_LIMITS.global.perMinute,
   standardHeaders: "draft-6",
   store: createStore("rl:global:min:"),
-  // 1 minute
-  windowMs: 60 * 1000,
+  windowMs: RATE_LIMIT_WINDOW_MS.minute,
 });
 
 // =============================================================================
@@ -331,24 +317,20 @@ const globalMinuteLimiter = rateLimiter({
 // Prevents sustained abuse from a single source (~1.67 req/min average)
 const perIpHourLimiter = rateLimiter({
   keyGenerator: getClientIp,
-  // max 100 requests per hour per IP
-  limit: 100,
+  limit: RATE_LIMITS.perIp.perHour,
   standardHeaders: "draft-6",
   store: createStore("rl:ip:hour:"),
-  // 1 hour
-  windowMs: 60 * 60 * 1000,
+  windowMs: RATE_LIMIT_WINDOW_MS.hour,
 });
 
 // Global hourly limiter: 500 requests per hour across all IPs
 // Caps maximum daily API cost exposure (~$360/day at $0.03/request)
 const globalHourLimiter = rateLimiter({
   keyGenerator: () => "global",
-  // max 500 requests per hour total
-  limit: 500,
+  limit: RATE_LIMITS.global.perHour,
   standardHeaders: "draft-6",
   store: createStore("rl:global:hour:"),
-  // 1 hour
-  windowMs: 60 * 60 * 1000,
+  windowMs: RATE_LIMIT_WINDOW_MS.hour,
 });
 
 // =============================================================================
@@ -359,24 +341,20 @@ const globalHourLimiter = rateLimiter({
 // Provides a hard daily quota per user/network source.
 const perIpDayLimiter = rateLimiter({
   keyGenerator: getClientIp,
-  // max 200 requests per day per IP
-  limit: 200,
+  limit: RATE_LIMITS.perIp.perDay,
   standardHeaders: "draft-6",
   store: createStore("rl:ip:day:"),
-  // 24 hours
-  windowMs: 24 * 60 * 60 * 1000,
+  windowMs: RATE_LIMIT_WINDOW_MS.day,
 });
 
 // Global daily limiter: 1,000 requests per day across all IPs
 // Caps absolute daily API cost exposure even under distributed abuse.
 const globalDayLimiter = rateLimiter({
   keyGenerator: () => "global",
-  // max 1,000 requests per day total
-  limit: 1000,
+  limit: RATE_LIMITS.global.perDay,
   standardHeaders: "draft-6",
   store: createStore("rl:global:day:"),
-  // 24 hours
-  windowMs: 24 * 60 * 60 * 1000,
+  windowMs: RATE_LIMIT_WINDOW_MS.day,
 });
 
 const enforceSingaporeGeo = createMiddleware(async (c, next) => {
@@ -409,9 +387,9 @@ const bodySizeLimiter = createMiddleware(async (c, next) => {
   if (contentLength !== undefined && contentLength.length > 0) {
     const size = Math.trunc(Number(contentLength));
 
-    if (!Number.isNaN(size) && size > MAX_BODY_SIZE) {
+    if (!Number.isNaN(size) && size > CONTENT_LIMITS.maxBodyBytes) {
       return c.json(
-        { error: `Request body too large. Maximum size is ${MAX_BODY_SIZE} bytes.` },
+        { error: `Request body too large. Maximum size is ${CONTENT_LIMITS.maxBodyBytes} bytes.` },
         413
       );
     }
