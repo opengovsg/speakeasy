@@ -37,12 +37,15 @@ export const generateStructured = <A, I>({
   model = "openai/gpt-6-luna",
   temperature = 0.7,
   abortSignal,
-}: GenerateStructuredOptions<A, I>): Effect.Effect<A, ModelOutputError | Error> =>
+}: GenerateStructuredOptions<A, I>): Effect.Effect<A, ModelOutputError> =>
   Effect.gen(function* requestStructured() {
     const raw = yield* Effect.tryPromise({
       catch: (error) => {
         if (isAbortError(error)) {
-          return error;
+          const aborted = new ModelOutputError({ cause: error, message: error.message });
+          aborted.name = "AbortError";
+
+          return aborted;
         }
 
         const errorMessage = error instanceof Error ? error.message : "Unknown error";

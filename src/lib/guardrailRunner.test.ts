@@ -1,8 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
-import { Cause, Effect, Exit } from "effect";
+import { Cause, Data, Effect, Exit } from "effect";
 
 import { GuardrailBlockedError, combineGuardrail } from "./guardrailRunner";
+
+class ClassifierDown extends Data.TaggedError("ClassifierDown")<{
+  readonly message: string;
+}> {}
 
 const abortError = () => {
   const error = new Error("aborted");
@@ -75,7 +79,7 @@ describe("combineGuardrail", () => {
   test("fails open when the guardrail itself errors", async () => {
     const program = combineGuardrail(
       () => Effect.succeed("improved"),
-      Effect.fail(new Error("classifier down"))
+      Effect.fail(new ClassifierDown({ message: "classifier down" }))
     );
 
     expect(await Effect.runPromise(program)).toBe("improved");

@@ -160,13 +160,14 @@ const prepareGenerateImprovedInput = (c: Context) =>
       });
     }
 
-    let parsed: unknown;
+    const parsed = yield* Effect.try({
+      catch: () => new HttpError({ message: INVALID_JSON, status: 400 }),
+      try: () => {
+        const value: unknown = JSON.parse(rawText);
 
-    try {
-      parsed = JSON.parse(rawText);
-    } catch {
-      return yield* new HttpError({ message: INVALID_JSON, status: 400 });
-    }
+        return value;
+      },
+    });
 
     const objectResult = Schema.decodeUnknownResult(jsonObjectSchema)(parsed);
 
