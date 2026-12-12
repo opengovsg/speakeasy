@@ -65,6 +65,41 @@ const createDecorations = (
     return entry.docPos;
   };
 
+  const paintMatches = (
+    pattern: string,
+    flags: string,
+    className: string,
+    subject: string,
+    label: string
+  ) => {
+    const matched = Result.try({
+      catch: () => subject,
+      try: () => {
+        const regex = new RegExp(pattern, flags);
+        let match;
+
+        while ((match = regex.exec(fullText)) !== null) {
+          const fromTextIndex = match.index;
+          const toTextIndex = match.index + match[0].length;
+          const fromDocPos = textIndexToDocPos(fromTextIndex);
+          const toDocPos = textIndexToDocPos(toTextIndex - 1);
+
+          if (fromDocPos >= 0 && toDocPos >= 0) {
+            decorations.push(
+              Decoration.inline(fromDocPos, toDocPos + 1, {
+                class: className,
+              })
+            );
+          }
+        }
+      },
+    });
+
+    if (Result.isFailure(matched)) {
+      console.warn(`Invalid regex for ${label}:`, matched.failure);
+    }
+  };
+
   // 1. Long Sentences (Blue Underline) - may span multiple nodes
   for (const sentence of longSentences) {
     if (sentence.length === 0) {
@@ -75,28 +110,7 @@ const createDecorations = (
     const normalizedSentence = sentence.trim().replaceAll(/\s+/gu, " ");
     const pattern = escapeRegExp(normalizedSentence).replaceAll("\\ ", "\\s+");
 
-    try {
-      const regex = new RegExp(pattern, "giu");
-      let match;
-
-      while ((match = regex.exec(fullText)) !== null) {
-        const fromTextIndex = match.index;
-        const toTextIndex = match.index + match[0].length;
-
-        const fromDocPos = textIndexToDocPos(fromTextIndex);
-        const toDocPos = textIndexToDocPos(toTextIndex - 1);
-
-        if (fromDocPos >= 0 && toDocPos >= 0) {
-          decorations.push(
-            Decoration.inline(fromDocPos, toDocPos + 1, {
-              class: "long-sentence-underline",
-            })
-          );
-        }
-      }
-    } catch {
-      console.warn("Invalid regex for long sentence:", sentence);
-    }
+    paintMatches(pattern, "giu", "long-sentence-underline", sentence, "long sentence");
   }
 
   // 2. Acronyms (Yellow Highlight) - single words with word boundaries
@@ -105,31 +119,7 @@ const createDecorations = (
       continue;
     }
 
-    const pattern = `\\b${escapeRegExp(acronym)}\\b`;
-
-    try {
-      // Case sensitive for acronyms
-      const regex = new RegExp(pattern, "gu");
-      let match;
-
-      while ((match = regex.exec(fullText)) !== null) {
-        const fromTextIndex = match.index;
-        const toTextIndex = match.index + match[0].length;
-
-        const fromDocPos = textIndexToDocPos(fromTextIndex);
-        const toDocPos = textIndexToDocPos(toTextIndex - 1);
-
-        if (fromDocPos >= 0 && toDocPos >= 0) {
-          decorations.push(
-            Decoration.inline(fromDocPos, toDocPos + 1, {
-              class: "acronym-highlight",
-            })
-          );
-        }
-      }
-    } catch {
-      console.warn("Invalid regex for acronym:", acronym);
-    }
+    paintMatches(`\\b${escapeRegExp(acronym)}\\b`, "gu", "acronym-highlight", acronym, "acronym");
   }
 
   return DecorationSet.create(doc, decorations);

@@ -4,7 +4,7 @@
  * same schemas through the Standard Schema adapter.
  */
 
-import { Effect, Schema } from "effect";
+import { Effect, Result, Schema } from "effect";
 
 import { CHANGE_TYPE_VALUES } from "./changeTypes";
 
@@ -96,11 +96,16 @@ export const envSchema = Schema.Struct({
         return UPSTASH_REST_URL_MESSAGE;
       }
 
-      try {
-        return new URL(value).protocol === "https:" || UPSTASH_REST_URL_MESSAGE;
-      } catch {
+      const parsed = Result.try({
+        catch: () => UPSTASH_REST_URL_MESSAGE,
+        try: () => new URL(value).protocol === "https:",
+      });
+
+      if (Result.isFailure(parsed) || !parsed.success) {
         return UPSTASH_REST_URL_MESSAGE;
       }
+
+      return true;
     })
   ),
   NODE_ENV: Schema.Literals(["development", "production", "test"]).pipe(
