@@ -2,8 +2,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { availableParallelism, cpus } from "node:os";
 import { join } from "node:path";
 
+import { Cause, Effect, Exit } from "effect";
+
 import { extractPlainText } from "../src/lib/htmlUtils";
-import { pLimit } from "../src/lib/replacements/p-limit";
 import { formatTable } from "../src/lib/replacements/table";
 import type { GenerateImprovedRequest } from "../src/lib/types";
 import {
@@ -205,47 +206,44 @@ async function generateOutputs(items: BenchmarkItem[]): Promise<GeneratedResult[
     return [];
   }
 
-  const summaryOut = (msg: string) => {
-    console.error(msg);
-  };
-  summaryOut(
+  console.error(
     `Generating improved text for ${toGenerate.length} inputs (concurrency ${CONCURRENCY})...`
   );
 
   const { runWithGuardrail } = await import("../src/lib/guardrailRunner");
 
-  const limit = pLimit(CONCURRENCY);
+  return await Effect.runPromise(
+    Effect.forEach(
+      toGenerate,
+      (item) =>
+        Effect.gen(function* generateOne() {
+          yield* Effect.sync(() => {
+            console.error(`  Starting ${item.id}...`);
+          });
 
-  const results = await Promise.all(
-    toGenerate.map(async (item) =>
-      limit(async () => {
-        // Minimal progress log so long runs don't look hung.
-        summaryOut(`  Starting ${item.id}...`);
-        const start = Date.now();
-
-        try {
-          const request = buildFullRequest(item.input);
-          const plainText = extractPlainText(item.input);
-          const result = await runWithGuardrail(request, plainText);
+          const start = Date.now();
+          const exit = yield* Effect.exit(
+            runWithGuardrail(buildFullRequest(item.input), extractPlainText(item.input))
+          );
           const latencyMs = Date.now() - start;
 
-          return {
-            error: undefined as string | undefined,
-            id: item.id,
-            improvedText: result.improvedText,
-            latencyMs,
-          };
-        } catch (error) {
-          const msg = error instanceof Error ? error.message : String(error);
-          const latencyMs = Date.now() - start;
+          if (Exit.isSuccess(exit)) {
+            return {
+              error: undefined,
+              id: item.id,
+              improvedText: exit.value.improvedText,
+              latencyMs,
+            };
+          }
 
-          return { error: msg, id: item.id, improvedText: "", latencyMs };
-        }
-      })
+          const squashed = Cause.squash(exit.cause);
+          const error = squashed instanceof Error ? squashed.message : String(squashed);
+
+          return { error, id: item.id, improvedText: "", latencyMs };
+        }),
+      { concurrency: CONCURRENCY }
     )
   );
-
-  return results;
 }
 
 const generatedResults = shouldGenerate ? await generateOutputs(BENCHMARK_ITEMS) : [];

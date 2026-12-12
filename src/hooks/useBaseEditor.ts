@@ -31,6 +31,8 @@ export const useBaseEditor = ({
   // Some Tiptap integrations treat changes to these options as re-init,
   // which can reset ProseMirror selection/focus on every keystroke.
   const [initialContent, setInitialContent] = useState(content);
+  // Setter stays unused: content is captured once so later prop updates do not reset the editor.
+  // oxlint-disable-next-line typescript/no-meaningless-void-operator
   void setInitialContent;
 
   const onUpdateRef = useRef(onUpdate);
