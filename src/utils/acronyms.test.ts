@@ -37,6 +37,8 @@ describe("isAcronym", () => {
     expect(isAcronym("CPF")).toBe(true);
     expect(isAcronym("LTA")).toBe(true);
     expect(isAcronym("NUS")).toBe(true);
+    // Mixed case is not caught by the ALL-CAPS rule.
+    expect(isAcronym("CareShield")).toBe(true);
   });
 
   test("returns false for file types", () => {
@@ -49,6 +51,9 @@ describe("isAcronym", () => {
     expect(isAcronym("KM")).toBe(false);
     expect(isAcronym("MB")).toBe(false);
     expect(isAcronym("AM")).toBe(false);
+    // Three letters, so the length rule would accept these without the units set.
+    expect(isAcronym("PSI")).toBe(false);
+    expect(isAcronym("RPM")).toBe(false);
   });
 
   test("excludes common words when commonWords set is provided", () => {
@@ -107,5 +112,10 @@ describe("detectAcronymForm", () => {
   test("respects file type and units exclusion", () => {
     expect(detectAcronymForm("PDF")).toBe(null);
     expect(detectAcronymForm("KG")).toBe(null);
+    expect(detectAcronymForm("PSI")).toBe(null);
+  });
+
+  test("returns a mixed-case blacklist entry unchanged", () => {
+    expect(detectAcronymForm("CareShield")).toBe("CareShield");
   });
 });

@@ -108,6 +108,12 @@ describe("isAllowedOrigin", () => {
       delete process.env.VERCEL_URL;
       expect(isAllowedOrigin("https://custom-deployment.vercel.app")).toBe(false);
     });
+
+    test("rejects a different host while VERCEL_URL is set", () => {
+      process.env.VERCEL_URL = "custom-deployment.vercel.app";
+      expect(isAllowedOrigin("https://evil.com")).toBe(false);
+      expect(isAllowedOrigin("https://custom-deployment.vercel.app")).toBe(true);
+    });
   });
 
   describe("rejected origins", () => {
