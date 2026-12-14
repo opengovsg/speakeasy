@@ -21,7 +21,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 - 🚀 **Bun** - Fast JavaScript runtime and package manager
 - ⚛️ **React 19** - UI framework with Vite
 - ⚡ **Vite** - Build tool and dev server for the frontend
-- 🔥 **Hono** - API app in `api/server.ts` (Vercel Node runtime, `export default app.fetch`)
+- 🔥 **Hono** - API app in `src/server/app.ts`, bundled to `api/server.js` for the Vercel Node runtime
 
 ### LLM Integration
 
@@ -112,11 +112,12 @@ bun run dev
 speakeasy/
 ├── .storybook/                # Storybook config (main, preview, Chromatic modes)
 ├── api/
-│   └── server.ts              # Hono API (health, rate limits, POST /generate-improved + SG check)
+│   └── server.js              # Built API bundle (gitignored; `bun run build:api`)
 ├── src/
 │   ├── components/            # React UI (*.stories.tsx for Storybook where present)
 │   ├── constants/             # App constants (e.g. demo content)
 │   ├── hooks/                 # useBaseEditor, useGenerateImproved
+│   ├── server/                # Hono API source (`app.ts`); bundled to `api/server.js`
 │   ├── lib/                   # Shared code (frontend & API)
 │   │   ├── aiGateway.ts       # AI service (Vercel AI Gateway)
 │   │   ├── generateImproved.ts # Prompts + schema for improved-text generation

@@ -6,7 +6,8 @@
   "scripts": {
     "benchmark": "bun run scripts/benchmark-reading-ease.ts",
     "benchmark:generate": "bun run benchmark -- --generate --csv",
-    "build": "vite build",
+    "build": "vite build && bun run build:api",
+    "build:api": "bun build src/server/app.ts --outfile api/server.js --target node --format esm --packages external",
     "build-storybook": "storybook build --output-dir storybook-static",
     "chromatic": "chromatic",
     "dev": "vite",
@@ -15,6 +16,7 @@
     "lint": "oxlint",
     "lint:fix": "oxlint --fix --fix-suggestions",
     "prepare": "bun x lefthook install",
+    "prestart": "bun run build:api",
     "start": "vercel dev",
     "storybook": "storybook dev -p 6006 --no-open",
     "test": "bun test",

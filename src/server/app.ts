@@ -1,5 +1,6 @@
 /**
- * Vercel serverless entry: Hono app for all `/api/*` routes (see vercel.json rewrite).
+ * Vercel serverless app for all `/api/*` routes (see vercel.json rewrite).
+ * Built to `api/server.js` (`bun run build:api`) so Node ESM gets one file.
  * Includes health, CORS/origin checks, rate limits, and POST /generate-improved (with SG geo check).
  */
 import { scan } from "@promptshield/core";
@@ -15,21 +16,21 @@ import {
   RATE_LIMITS,
   RATE_LIMIT_WINDOW_MS,
   generateImprovedRequestSchema,
-} from "../src/lib/contentLimits";
-import { isAllowedOrigin } from "../src/lib/cors";
-import { env } from "../src/lib/env";
-import { GEO_403_TROUBLESHOOT_PATH_HEADER } from "../src/lib/geoForbiddenResponseHeaders";
-import { getClientIpFromHeaders } from "../src/lib/getClientIp";
-import { GuardrailBlockedError, runWithGuardrail } from "../src/lib/guardrailRunner";
-import { extractPlainTextForSecurity } from "../src/lib/htmlUtils";
+} from "../lib/contentLimits";
+import { isAllowedOrigin } from "../lib/cors";
+import { env } from "../lib/env";
+import { GEO_403_TROUBLESHOOT_PATH_HEADER } from "../lib/geoForbiddenResponseHeaders";
+import { getClientIpFromHeaders } from "../lib/getClientIp";
+import { GuardrailBlockedError, runWithGuardrail } from "../lib/guardrailRunner";
+import { extractPlainTextForSecurity } from "../lib/htmlUtils";
 import {
   containsBlocklistedPhrase,
   containsInjectionPattern,
-} from "../src/lib/promptInjectionBlocklist";
-import { createStore } from "../src/lib/redis";
-import type { GenerateImprovedRequest } from "../src/lib/types";
-import { countryFromVercelHeader, isSingaporeOrUnknownCountry } from "../src/lib/vercelGeo";
-import { runAnalysis } from "../src/utils/textAnalysis";
+} from "../lib/promptInjectionBlocklist";
+import { createStore } from "../lib/redis";
+import type { GenerateImprovedRequest } from "../lib/types";
+import { countryFromVercelHeader, isSingaporeOrUnknownCountry } from "../lib/vercelGeo";
+import { runAnalysis } from "../utils/textAnalysis";
 
 const jsonObjectSchema = z.record(z.string(), z.unknown());
 
