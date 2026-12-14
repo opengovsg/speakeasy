@@ -21,6 +21,10 @@ describe("isSingaporeOrUnknownCountry", () => {
     expect(isSingaporeOrUnknownCountry(null)).toBe(true);
   });
 
+  test("allows an empty string", () => {
+    expect(isSingaporeOrUnknownCountry("")).toBe(true);
+  });
+
   test("allows SG", () => {
     expect(isSingaporeOrUnknownCountry("SG")).toBe(true);
   });

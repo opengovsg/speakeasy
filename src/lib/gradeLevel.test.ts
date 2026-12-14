@@ -8,6 +8,8 @@ describe("countSyllables", () => {
     expect(countSyllables("the")).toBe(1);
     expect(countSyllables("dog")).toBe(1);
     expect(countSyllables("a")).toBe(1);
+    // Vowel groups in "aba" would score 2 without the 3-letter early return.
+    expect(countSyllables("aba")).toBe(1);
   });
 
   test("counts vowel groups for longer words", () => {
@@ -57,6 +59,15 @@ describe("calculateGradeLevel", () => {
 
   test("returns 0 for text with no words", () => {
     expect(calculateGradeLevel("...")).toBe(0);
+  });
+
+  test("calculates grade level from sentence length and syllables", () => {
+    const nineteen =
+      "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen.";
+
+    const twenty = `${nineteen.slice(0, -1)} twenty.`;
+
+    expect(calculateGradeLevel(`${nineteen} ${twenty}`)).toBe(11.4);
   });
 
   test("calculates grade level for simple text", () => {

@@ -158,29 +158,19 @@ describe("calculateReadability", () => {
     expect(metrics.sentenceCount).toBe(1);
   });
 
-  test("identifies long sentences", () => {
-    // A sentence with more than 20 words
-    const text =
-      "This is a very long sentence that contains more than twenty words and should be flagged as a long sentence by the readability analysis system.";
+  test("flags a 20-word sentence and pins the readability formulas", () => {
+    const nineteen =
+      "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen.";
 
-    const metrics = calculateReadability(text);
+    const twenty = `${nineteen.slice(0, -1)} twenty.`;
+    const metrics = calculateReadability(`${nineteen} ${twenty}`);
 
+    expect(metrics.sentenceCount).toBe(2);
+    expect(metrics.wordCount).toBe(39);
     expect(metrics.longSentences).toBe(1);
-  });
-
-  test("returns grade level as non-negative number", () => {
-    const text = "Simple text.";
-    const metrics = calculateReadability(text);
-
-    expect(metrics.gradeLevel).toBeGreaterThanOrEqual(0);
-  });
-
-  test("returns reading ease between 0 and 100", () => {
-    const text = "The cat sat on the mat. It was a nice day.";
-    const metrics = calculateReadability(text);
-
-    expect(metrics.readingEase).toBeGreaterThanOrEqual(0);
-    expect(metrics.readingEase).toBeLessThanOrEqual(100);
+    expect(metrics.avgWordsPerSentence).toBe(19.5);
+    expect(metrics.gradeLevel).toBe(11);
+    expect(metrics.readingEase).toBe(48.2117307692308);
   });
 
   test("handles empty text gracefully", () => {
