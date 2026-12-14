@@ -22,7 +22,7 @@ jobs:
         uses: ./tooling/github/setup
 
       - name: Publish Storybook to Chromatic
-        uses: chromaui/action@2f0d984e54aea2fabf88b41e3e0da424af44ede6 # latest
+        uses: chromaui/action@eebcb78905f6b78acdca530daa021bce5502cb90 # latest
         with:
           projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
           buildCommand: bun run build-storybook
