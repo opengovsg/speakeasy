@@ -8,7 +8,7 @@ import { Hono } from "hono";
 import type { Context } from "hono";
 import { rateLimiter } from "hono-rate-limiter";
 import { cors } from "hono/cors";
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 import { z } from "zod";
 
 import {
@@ -223,7 +223,7 @@ const app = new Hono().basePath("/api");
 // Strictly require origin header for all production requests
 // CORS only protects browser clients; non-browser clients (curl, scripts) bypass it entirely
 // This middleware blocks non-browser requests to prevent unauthorized API access
-const originGuard = createMiddleware(async (c, next) => {
+const originGuard = defineMiddleware(async (c, next) => {
   if (env.isProduction) {
     const origin = c.req.header("origin");
 
@@ -265,7 +265,7 @@ app.use(
 // Require Content-Type: application/json to ensure CORS preflight is triggered
 // Simple requests (text/plain, form-urlencoded) bypass preflight and reach the server
 // By requiring application/json, browsers must send OPTIONS first which CORS can block
-const validateContentType = createMiddleware(async (c, next) => {
+const validateContentType = defineMiddleware(async (c, next) => {
   const contentType = c.req.header("content-type");
 
   // Require application/json for POST requests
@@ -357,7 +357,7 @@ const globalDayLimiter = rateLimiter({
   windowMs: RATE_LIMIT_WINDOW_MS.day,
 });
 
-const enforceSingaporeGeo = createMiddleware(async (c, next) => {
+const enforceSingaporeGeo = defineMiddleware(async (c, next) => {
   const country = countryFromVercelHeader(c.req.header("x-vercel-ip-country"));
 
   if (!isSingaporeOrUnknownCountry(country)) {
@@ -381,7 +381,7 @@ const enforceSingaporeGeo = createMiddleware(async (c, next) => {
 });
 
 // Content-Length check middleware to reject oversized requests early
-const bodySizeLimiter = createMiddleware(async (c, next) => {
+const bodySizeLimiter = defineMiddleware(async (c, next) => {
   const contentLength = c.req.header("content-length");
 
   if (contentLength !== undefined && contentLength.length > 0) {
