@@ -2,7 +2,7 @@ import type { Extensions } from "@tiptap/core";
 import { useEditor } from "@tiptap/react";
 import type { Editor } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 interface UseBaseEditorOptions {
   content: string;
@@ -27,19 +27,13 @@ export const useBaseEditor = ({
   onUpdate,
   syncContent = true,
 }: UseBaseEditorOptions) => {
-  // Do not pass `content` directly into `useEditor` options.
-  // Some Tiptap integrations treat changes to these options as re-init,
-  // which can reset ProseMirror selection/focus on every keystroke.
-  // oxlint-disable-next-line react/hook-use-state
-  const [initialContent] = useState(content);
-
   const onUpdateRef = useRef(onUpdate);
   useEffect(() => {
     onUpdateRef.current = onUpdate;
   }, [onUpdate]);
 
   const editor = useEditor({
-    content: initialContent,
+    content,
     editable,
     editorProps: {
       attributes: {
