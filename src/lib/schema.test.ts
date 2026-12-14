@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 
 import { Result, Schema } from "effect";
 
+import { CONTENT_LIMITS } from "./contentLimits";
 import {
-  MAX_CONTENT_LENGTH,
   aiOutputSchema,
   envSchema,
   generateImprovedRequestSchema,
@@ -36,7 +36,7 @@ describe("generateImprovedRequestSchema", () => {
     const tooShort = decode(generateImprovedRequestSchema)({ htmlText: "   short   " });
 
     const tooLong = decode(generateImprovedRequestSchema)({
-      htmlText: "x".repeat(MAX_CONTENT_LENGTH + 1),
+      htmlText: "x".repeat(CONTENT_LIMITS.maxChars + 1),
     });
 
     const missing = decode(generateImprovedRequestSchema)({});

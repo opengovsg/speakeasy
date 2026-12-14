@@ -6,16 +6,14 @@ export function useActor<TLogic extends AnyActorLogic>(
   logic: TLogic,
   boot?: (actor: Actor<TLogic>) => void
 ) {
-  const [actor, setActor] = useState(() => {
+  // oxlint-disable-next-line react/hook-use-state
+  const [actor] = useState(() => {
     const started = createActor(logic);
     started.start();
     boot?.(started);
 
     return started;
   });
-
-  // oxlint-disable-next-line typescript/no-meaningless-void-operator
-  void setActor;
 
   const [snapshot, setSnapshot] = useState(() => actor.getSnapshot());
 

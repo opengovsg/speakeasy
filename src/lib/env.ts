@@ -2,28 +2,40 @@ import { Result, Schema } from "effect";
 
 import { envSchema } from "./schema.js";
 
-const parsed = Schema.decodeUnknownResult(envSchema)(process.env);
-
-if (Result.isFailure(parsed)) {
-  console.error("❌ Invalid environment variables:", parsed.failure.message);
-  throw new Error(`Invalid environment variables: ${parsed.failure.message}`);
+interface Env {
+  readonly NODE_ENV: "development" | "production" | "test";
+  readonly aiGateway: { readonly apiKey: string };
+  readonly isProduction: boolean;
+  readonly upstash: { readonly token: string; readonly url: string };
 }
 
-const validatedEnv = parsed.success;
+const readEnv = (): Env => {
+  const parsed = Schema.decodeUnknownResult(envSchema)(process.env);
 
-export const env = {
-  NODE_ENV: validatedEnv.NODE_ENV,
+  if (Result.isFailure(parsed)) {
+    console.error("❌ Invalid environment variables:", parsed.failure.message);
+    throw new Error(`Invalid environment variables: ${parsed.failure.message}`);
+  }
 
-  // Vercel AI Gateway (https://vercel.com/docs/ai-gateway)
-  aiGateway: {
-    apiKey: validatedEnv.AI_GATEWAY_API_KEY,
-  },
+  const validatedEnv = parsed.success;
 
-  isProduction: validatedEnv.NODE_ENV === "production",
+  return {
+    NODE_ENV: validatedEnv.NODE_ENV,
+    aiGateway: {
+      apiKey: validatedEnv.AI_GATEWAY_API_KEY,
+    },
+    isProduction: validatedEnv.NODE_ENV === "production",
+    upstash: {
+      token: validatedEnv.KV_REST_API_TOKEN,
+      url: validatedEnv.KV_REST_API_URL,
+    },
+  };
+};
 
-  // Upstash Redis (required for rate limiting)
-  upstash: {
-    token: validatedEnv.KV_REST_API_TOKEN,
-    url: validatedEnv.KV_REST_API_URL,
-  },
-} as const;
+let cached: Env | undefined;
+
+export const getEnv = (): Env => {
+  cached ??= readEnv();
+
+  return cached;
+};

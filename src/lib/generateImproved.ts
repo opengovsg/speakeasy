@@ -1,6 +1,5 @@
-import { Effect } from "effect";
-
 import { LONG_SENTENCE_WORD_THRESHOLD } from "../utils/textAnalysis.js";
+import { generateStructured } from "./aiGateway.js";
 import { aiOutputSchema } from "./schema.js";
 import type { GenerateImprovedRequest } from "./types.js";
 
@@ -103,17 +102,10 @@ export const getImprovedText = (
   request: GenerateImprovedRequest,
   options?: { abortSignal?: AbortSignal }
 ) =>
-  Effect.gen(function* loadImproved() {
-    // Lazy import so prompt-builder unit tests don't require env vars.
-    const { generateStructured } = yield* Effect.promise(
-      async () => await import("./aiGateway.js")
-    );
-
-    return yield* generateStructured({
-      abortSignal: options?.abortSignal,
-      schema: aiOutputSchema,
-      systemPrompt: buildSystemPrompt(),
-      temperature: 0.7,
-      userPrompt: buildUserPrompt(request),
-    });
+  generateStructured({
+    abortSignal: options?.abortSignal,
+    schema: aiOutputSchema,
+    systemPrompt: buildSystemPrompt(),
+    temperature: 0.7,
+    userPrompt: buildUserPrompt(request),
   });

@@ -1,7 +1,7 @@
 import { createGateway, generateText, Output } from "ai";
 import { Data, Effect, Schema } from "effect";
 
-import { env } from "./env.js";
+import { getEnv } from "./env.js";
 import { toAiSchema } from "./schema.js";
 
 export class ModelOutputError extends Data.TaggedError("ModelOutputError")<{
@@ -21,7 +21,7 @@ export interface GenerateStructuredOptions<A, I> {
   abortSignal?: AbortSignal;
 }
 
-const gateway = createGateway({ apiKey: env.aiGateway.apiKey });
+const gateway = () => createGateway({ apiKey: getEnv().aiGateway.apiKey });
 
 const isAbortError = (error: unknown): error is Error =>
   error instanceof Error && error.name === "AbortError";
@@ -58,7 +58,7 @@ export const generateStructured = <A, I>({
       try: async () => {
         const response = await generateText({
           abortSignal,
-          model: gateway(model),
+          model: gateway()(model),
           output: Output.object({ schema: toAiSchema(schema) }),
           prompt: userPrompt,
           providerOptions: {

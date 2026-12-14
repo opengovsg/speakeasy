@@ -13,7 +13,7 @@ import { createMiddleware } from "hono/factory";
 
 import { CONTENT_LIMITS, RATE_LIMITS, RATE_LIMIT_WINDOW_MS } from "../src/lib/contentLimits.js";
 import { isAllowedOrigin } from "../src/lib/cors.js";
-import { env } from "../src/lib/env.js";
+import { getEnv } from "../src/lib/env.js";
 import { GEO_403_TROUBLESHOOT_PATH_HEADER } from "../src/lib/geoForbiddenResponseHeaders.js";
 import { getClientIpFromHeaders } from "../src/lib/getClientIp.js";
 import { GuardrailBlockedError, runWithGuardrail } from "../src/lib/guardrailRunner.js";
@@ -31,6 +31,8 @@ import {
 import type { GenerateImprovedRequest } from "../src/lib/types.js";
 import { countryFromVercelHeader, isSingaporeOrUnknownCountry } from "../src/lib/vercelGeo.js";
 import { runAnalysis } from "../src/utils/textAnalysis.js";
+
+const env = getEnv();
 
 const handle = (app: Hono) => getRequestListener(app.fetch);
 
@@ -56,7 +58,6 @@ function buildFullRequestFromHtmlText(htmlText: string): GenerateImprovedRequest
   };
 }
 
-/** Node request (from @hono/node-server). Vercel may set req.body when NODEJS_HELPERS is on. */
 interface JsonRecord {
   readonly [key: string]: JsonValue;
 }
@@ -427,7 +428,6 @@ app.post("/generate-improved", async (c) => {
           return Effect.succeed({ body: { error: GUARDRAIL_REJECTED }, status: 400 });
         }
 
-        // Log detailed error server-side for debugging (never expose to client)
         console.error("Error generating improved version:", error);
 
         return Effect.succeed({ body: { error: GENERATE_FAILED }, status: 500 });

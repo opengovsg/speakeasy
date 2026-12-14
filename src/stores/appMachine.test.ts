@@ -177,9 +177,7 @@ describe("appMachine", () => {
   test("an unreadable model payload stays on analysis", async () => {
     const machine = appMachine.provide({
       actions: {
-        notifyUnreadable: () => {
-          // This test asserts the transition, not the toast.
-        },
+        notifyUnreadable: () => {},
       },
       actors: {
         generateImproved: fromPromise(async (): Promise<GenerateImprovedResponse> => {

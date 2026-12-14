@@ -54,23 +54,18 @@ export const isAllowedOrigin = (origin: string): boolean => {
 
   const { hostname } = parsed.success;
 
-  // Allow localhost for development
   if (hostname === "localhost" || hostname === "127.0.0.1") {
     return true;
   }
 
-  // Allow exact production domains
   if (hostname === PRODUCTION_DOMAIN || hostname === CUSTOM_DOMAIN) {
     return true;
   }
 
-  // Allow Vercel preview deployments matching strict pattern (team-validated)
-  // This prevents malicious projects from other teams exploiting the API
   if (VERCEL_PREVIEW_PATTERN.test(hostname)) {
     return true;
   }
 
-  // Allow the exact current Vercel deployment URL (fallback for edge cases)
   const vercelUrl = process.env.VERCEL_URL;
 
   if (vercelUrl !== undefined && vercelUrl.length > 0 && hostname === vercelUrl) {

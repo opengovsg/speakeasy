@@ -24,7 +24,6 @@ When in doubt about normal editorial or narrative text (e.g. "the minister said 
  */
 export const checkInputWithGuardrail = (plainText: string) =>
   Effect.gen(function* classifyInput() {
-    // Same cap as API htmlText. A shorter window lets a payload sit past the cutoff.
     const truncated = plainText.slice(0, CONTENT_LIMITS.maxChars);
 
     return yield* generateStructured({

@@ -4,8 +4,6 @@
     "target": "ES2020",
     "useDefineForClassFields": true,
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    // Vercel compiles api/server.ts with this config. CommonJS emits require("effect"),
-    // which Lambda rejects because Effect is ESM-only.
     "module": "ESNext",
     "moduleResolution": "bundler",
     "types": ["bun", "node"],

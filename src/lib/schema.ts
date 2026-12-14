@@ -1,18 +1,7 @@
-/**
- * Runtime schemas for untrusted data: env, API bodies, and model output.
- * Decoding uses Effect Schema (https://effect.website). The AI SDK receives the
- * same schemas through the Standard Schema adapter.
- */
-
-import { Effect, Result, Schema } from "effect";
+import { Effect, Result, Schema, SchemaIssue } from "effect";
 
 import { CHANGE_TYPE_VALUES } from "./changeTypes.js";
 import { CONTENT_LIMITS } from "./contentLimits.js";
-
-export const MIN_CONTENT_LENGTH = CONTENT_LIMITS.minChars;
-
-/** Must stay the window both the API and the guardrail classifier see. */
-export const MAX_CONTENT_LENGTH = CONTENT_LIMITS.maxChars;
 
 const UPSTASH_REST_URL_MESSAGE =
   "KV_REST_API_URL must be the Upstash REST API URL (https://...). Use the REST URL from the Upstash console, not the Redis connection string (rediss://...).";
@@ -28,7 +17,6 @@ export const replacementSchema = Schema.Struct({
 const changesMadeSchema = Schema.mutable(Schema.Array(changeTypeSchema));
 const replacementsSchema = Schema.mutable(Schema.Array(replacementSchema));
 
-/** Structured object the model must return, and the body of POST /generate-improved. */
 export const aiOutputSchema = Schema.Struct({
   changesMade: changesMadeSchema.annotate({
     description: "Change types applied (each at most once).",
@@ -41,12 +29,9 @@ export const aiOutputSchema = Schema.Struct({
   }),
 });
 
-/** Actor output: the API object plus the grade the client computes. */
 export const improvedOutputSchema = Schema.Struct({
+  ...aiOutputSchema.fields,
   achievedGradeLevel: Schema.Finite,
-  changesMade: changesMadeSchema,
-  improvedText: Schema.String,
-  replacements: replacementsSchema,
 });
 
 export const guardrailSchema = Schema.Struct({
@@ -69,8 +54,8 @@ export const apiErrorBodySchema = Schema.Struct({
 export const jsonObjectSchema = Schema.Record(Schema.String, Schema.Unknown);
 
 const htmlTextSchema = Schema.String.check(
-  Schema.isMaxLength(MAX_CONTENT_LENGTH, {
-    message: `Content must not exceed ${MAX_CONTENT_LENGTH} characters`,
+  Schema.isMaxLength(CONTENT_LIMITS.maxChars, {
+    message: `Content must not exceed ${CONTENT_LIMITS.maxChars} characters`,
   })
 );
 
@@ -81,8 +66,8 @@ export const generateImprovedRequestSchema = Schema.Struct({
 }).check(
   Schema.makeFilter(
     (data) =>
-      data.htmlText.trim().length >= MIN_CONTENT_LENGTH ||
-      `Content must be at least ${MIN_CONTENT_LENGTH} characters (after trimming whitespace)`
+      data.htmlText.trim().length >= CONTENT_LIMITS.minChars ||
+      `Content must be at least ${CONTENT_LIMITS.minChars} characters (after trimming whitespace)`
   )
 );
 
@@ -118,13 +103,27 @@ export const errorInstanceSchema = Schema.declare<Error>(
   (input): input is Error => input instanceof Error
 );
 
-/** First line of a SchemaError, without the path trailer, for API responses. */
-export const issueMessage = (error: Schema.SchemaError): string => {
-  const [line] = error.message.split("\n");
+const formatIssue = SchemaIssue.makeFormatterDefault();
 
-  return line !== undefined && line.length > 0 ? line : "Invalid request";
+const messageIssue = (issue: SchemaIssue.Issue): SchemaIssue.Issue => {
+  if (issue._tag === "Pointer" || issue._tag === "Encoding") {
+    return messageIssue(issue.issue);
+  }
+
+  if (issue._tag === "Composite" || issue._tag === "AnyOf") {
+    const [first] = issue.issues;
+
+    return first === undefined ? issue : messageIssue(first);
+  }
+
+  return issue;
 };
 
-/** Effect Schema as a Standard Schema the Vercel AI SDK can send and validate. */
+export const issueMessage = (error: Schema.SchemaError): string => {
+  const text = formatIssue(messageIssue(error.issue));
+
+  return text.length > 0 ? text : "Invalid request";
+};
+
 export const toAiSchema = <A, I>(schema: Schema.Codec<A, I>) =>
   Schema.toStandardSchemaV1(Schema.toStandardJSONSchemaV1(schema));

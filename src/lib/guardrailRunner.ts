@@ -1,6 +1,7 @@
 import { Data, Effect, Exit, Result, Scope } from "effect";
 
 import { getImprovedText } from "./generateImproved.js";
+import { checkInputWithGuardrail } from "./inputGuardrail.js";
 import type { GenerateImprovedRequest } from "./types.js";
 
 export class GuardrailBlockedError extends Data.TaggedError("GuardrailBlockedError")<{
@@ -12,17 +13,9 @@ const blocked = () => new GuardrailBlockedError({ message: "blocked-by-guardrail
 const isAbortError = (error: unknown): error is Error =>
   error instanceof Error && error.name === "AbortError";
 
-/**
- * Run `main` together with a guardrail verdict.
- *
- * The guardrail and the main effect start together. An unsafe verdict aborts
- * `main` through the signal passed to it. A guardrail failure fails open.
- * An abort from that signal, or an unsafe verdict after `main` succeeds, is
- * `GuardrailBlockedError`.
- */
-export const combineGuardrail = <A, E, E2>(
+export const combineGuardrail = <A, E>(
   main: (signal: AbortSignal) => Effect.Effect<A, E>,
-  guardrail: Effect.Effect<{ readonly safe: boolean }, E2>
+  guardrail: Effect.Effect<{ readonly safe: boolean }>
 ): Effect.Effect<A, E | GuardrailBlockedError> =>
   Effect.scoped(
     Effect.gen(function* runCombined() {
@@ -33,17 +26,13 @@ export const combineGuardrail = <A, E, E2>(
       const signal = yield* Scope.provide(child)(Effect.abortSignal);
 
       const guarded = Effect.gen(function* runGuardrail() {
-        const verdict = yield* Effect.result(guardrail);
+        const verdict = yield* guardrail;
 
-        if (Result.isFailure(verdict)) {
-          return { safe: true };
-        }
-
-        if (!verdict.success.safe) {
+        if (!verdict.safe) {
           yield* Scope.close(child, Exit.void);
         }
 
-        return verdict.success;
+        return verdict;
       });
 
       const [mainResult, verdict] = yield* Effect.all([Effect.result(main(signal)), guarded], {
@@ -66,19 +55,8 @@ export const combineGuardrail = <A, E, E2>(
     })
   );
 
-/**
- * Run the main readability improvement call together with a guardrail.
- * See `combineGuardrail` for the abort and fail-open rules.
- */
 export const runWithGuardrail = (request: GenerateImprovedRequest, plainText: string) =>
-  Effect.gen(function* loadAndRun() {
-    // Lazy so unit tests of combineGuardrail do not load env validation.
-    const { checkInputWithGuardrail } = yield* Effect.promise(
-      async () => await import("./inputGuardrail.js")
-    );
-
-    return yield* combineGuardrail(
-      (signal) => getImprovedText(request, { abortSignal: signal }),
-      checkInputWithGuardrail(plainText)
-    );
-  });
+  combineGuardrail(
+    (signal) => getImprovedText(request, { abortSignal: signal }),
+    checkInputWithGuardrail(plainText).pipe(Effect.orElseSucceed(() => ({ safe: true })))
+  );

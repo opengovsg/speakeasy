@@ -76,10 +76,12 @@ describe("combineGuardrail", () => {
     expect(Exit.isFailure(exit)).toBe(true);
   });
 
-  test("fails open when the guardrail itself errors", async () => {
+  test("fails open when a guardrail error is recovered before combining", async () => {
     const program = combineGuardrail(
       () => Effect.succeed("improved"),
-      Effect.fail(new ClassifierDown({ message: "classifier down" }))
+      Effect.fail(new ClassifierDown({ message: "classifier down" })).pipe(
+        Effect.orElseSucceed(() => ({ safe: true }))
+      )
     );
 
     expect(await Effect.runPromise(program)).toBe("improved");
