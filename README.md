@@ -112,7 +112,7 @@ bun run dev
 speakeasy/
 ├── .storybook/                # Storybook config (main, preview, Chromatic modes)
 ├── api/
-│   └── server.js              # Built API bundle (gitignored; `bun run build:api`)
+│   └── server.js              # Built API bundle (`bun run build:api`)
 ├── src/
 │   ├── components/            # React UI (*.stories.tsx for Storybook where present)
 │   ├── constants/             # App constants (e.g. demo content)

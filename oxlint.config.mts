@@ -15,6 +15,7 @@ export default defineConfig({
     ...(core.ignorePatterns ?? []),
     "scripts/benchmark-reading-ease.ts",
     "scripts/benchmark-inputs/**",
+    "api/server.js",
   ],
   jsPlugins: [...(reactDoctor.jsPlugins ?? []), "@e18e/eslint-plugin", "oxlint-tailwindcss"],
   options: { typeAware: true },
