@@ -2,7 +2,6 @@
  * Vercel serverless entry: Hono app for all `/api/*` routes (see vercel.json rewrite).
  * Includes health, CORS/origin checks, rate limits, and POST /generate-improved (with SG geo check).
  */
-import { handle } from "@hono/vercel";
 import { scan } from "@promptshield/core";
 import { Hono } from "hono";
 import type { Context } from "hono";
@@ -464,4 +463,4 @@ export const config = {
   runtime: "nodejs",
 };
 
-export default handle(app);
+export default app.fetch;

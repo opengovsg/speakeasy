@@ -21,7 +21,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 - 🚀 **Bun** - Fast JavaScript runtime and package manager
 - ⚛️ **React 19** - UI framework with Vite
 - ⚡ **Vite** - Build tool and dev server for the frontend
-- 🔥 **Hono** - API app in `api/server.ts` (Vercel Node runtime via `@hono/vercel`)
+- 🔥 **Hono** - API app in `api/server.ts` (Vercel Node runtime, `export default app.fetch`)
 
 ### LLM Integration
 
