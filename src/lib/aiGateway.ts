@@ -1,8 +1,8 @@
 import { createGateway, generateText, Output } from "ai";
 import { Data, Effect, Schema } from "effect";
 
-import { env } from "./env";
-import { toAiSchema } from "./schema";
+import { env } from "./env.js";
+import { toAiSchema } from "./schema.js";
 
 export class ModelOutputError extends Data.TaggedError("ModelOutputError")<{
   readonly cause?: unknown;

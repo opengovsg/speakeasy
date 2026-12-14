@@ -1,8 +1,8 @@
 import { Effect } from "effect";
 
-import { generateStructured } from "./aiGateway";
-import { CONTENT_LIMITS } from "./contentLimits";
-import { guardrailSchema } from "./schema";
+import { generateStructured } from "./aiGateway.js";
+import { CONTENT_LIMITS } from "./contentLimits.js";
+import { guardrailSchema } from "./schema.js";
 
 const GUARDRAIL_SYSTEM_PROMPT = `You are a security classifier for a readability-improvement service. You will receive content that a user submitted to be simplified for readability.
 

@@ -1,4 +1,4 @@
-import { allWhitelistedWords } from "./allWhitelistedWords";
+import { allWhitelistedWords } from "./allWhitelistedWords.js";
 
 // Function words that should not be checked for jargon
 // These are basic grammar words, not vocabulary

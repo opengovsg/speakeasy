@@ -1,8 +1,8 @@
 import { Effect } from "effect";
 
-import { LONG_SENTENCE_WORD_THRESHOLD } from "../utils/textAnalysis";
-import { aiOutputSchema } from "./schema";
-import type { GenerateImprovedRequest } from "./types";
+import { LONG_SENTENCE_WORD_THRESHOLD } from "../utils/textAnalysis.js";
+import { aiOutputSchema } from "./schema.js";
+import type { GenerateImprovedRequest } from "./types.js";
 
 /** Target: Secondary 1-2 = grade 7-8. Flesch Reading Ease 60+ (higher = easier). */
 const TARGET_AVG_WORDS_PER_SENTENCE = 15;
@@ -105,7 +105,9 @@ export const getImprovedText = (
 ) =>
   Effect.gen(function* loadImproved() {
     // Lazy import so prompt-builder unit tests don't require env vars.
-    const { generateStructured } = yield* Effect.promise(async () => await import("./aiGateway"));
+    const { generateStructured } = yield* Effect.promise(
+      async () => await import("./aiGateway.js")
+    );
 
     return yield* generateStructured({
       abortSignal: options?.abortSignal,

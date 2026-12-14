@@ -11,22 +11,26 @@ import { rateLimiter } from "hono-rate-limiter";
 import { cors } from "hono/cors";
 import { createMiddleware } from "hono/factory";
 
-import { CONTENT_LIMITS, RATE_LIMITS, RATE_LIMIT_WINDOW_MS } from "../src/lib/contentLimits";
-import { isAllowedOrigin } from "../src/lib/cors";
-import { env } from "../src/lib/env";
-import { GEO_403_TROUBLESHOOT_PATH_HEADER } from "../src/lib/geoForbiddenResponseHeaders";
-import { getClientIpFromHeaders } from "../src/lib/getClientIp";
-import { GuardrailBlockedError, runWithGuardrail } from "../src/lib/guardrailRunner";
-import { extractPlainTextForSecurity } from "../src/lib/htmlUtils";
+import { CONTENT_LIMITS, RATE_LIMITS, RATE_LIMIT_WINDOW_MS } from "../src/lib/contentLimits.js";
+import { isAllowedOrigin } from "../src/lib/cors.js";
+import { env } from "../src/lib/env.js";
+import { GEO_403_TROUBLESHOOT_PATH_HEADER } from "../src/lib/geoForbiddenResponseHeaders.js";
+import { getClientIpFromHeaders } from "../src/lib/getClientIp.js";
+import { GuardrailBlockedError, runWithGuardrail } from "../src/lib/guardrailRunner.js";
+import { extractPlainTextForSecurity } from "../src/lib/htmlUtils.js";
 import {
   containsBlocklistedPhrase,
   containsInjectionPattern,
-} from "../src/lib/promptInjectionBlocklist";
-import { createStore } from "../src/lib/redis";
-import { generateImprovedRequestSchema, issueMessage, jsonObjectSchema } from "../src/lib/schema";
-import type { GenerateImprovedRequest } from "../src/lib/types";
-import { countryFromVercelHeader, isSingaporeOrUnknownCountry } from "../src/lib/vercelGeo";
-import { runAnalysis } from "../src/utils/textAnalysis";
+} from "../src/lib/promptInjectionBlocklist.js";
+import { createStore } from "../src/lib/redis.js";
+import {
+  generateImprovedRequestSchema,
+  issueMessage,
+  jsonObjectSchema,
+} from "../src/lib/schema.js";
+import type { GenerateImprovedRequest } from "../src/lib/types.js";
+import { countryFromVercelHeader, isSingaporeOrUnknownCountry } from "../src/lib/vercelGeo.js";
+import { runAnalysis } from "../src/utils/textAnalysis.js";
 
 const handle = (app: Hono) => getRequestListener(app.fetch);
 

@@ -1,11 +1,11 @@
 import { decodeHTML } from "entities";
 import sanitizeHtml from "sanitize-html";
 
-import { SANITIZE_HTML_ANALYSIS_OPTIONS } from "../lib/sanitizeHtmlConfig";
-import { detectAcronymForm } from "./acronyms";
-import { allWhitelistedWords } from "./allWhitelistedWords";
-import { getWords } from "./getWords";
-import { countSyllables, detectJargon } from "./jargon";
+import { SANITIZE_HTML_ANALYSIS_OPTIONS } from "../lib/sanitizeHtmlConfig.js";
+import { detectAcronymForm } from "./acronyms.js";
+import { allWhitelistedWords } from "./allWhitelistedWords.js";
+import { getWords } from "./getWords.js";
+import { countSyllables, detectJargon } from "./jargon.js";
 
 const BLOCK_ELEMENT_TAG_NAME_RE = /^(?<tagName>H[1-6]|P|LI|BLOCKQUOTE|DIV|UL|OL)$/u;
 const PUNCTUATION_ONLY_SENTENCE_RE = /^[.\-_*=…]+$/u;
@@ -303,7 +303,7 @@ export const getSentences = (text: string): string[] => {
  * - Input: "Budget 2025"
  * - Output: ["Budget", "2025"] (includes year)
  */
-export { getWords } from "./getWords";
+export { getWords } from "./getWords.js";
 
 interface PlainTextAnalysisResult {
   metrics: ReadabilityMetrics;

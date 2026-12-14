@@ -6,8 +6,8 @@
 
 import { Effect, Result, Schema } from "effect";
 
-import { CHANGE_TYPE_VALUES } from "./changeTypes";
-import { CONTENT_LIMITS } from "./contentLimits";
+import { CHANGE_TYPE_VALUES } from "./changeTypes.js";
+import { CONTENT_LIMITS } from "./contentLimits.js";
 
 export const MIN_CONTENT_LENGTH = CONTENT_LIMITS.minChars;
 

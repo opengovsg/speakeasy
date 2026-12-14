@@ -1,7 +1,7 @@
 import { Data, Effect, Exit, Result, Scope } from "effect";
 
-import { getImprovedText } from "./generateImproved";
-import type { GenerateImprovedRequest } from "./types";
+import { getImprovedText } from "./generateImproved.js";
+import type { GenerateImprovedRequest } from "./types.js";
 
 export class GuardrailBlockedError extends Data.TaggedError("GuardrailBlockedError")<{
   readonly message: string;
@@ -74,7 +74,7 @@ export const runWithGuardrail = (request: GenerateImprovedRequest, plainText: st
   Effect.gen(function* loadAndRun() {
     // Lazy so unit tests of combineGuardrail do not load env validation.
     const { checkInputWithGuardrail } = yield* Effect.promise(
-      async () => await import("./inputGuardrail")
+      async () => await import("./inputGuardrail.js")
     );
 
     return yield* combineGuardrail(
