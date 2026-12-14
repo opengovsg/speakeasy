@@ -2,7 +2,7 @@
  * Vercel serverless entry: Hono app for all `/api/*` routes (see vercel.json rewrite).
  * Includes health, CORS/origin checks, rate limits, and POST /generate-improved (with SG geo check).
  */
-import { getRequestListener } from "@hono/node-server";
+import { handle } from "@hono/vercel";
 import { scan } from "@promptshield/core";
 import { Hono } from "hono";
 import type { Context } from "hono";
@@ -31,8 +31,6 @@ import { createStore } from "../src/lib/redis";
 import type { GenerateImprovedRequest } from "../src/lib/types";
 import { countryFromVercelHeader, isSingaporeOrUnknownCountry } from "../src/lib/vercelGeo";
 import { runAnalysis } from "../src/utils/textAnalysis";
-
-const handle = (app: Hono) => getRequestListener(app.fetch);
 
 const jsonObjectSchema = z.record(z.string(), z.unknown());
 
@@ -64,7 +62,7 @@ function buildFullRequestFromHtmlText(htmlText: string): GenerateImprovedRequest
 
 type JsonObject = z.infer<typeof jsonObjectSchema>;
 
-/** Node request (from @hono/node-server). Vercel may set req.body when NODEJS_HELPERS is on. */
+/** Legacy Node request shape when NODEJS_HELPERS is on (Vercel Node adapter). */
 interface NodeIncoming {
   body?: string | JsonObject | unknown[] | null;
 }
