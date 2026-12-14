@@ -39,10 +39,19 @@ describe("SANITIZE_HTML_DISPLAY_OPTIONS", () => {
 
   test("allows only http, https, mailto on links", () => {
     const scriptUrl = ["java", "script:", "alert(1)"].join("");
-    const html = `<a href="https://example.com">OK</a><a href="${scriptUrl}">Bad</a>`;
+    const html = `<a href="https://example.com">OK</a><a href="http://example.com">H</a><a href="mailto:a@b.co">M</a><a href="${scriptUrl}">Bad</a>`;
     const out = sanitizeHtml(html, SANITIZE_HTML_DISPLAY_OPTIONS);
     expect(out).toContain("https://example.com");
+    expect(out).toContain("http://example.com");
+    expect(out).toContain("mailto:a@b.co");
     expect(out).not.toContain(["java", "script:"].join(""));
+  });
+
+  test("strips tags outside the allowlist", () => {
+    const html = "<p>OK</p><table><tr><td>Cell</td></tr></table>";
+    const out = sanitizeHtml(html, SANITIZE_HTML_DISPLAY_OPTIONS);
+    expect(out).toContain("<p>");
+    expect(out).not.toContain("<table");
   });
 });
 
@@ -68,5 +77,12 @@ describe("SANITIZE_HTML_ANALYSIS_OPTIONS", () => {
     const html = '<p onclick="evil()">OK</p>';
     const out = sanitizeHtml(html, SANITIZE_HTML_ANALYSIS_OPTIONS);
     expect(out).not.toContain("onclick");
+  });
+
+  test("strips tags outside the allowlist", () => {
+    const html = "<p>OK</p><table><tr><td>Cell</td></tr></table>";
+    const out = sanitizeHtml(html, SANITIZE_HTML_ANALYSIS_OPTIONS);
+    expect(out).toContain("<p>");
+    expect(out).not.toContain("<table");
   });
 });

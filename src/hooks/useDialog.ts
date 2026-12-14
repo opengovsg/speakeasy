@@ -1,22 +1,24 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect } from "react";
 
-import { stepCopy, stepDialog } from "../lib/uiMachine";
-import type { CopyState, DialogState } from "../lib/uiMachine";
+import { copyMachine, dialogMachine } from "../lib/uiMachine";
+import { useActor } from "./useActor";
 
 /** Lazy dialog: unmounted until first open, then stays mounted so it can animate closed. */
 export function useDialog(closeOnEscape = false) {
-  const [state, setState] = useState<DialogState>("unmounted");
+  const { send, snapshot } = useActor(dialogMachine);
 
   const open = useCallback(() => {
-    setState((current) => stepDialog(current, "open"));
-  }, []);
+    send({ type: "OPEN" });
+  }, [send]);
 
   const close = useCallback(() => {
-    setState((current) => stepDialog(current, "close"));
-  }, []);
+    send({ type: "CLOSE" });
+  }, [send]);
+
+  const isOpen = snapshot.matches("open");
 
   useEffect(() => {
-    if (!closeOnEscape || state !== "open") {
+    if (!closeOnEscape || !isOpen) {
       return () => {
         void 0;
       };
@@ -33,39 +35,40 @@ export function useDialog(closeOnEscape = false) {
     return () => {
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [close, closeOnEscape, state]);
+  }, [close, closeOnEscape, isOpen]);
 
   return {
     handleClose: close,
     handleOpen: open,
-    isMounted: state !== "unmounted",
-    isOpen: state === "open",
+    isMounted: !snapshot.matches("unmounted"),
+    isOpen,
   };
 }
 
 /** Clipboard confirmation that returns to idle after `ms`. */
 export function useCopyFeedback(ms: number) {
-  const [state, setState] = useState<CopyState>("idle");
+  const { send, snapshot } = useActor(copyMachine);
+  const copied = snapshot.matches("copied");
 
   useEffect(() => {
-    if (state !== "copied") {
+    if (!copied) {
       return () => {
         void 0;
       };
     }
 
     const timeoutId = window.setTimeout(() => {
-      setState((current) => stepCopy(current, "clear"));
+      send({ type: "CLEAR" });
     }, ms);
 
     return () => {
       window.clearTimeout(timeoutId);
     };
-  }, [ms, state]);
+  }, [copied, ms, send]);
 
   const markCopied = useCallback(() => {
-    setState((current) => stepCopy(current, "copy"));
-  }, []);
+    send({ type: "COPY" });
+  }, [send]);
 
-  return { copied: state === "copied", markCopied };
+  return { copied, markCopied };
 }

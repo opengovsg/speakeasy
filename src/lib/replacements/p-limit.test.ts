@@ -19,5 +19,12 @@ describe("pLimit", () => {
 
     await Promise.all([job(), job(), job(), job()]);
     expect(max).toBe(2);
-  });
+
+    let ranAfterIdle = false;
+    await limit(async () => {
+      ranAfterIdle = true;
+      await Bun.sleep(0);
+    });
+    expect(ranAfterIdle).toBe(true);
+  }, 1000);
 });
