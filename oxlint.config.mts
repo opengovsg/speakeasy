@@ -46,6 +46,32 @@ export default defineConfig({
     "e18e/prefer-timer-args": "error",
     "eslint/func-style": "off",
     "import/no-cycle": ["error", { maxDepth: 3 }],
+    "no-restricted-imports": [
+      "error",
+      {
+        paths: [
+          {
+            importNames: ["forwardRef", "useContext"],
+            message:
+              "React 19: ref is a normal prop (do not use forwardRef). Read context with use(), not useContext().",
+            name: "react",
+          },
+        ],
+      },
+    ],
+    "no-restricted-properties": [
+      "error",
+      {
+        message: "React 19: ref is a normal prop.",
+        object: "React",
+        property: "forwardRef",
+      },
+      {
+        message: "React 19: read context with use(), not useContext().",
+        object: "React",
+        property: "useContext",
+      },
+    ],
     "tailwindcss/consistent-variant-order": "error",
     "tailwindcss/enforce-canonical": "error",
     "tailwindcss/enforce-consistent-important-position": "error",
