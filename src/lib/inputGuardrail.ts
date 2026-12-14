@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { generateStructured } from "./aiGateway";
-import { CONTENT_LIMITS } from "./contentLimits";
+import { generateStructured } from "./aiGateway.js";
+import { CONTENT_LIMITS } from "./contentLimits.js";
 
 const guardrailSchema = z.object({
   reason: z

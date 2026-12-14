@@ -1,6 +1,5 @@
 /**
- * Vercel serverless app for all `/api/*` routes (see vercel.json rewrite).
- * Built to `api/server.js` (`bun run build:api`) so Node ESM gets one file.
+ * Vercel serverless entry: Hono app for all `/api/*` routes (see vercel.json rewrite).
  * Includes health, CORS/origin checks, rate limits, and POST /generate-improved (with SG geo check).
  */
 import { scan } from "@promptshield/core";
@@ -16,21 +15,21 @@ import {
   RATE_LIMITS,
   RATE_LIMIT_WINDOW_MS,
   generateImprovedRequestSchema,
-} from "../lib/contentLimits";
-import { isAllowedOrigin } from "../lib/cors";
-import { env } from "../lib/env";
-import { GEO_403_TROUBLESHOOT_PATH_HEADER } from "../lib/geoForbiddenResponseHeaders";
-import { getClientIpFromHeaders } from "../lib/getClientIp";
-import { GuardrailBlockedError, runWithGuardrail } from "../lib/guardrailRunner";
-import { extractPlainTextForSecurity } from "../lib/htmlUtils";
+} from "../src/lib/contentLimits.js";
+import { isAllowedOrigin } from "../src/lib/cors.js";
+import { env } from "../src/lib/env.js";
+import { GEO_403_TROUBLESHOOT_PATH_HEADER } from "../src/lib/geoForbiddenResponseHeaders.js";
+import { getClientIpFromHeaders } from "../src/lib/getClientIp.js";
+import { GuardrailBlockedError, runWithGuardrail } from "../src/lib/guardrailRunner.js";
+import { extractPlainTextForSecurity } from "../src/lib/htmlUtils.js";
 import {
   containsBlocklistedPhrase,
   containsInjectionPattern,
-} from "../lib/promptInjectionBlocklist";
-import { createStore } from "../lib/redis";
-import type { GenerateImprovedRequest } from "../lib/types";
-import { countryFromVercelHeader, isSingaporeOrUnknownCountry } from "../lib/vercelGeo";
-import { runAnalysis } from "../utils/textAnalysis";
+} from "../src/lib/promptInjectionBlocklist.js";
+import { createStore } from "../src/lib/redis.js";
+import type { GenerateImprovedRequest } from "../src/lib/types.js";
+import { countryFromVercelHeader, isSingaporeOrUnknownCountry } from "../src/lib/vercelGeo.js";
+import { runAnalysis } from "../src/utils/textAnalysis.js";
 
 const jsonObjectSchema = z.record(z.string(), z.unknown());
 
@@ -460,8 +459,12 @@ app.post("/generate-improved", async (c) => {
 // Health check endpoint
 app.get("/health", (c) => c.json({ status: "ok", timestamp: new Date().toISOString() }));
 
+// Vercel treats a default export as Node (req, res). Named methods get a Web Request.
 export const config = {
   runtime: "nodejs",
+  useWebApi: true,
 };
 
-export default app.fetch;
+export const GET = app.fetch;
+export const POST = app.fetch;
+export const OPTIONS = app.fetch;

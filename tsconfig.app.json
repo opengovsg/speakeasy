@@ -21,6 +21,5 @@
     },
     "types": ["bun", "node"]
   },
-  "include": ["src"],
-  "exclude": ["src/server"]
+  "include": ["src"]
 }

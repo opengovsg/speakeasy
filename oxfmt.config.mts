@@ -8,7 +8,6 @@ export default {
     "**/scripts/benchmark-inputs/**",
     "**/node_modules/**",
     "**/dist/**",
-    "api/server.js",
   ],
   jsxSingleQuote: false,
   printWidth: 100,

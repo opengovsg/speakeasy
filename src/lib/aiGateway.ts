@@ -1,7 +1,7 @@
 import { createGateway, generateText, Output } from "ai";
 import { z } from "zod";
 
-import { env } from "./env";
+import { env } from "./env.js";
 
 export interface GenerateStructuredOptions<T> {
   systemPrompt: string;

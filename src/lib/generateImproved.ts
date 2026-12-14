@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { LONG_SENTENCE_WORD_THRESHOLD } from "../utils/textAnalysis";
-import { CHANGE_TYPE_VALUES } from "./changeTypes";
-import type { GenerateImprovedRequest } from "./types";
+import { LONG_SENTENCE_WORD_THRESHOLD } from "../utils/textAnalysis.js";
+import { CHANGE_TYPE_VALUES } from "./changeTypes.js";
+import type { GenerateImprovedRequest } from "./types.js";
 
 /** Target: Secondary 1-2 = grade 7-8. Flesch Reading Ease 60+ (higher = easier). */
 const TARGET_AVG_WORDS_PER_SENTENCE = 15;

@@ -1,6 +1,6 @@
-import { getImprovedText } from "./generateImproved";
-import { checkInputWithGuardrail } from "./inputGuardrail";
-import type { GenerateImprovedRequest } from "./types";
+import { getImprovedText } from "./generateImproved.js";
+import { checkInputWithGuardrail } from "./inputGuardrail.js";
+import type { GenerateImprovedRequest } from "./types.js";
 
 export class GuardrailBlockedError extends Error {
   constructor(message = "blocked-by-guardrail") {
