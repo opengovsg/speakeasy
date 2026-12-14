@@ -49,7 +49,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 
 ### Utilities
 
-- ✅ **Zod** - Runtime validation for API requests and env
+- ✅ **Effect** - Schema validation, typed errors, and the generate-improved pipeline ([effect.website](https://effect.website))
 - 🧹 **sanitize-html** - HTML sanitization for editor and display
 - 🔤 **entities** - HTML entity encoding/decoding
 - 📎 **tailwind-merge** - Merge Tailwind classes in components
@@ -57,6 +57,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 ### Development Tools
 
 - 🔎 **oxlint** + [**Ultracite**](https://www.ultracite.ai/) presets (core, React, type-aware, react-doctor, anti-slop) via `oxlint.config.mts`
+- 🛠️ **@effect/tsgo** — Effect language service and Oxlint rules ([Devtools](https://effect.website/docs/v4/getting-started/devtools))
 - 🎨 **bun fmt** - Formatter (`oxfmt.config.mts`)
 - 🧪 **Bun Test** - Native test runner built into Bun
 - 📐 **bun check** - Native TypeScript type checking (app + API)

@@ -1,4 +1,4 @@
-import type { ChangeType } from "./changeTypes";
+import type { ChangeType } from "./changeTypes.js";
 
 /** Payload sent by the client. Content can be HTML or plain text; backend handles both. */
 export interface GenerateImprovedApiRequest {

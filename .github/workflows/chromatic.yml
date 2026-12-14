@@ -28,6 +28,12 @@ jobs:
           buildCommand: bun run build-storybook
           outputDir: storybook-static
           onlyChanged: true
+          # vite.config.ts and .storybook are not imported by stories, so TurboSnap
+          # would skip them and keep the previous build's result.
+          externals: |
+            vite.config.ts
+            .storybook/**
+            .github/workflows/chromatic.yml
           exitOnceUploaded: true
           autoAcceptChanges: main
           skip: dependabot/**

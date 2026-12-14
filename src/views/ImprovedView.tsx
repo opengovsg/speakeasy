@@ -1,3 +1,4 @@
+import { Data, Effect, Result } from "effect";
 import { lazy, Suspense, useRef, useState } from "react";
 
 import type { AnimatedModalProps } from "../components/AnimatedModal";
@@ -35,6 +36,62 @@ const { Component: StartNewModal, preload: preloadStartNewModal } =
     const m = await import("../components/StartNewModal");
 
     return { default: m.StartNewModal };
+  });
+
+class ClipboardCopyError extends Data.TaggedError("ClipboardCopyError")<{
+  readonly cause: unknown;
+}> {}
+
+const copyImprovedText = (improvedVersion: string) =>
+  Effect.gen(function* copyImproved() {
+    const tempDiv = document.createElement("div");
+    tempDiv.innerHTML = improvedVersion;
+    const plainText = tempDiv.textContent ?? "";
+    const htmlForClipboard = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>${improvedVersion}</body></html>`;
+    const supportsRichClipboard = "clipboard" in navigator && typeof ClipboardItem !== "undefined";
+
+    if (!supportsRichClipboard) {
+      yield* Effect.tryPromise({
+        catch: (cause) => new ClipboardCopyError({ cause }),
+        try: async () => {
+          await navigator.clipboard.writeText(plainText);
+        },
+      });
+
+      return;
+    }
+
+    const htmlBlob = new Blob([htmlForClipboard], { type: "text/html" });
+    const textBlob = new Blob([plainText], { type: "text/plain" });
+
+    yield* Effect.tryPromise({
+      catch: (cause) => new ClipboardCopyError({ cause }),
+      try: async () => {
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            "text/html": htmlBlob,
+            "text/plain": textBlob,
+          }),
+        ]);
+      },
+    });
+  });
+
+const reportCopy = (improvedVersion: string, markCopied: () => void) =>
+  Effect.gen(function* reportCopied() {
+    const copied = yield* Effect.result(copyImprovedText(improvedVersion));
+
+    if (Result.isFailure(copied)) {
+      console.error("Failed to copy:", copied.failure.cause);
+      sileo.error({
+        description: "Please try selecting and copying manually.",
+        title: "Failed to copy to clipboard.",
+      });
+
+      return;
+    }
+
+    markCopied();
   });
 
 const Confetti = lazy(async () => {
@@ -77,45 +134,8 @@ export const ImprovedView = () => {
     resetAll();
   };
 
-  const handleCopyImproved = async () => {
-    try {
-      const tempDiv = document.createElement("div");
-      tempDiv.innerHTML = improvedVersion;
-      const plainText = tempDiv.textContent ?? "";
-
-      const htmlForClipboard = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>${improvedVersion}</body></html>`;
-
-      const supportsRichClipboard =
-        "clipboard" in navigator && typeof ClipboardItem !== "undefined";
-
-      if (!supportsRichClipboard) {
-        await navigator.clipboard.writeText(plainText);
-        markCopied();
-
-        return;
-      }
-
-      const htmlBlob = new Blob([htmlForClipboard], { type: "text/html" });
-      const textBlob = new Blob([plainText], { type: "text/plain" });
-
-      await navigator.clipboard.write([
-        new ClipboardItem({
-          "text/html": htmlBlob,
-          "text/plain": textBlob,
-        }),
-      ]);
-      markCopied();
-    } catch (error) {
-      console.error("Failed to copy:", error);
-      sileo.error({
-        description: "Please try selecting and copying manually.",
-        title: "Failed to copy to clipboard.",
-      });
-    }
-  };
-
   const onCopyImproved = () => {
-    void handleCopyImproved();
+    void Effect.runPromise(reportCopy(improvedVersion, markCopied));
   };
 
   const totalChangesCount = changesMade.length;

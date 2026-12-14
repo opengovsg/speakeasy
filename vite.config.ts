@@ -5,7 +5,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { redact } from "@tanstack/redact/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
-import type { Plugin } from "vite";
+import type { Plugin, PluginOption } from "vite";
 
 /**
  * Vite plugin to validate environment variables at build time.
@@ -67,6 +67,18 @@ function envValidationPlugin(): Plugin {
   };
 }
 
+function reactRuntime(): PluginOption {
+  if (process.env.STORYBOOK === "true") {
+    return null;
+  }
+
+  // Storybook renders with its own React. This alias compiles stories against
+  // a second runtime whose hook dispatcher is never installed, so views throw.
+  // SAFETY: redact() returns Vite plugins. Its published type is any.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- published return type is any
+  return redact() as PluginOption;
+}
+
 export default defineConfig({
   build: {
     outDir: "dist",
@@ -75,7 +87,7 @@ export default defineConfig({
   plugins: [
     envValidationPlugin(),
     react(),
-    redact(),
+    reactRuntime(),
     babel({
       presets: [reactCompilerPreset()],
     }),

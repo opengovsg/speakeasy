@@ -3,9 +3,9 @@ import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { EditorContent } from "@tiptap/react";
+import { Result, Schema } from "effect";
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
-import { z } from "zod";
 
 import { useBaseEditor } from "../hooks/useBaseEditor";
 import { cn } from "../lib/cn";
@@ -15,15 +15,15 @@ import { EditorToolbar } from "./EditorToolbar";
 // TipTap schema (StarterKit + heading levels 1–3) aligns with ALLOWED_HTML_TAGS in lib/allowedHtmlTags.ts
 
 interface HighlightData {
-  longSentences: string[];
-  acronyms: string[];
+  readonly longSentences: readonly string[];
+  readonly acronyms: readonly string[];
 }
 
 const highlightPluginKey = new PluginKey<DecorationSet>("analysisHighlights");
 
-const highlightDataSchema = z.object({
-  acronyms: z.array(z.string()),
-  longSentences: z.array(z.string()),
+const highlightDataSchema = Schema.Struct({
+  acronyms: Schema.Array(Schema.String),
+  longSentences: Schema.Array(Schema.String),
 });
 
 // Create decorations by walking through the document
@@ -65,6 +65,41 @@ const createDecorations = (
     return entry.docPos;
   };
 
+  const paintMatches = (
+    pattern: string,
+    flags: string,
+    className: string,
+    subject: string,
+    label: string
+  ) => {
+    const matched = Result.try({
+      catch: () => subject,
+      try: () => {
+        const regex = new RegExp(pattern, flags);
+        let match;
+
+        while ((match = regex.exec(fullText)) !== null) {
+          const fromTextIndex = match.index;
+          const toTextIndex = match.index + match[0].length;
+          const fromDocPos = textIndexToDocPos(fromTextIndex);
+          const toDocPos = textIndexToDocPos(toTextIndex - 1);
+
+          if (fromDocPos >= 0 && toDocPos >= 0) {
+            decorations.push(
+              Decoration.inline(fromDocPos, toDocPos + 1, {
+                class: className,
+              })
+            );
+          }
+        }
+      },
+    });
+
+    if (Result.isFailure(matched)) {
+      console.warn(`Invalid regex for ${label}:`, matched.failure);
+    }
+  };
+
   // 1. Long Sentences (Blue Underline) - may span multiple nodes
   for (const sentence of longSentences) {
     if (sentence.length === 0) {
@@ -75,28 +110,7 @@ const createDecorations = (
     const normalizedSentence = sentence.trim().replaceAll(/\s+/gu, " ");
     const pattern = escapeRegExp(normalizedSentence).replaceAll("\\ ", "\\s+");
 
-    try {
-      const regex = new RegExp(pattern, "giu");
-      let match;
-
-      while ((match = regex.exec(fullText)) !== null) {
-        const fromTextIndex = match.index;
-        const toTextIndex = match.index + match[0].length;
-
-        const fromDocPos = textIndexToDocPos(fromTextIndex);
-        const toDocPos = textIndexToDocPos(toTextIndex - 1);
-
-        if (fromDocPos >= 0 && toDocPos >= 0) {
-          decorations.push(
-            Decoration.inline(fromDocPos, toDocPos + 1, {
-              class: "long-sentence-underline",
-            })
-          );
-        }
-      }
-    } catch {
-      console.warn("Invalid regex for long sentence:", sentence);
-    }
+    paintMatches(pattern, "giu", "long-sentence-underline", sentence, "long sentence");
   }
 
   // 2. Acronyms (Yellow Highlight) - single words with word boundaries
@@ -105,31 +119,7 @@ const createDecorations = (
       continue;
     }
 
-    const pattern = `\\b${escapeRegExp(acronym)}\\b`;
-
-    try {
-      // Case sensitive for acronyms
-      const regex = new RegExp(pattern, "gu");
-      let match;
-
-      while ((match = regex.exec(fullText)) !== null) {
-        const fromTextIndex = match.index;
-        const toTextIndex = match.index + match[0].length;
-
-        const fromDocPos = textIndexToDocPos(fromTextIndex);
-        const toDocPos = textIndexToDocPos(toTextIndex - 1);
-
-        if (fromDocPos >= 0 && toDocPos >= 0) {
-          decorations.push(
-            Decoration.inline(fromDocPos, toDocPos + 1, {
-              class: "acronym-highlight",
-            })
-          );
-        }
-      }
-    } catch {
-      console.warn("Invalid regex for acronym:", acronym);
-    }
+    paintMatches(`\\b${escapeRegExp(acronym)}\\b`, "gu", "acronym-highlight", acronym, "acronym");
   }
 
   return DecorationSet.create(doc, decorations);
@@ -148,11 +138,13 @@ const AnalysisHighlights = Extension.create({
         },
         state: {
           apply(tr, oldState) {
-            const parsedHighlight = highlightDataSchema.safeParse(tr.getMeta(highlightPluginKey));
+            const parsedHighlight = Schema.decodeUnknownResult(highlightDataSchema)(
+              tr.getMeta(highlightPluginKey)
+            );
 
-            if (parsedHighlight.success) {
+            if (Result.isSuccess(parsedHighlight)) {
               // Rebuild decorations from new highlight data
-              return createDecorations(tr.doc, parsedHighlight.data);
+              return createDecorations(tr.doc, parsedHighlight.success);
             }
 
             // Map existing decorations to new positions if document changed
