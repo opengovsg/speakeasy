@@ -61,6 +61,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 - 🎨 **bun fmt** - Formatter (`oxfmt.config.mts`)
 - 🧪 **Bun Test** - Native test runner built into Bun
 - 📐 **bun check** - Native TypeScript type checking (app + API)
+- 🔍 **[TLA-ts](https://github.com/aidenybai/tla-ts)** - Model-check TypeScript (`tla`)
 - 📚 **Storybook** - UI development and documentation
 - 🎭 **Chromatic** - Visual tests and review for Storybook builds
 
@@ -69,6 +70,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 ### Prerequisites
 
 - [Bun](https://bun.sh/) 1.4.5+ (see `.bun-version`)
+- Node.js (needed to run the `tla` CLI)
 - Vercel AI Gateway API key (for AI improvement) — [AI Gateway](https://vercel.com/docs/ai-gateway)
 
 ### Setup
@@ -238,9 +240,20 @@ Health check. Returns:
 | `bun run format:fix`      | Format code (`bun fmt`)                                         |
 | `bun run typecheck`       | TypeScript type checking (`bun check` for the app and API)      |
 | `bun run test`            | Run tests                                                       |
+| `bun run tla -- <file>`   | Model-check a TypeScript file or `*.tla.ts` model with TLA-ts   |
 | `bun run storybook`       | Storybook dev server (port 6006)                                |
 | `bun run build-storybook` | Static Storybook build → `storybook-static/`                    |
 | `bun run chromatic`       | Upload Storybook to Chromatic (needs `CHROMATIC_PROJECT_TOKEN`) |
+
+### TLA-ts
+
+[TLA-ts](https://github.com/aidenybai/tla-ts) transpiles TypeScript to TLA+ and model-checks it. Name a model that sits beside the app `[name].tla.ts`. Point the checker at that model, not at the whole React/Hono app: most app modules import packages or types `tla` cannot load.
+
+```bash
+bun run tla -- path/to/model.tla.ts
+```
+
+A passing run prints `Model checking completed. No error has been found.` and exits 0. An invariant failure prints the state trace and exits 12.
 
 ## Deployment
 

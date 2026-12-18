@@ -377,27 +377,24 @@ const bodySizeLimiter = createMiddleware(async (c, next) => {
   return await next().then(() => c.res);
 });
 
-// Apply CSRF protection and rate limiters in order:
-// 1. Content-Type validation (reject non-JSON requests)
-// 2. Daily limits, then hourly limits, then per-minute limits
-// 3. Body size limiter (reject oversized requests early)
-//
 // Within each tier, per-IP runs BEFORE global. hono-rate-limiter increments
 // the store on every invocation before checking the limit, so if global ran
 // first a single noisy IP would inflate the global counter with its own
 // rejected attempts and starve every other user until the window resets.
+// Tighter windows run first for the same reason: a per-minute rejection must
+// not increment the hour or day counters.
 // Note: Origin validation is handled globally before CORS middleware
 app.use(
   "/generate-improved",
   enforceSingaporeGeo,
   validateContentType,
-  perIpDayLimiter,
-  globalDayLimiter,
-  perIpHourLimiter,
-  globalHourLimiter,
+  bodySizeLimiter,
   perIpMinuteLimiter,
   globalMinuteLimiter,
-  bodySizeLimiter
+  perIpHourLimiter,
+  globalHourLimiter,
+  perIpDayLimiter,
+  globalDayLimiter
 );
 
 const GUARDRAIL_REJECTED =
@@ -446,5 +443,7 @@ app.get("/health", (c) => c.json({ status: "ok", timestamp: new Date().toISOStri
 export const config = {
   runtime: "nodejs",
 };
+
+export { app };
 
 export default handle(app);

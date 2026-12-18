@@ -10,9 +10,6 @@ export class GuardrailBlockedError extends Data.TaggedError("GuardrailBlockedErr
 
 const blocked = () => new GuardrailBlockedError({ message: "blocked-by-guardrail" });
 
-const isAbortError = (error: unknown): error is Error =>
-  error instanceof Error && error.name === "AbortError";
-
 export const combineGuardrail = <A, E>(
   main: (signal: AbortSignal) => Effect.Effect<A, E>,
   guardrail: Effect.Effect<{ readonly safe: boolean }>
@@ -44,10 +41,6 @@ export const combineGuardrail = <A, E>(
       }
 
       if (Result.isFailure(mainResult)) {
-        if (isAbortError(mainResult.failure)) {
-          return yield* blocked();
-        }
-
         return yield* Effect.fail(mainResult.failure);
       }
 

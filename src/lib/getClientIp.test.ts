@@ -46,6 +46,10 @@ describe("getClientIpFromHeaders", () => {
     expect(getClientIpFromHeaders({ xForwardedFor: "  ,  ,  " })).toBe("anonymous");
   });
 
+  test("ignores a trailing comma in x-forwarded-for", () => {
+    expect(getClientIpFromHeaders({ xForwardedFor: "1.2.3.4, " })).toBe("1.2.3.4");
+  });
+
   test("x-real-ip takes precedence over x-forwarded-for", () => {
     expect(
       getClientIpFromHeaders({

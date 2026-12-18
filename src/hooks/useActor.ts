@@ -2,27 +2,33 @@ import { useCallback, useEffect, useState } from "react";
 import { createActor } from "xstate";
 import type { Actor, AnyActorLogic, EventFromLogic } from "xstate";
 
+const startActor = <TLogic extends AnyActorLogic>(
+  logic: TLogic,
+  boot?: (actor: Actor<TLogic>) => void
+) => {
+  const started = createActor(logic);
+  started.start();
+  boot?.(started);
+
+  return started;
+};
+
 export function useActor<TLogic extends AnyActorLogic>(
   logic: TLogic,
   boot?: (actor: Actor<TLogic>) => void
 ) {
   // oxlint-disable-next-line react/hook-use-state
-  const [actor] = useState(() => {
-    const started = createActor(logic);
-    started.start();
-    boot?.(started);
-
-    return started;
-  });
+  const [actor] = useState(() => startActor(logic, boot));
 
   const [snapshot, setSnapshot] = useState(() => actor.getSnapshot());
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    actor.start();
+
+    return () => {
       actor.stop();
-    },
-    [actor]
-  );
+    };
+  }, [actor]);
 
   const send = useCallback(
     (event: EventFromLogic<TLogic>) => {

@@ -162,6 +162,11 @@ export const appMachine = setup({
 
       return analysisOf(event.text);
     }),
+    clearAnalysis: assign({
+      detectedAcronyms: [],
+      detectedLongSentences: [],
+      metrics: null,
+    }),
     clearDraft: assign(({ event }) => ({
       detectedAcronyms: [],
       detectedLongSentences: [],
@@ -236,6 +241,9 @@ export const appMachine = setup({
     }),
     resetContext: assign(() => emptyContext()),
     setDraft: assign(({ event }) => ({
+      detectedAcronyms: [],
+      detectedLongSentences: [],
+      metrics: null,
       text: event.type === "SET_TEXT" ? event.text : "",
     })),
   },
@@ -259,7 +267,10 @@ export const appMachine = setup({
       return Result.isSuccess(parsed) && parsed.success.error.name === "AbortError";
     },
     outputIsUnreadable: ({ event }) => Result.isFailure(decodeDone(event)),
-    seedIsAnalyzed: ({ event }) => event.type === "HYDRATE" && event.seed.viewStep === "analyzed",
+    seedIsAnalyzed: ({ event }) =>
+      event.type === "HYDRATE" &&
+      event.seed.viewStep === "analyzed" &&
+      hasDraftText(event.seed.text ?? ""),
     seedIsImproved: ({ event }) => event.type === "HYDRATE" && event.seed.viewStep === "improved",
     textIsEmpty: ({ event }) => event.type === "SET_TEXT" && !hasDraftText(event.text),
   },
@@ -287,7 +298,7 @@ export const appMachine = setup({
     analyzed: {
       entry: "ensureAnalysis",
       on: {
-        BACK: { target: "default" },
+        BACK: { actions: "clearAnalysis", target: "default" },
         GENERATE: { actions: "rememberSubmission", guard: "canGenerate", target: "generating" },
         SET_TEXT: [
           { actions: "clearDraft", guard: "textIsEmpty", target: "default" },
