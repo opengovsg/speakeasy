@@ -377,11 +377,6 @@ const bodySizeLimiter = createMiddleware(async (c, next) => {
   return await next().then(() => c.res);
 });
 
-// Apply CSRF protection and rate limiters in order:
-// 1. Content-Type validation (reject non-JSON requests)
-// 2. Body size limiter (reject oversized requests before they count)
-// 3. Per-minute, then hourly, then daily limits
-//
 // Within each tier, per-IP runs BEFORE global. hono-rate-limiter increments
 // the store on every invocation before checking the limit, so if global ran
 // first a single noisy IP would inflate the global counter with its own

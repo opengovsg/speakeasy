@@ -36,9 +36,7 @@ void mock.module("../src/lib/aiGateway.js", () => ({
 
 void mock.module("../src/lib/redis.ts", () => ({
   createStore: (prefix: string) => ({
-    decrement: () => {
-      // Tests only inspect increments.
-    },
+    decrement() {},
     increment: (key: string) => {
       const namespaced = `${prefix}${key}`;
       const totalHits = (hits.get(namespaced) ?? 0) + 1;
@@ -56,9 +54,7 @@ void mock.module("../src/lib/redis.ts", () => ({
 
 void mock.module("../src/lib/redis.js", () => ({
   createStore: (prefix: string) => ({
-    decrement: () => {
-      // Tests only inspect increments.
-    },
+    decrement() {},
     increment: (key: string) => {
       const namespaced = `${prefix}${key}`;
       const totalHits = (hits.get(namespaced) ?? 0) + 1;
@@ -108,7 +104,6 @@ describe("generate-improved middleware order", () => {
     const ip = "203.0.113.11";
 
     for (let index = 0; index < RATE_LIMITS.perIp.perMinute; index += 1) {
-      // Sequential posts are required: each request must observe the previous count.
       // oxlint-disable-next-line no-await-in-loop
       await postGenerate(ip, body);
     }
