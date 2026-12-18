@@ -18,6 +18,7 @@
     "start": "vercel dev",
     "storybook": "storybook dev -p 6006 --no-open",
     "test": "bun test",
+    "tla": "tla",
     "typecheck": "bun check -p tsconfig.app.json && bun check -p tsconfig.json"
   },
   "dependencies": {
@@ -71,6 +72,7 @@
     "oxlint-tsgolint": "7.0.2009",
     "storybook": "^11.0.4",
     "tailwindcss": "^4.3.5",
+    "tla": "^0.0.22",
     "typescript": "7.0.2",
     "ultracite": "8.1.1",
     "vercel": "^53.4.0",
