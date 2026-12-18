@@ -49,6 +49,7 @@
   "devDependencies": {
     "@e18e/eslint-plugin": "^0.8.1",
     "@effect/tsgo": "0.76.2",
+    "@happy-dom/global-registrator": "^21.0.4",
     "@rolldown/plugin-babel": "^0.2.3",
     "@storybook/react": "^11.0.4",
     "@storybook/react-vite": "^11.0.4",
@@ -62,6 +63,7 @@
     "@xstate/graph": "^3.0.4",
     "babel-plugin-react-compiler": "^1.0.0",
     "chromatic": "^16.9.1",
+    "happy-dom": "^21.0.4",
     "lefthook": "^2.2.2",
     "oxlint": "1.97.0",
     "oxlint-plugin-react-doctor": "^0.9.21",

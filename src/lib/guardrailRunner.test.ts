@@ -86,4 +86,22 @@ describe("combineGuardrail", () => {
 
     expect(await Effect.runPromise(program)).toBe("improved");
   });
+
+  test("does not treat a safe rewrite abort as a guardrail block", async () => {
+    const program = combineGuardrail(
+      () => Effect.fail(abortError()),
+      Effect.succeed({ safe: true })
+    );
+
+    const exit = await Effect.runPromiseExit(program);
+
+    expect(Exit.isFailure(exit)).toBe(true);
+
+    if (Exit.isFailure(exit)) {
+      const error = Cause.squash(exit.cause);
+
+      expect(error).not.toBeInstanceOf(GuardrailBlockedError);
+      expect(error).toMatchObject({ name: "AbortError" });
+    }
+  });
 });

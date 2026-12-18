@@ -53,6 +53,29 @@ describe("appMachine", () => {
     expect(snapshot.context.text).toBe(DRAFT);
   });
 
+  test("going back from analysis drops metrics so a later empty draft cannot keep them", () => {
+    const actor = start();
+    toAnalyzed(actor);
+
+    actor.send({ type: "BACK" });
+    actor.send({ text: "<p></p>", type: "SET_TEXT" });
+    const snapshot = actor.getSnapshot();
+
+    expect(snapshot.matches("default")).toBe(true);
+    expect(snapshot.context.metrics).toBeNull();
+    expect(snapshot.context.detectedAcronyms).toEqual([]);
+  });
+
+  test("hydrating analysis with empty text stays on the editor", () => {
+    const actor = start();
+
+    actor.send({ seed: { text: "", viewStep: "analyzed" }, type: "HYDRATE" });
+    const snapshot = actor.getSnapshot();
+
+    expect(snapshot.matches("default")).toBe(true);
+    expect(snapshot.context.metrics).toBeNull();
+  });
+
   test("clearing the draft on the analysis screen returns to the editor and drops metrics", () => {
     const actor = start();
     toAnalyzed(actor);

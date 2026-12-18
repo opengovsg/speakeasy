@@ -16,10 +16,12 @@ export function getClientIpFromHeaders(headers: {
   const xff = headers.xForwardedFor;
 
   if (xff !== undefined && xff !== null && xff.length > 0) {
-    const ips = xff.split(",").map((ip) => ip.trim());
-    const last = ips.length > 0 ? ips.at(-1) : undefined;
+    const last = xff
+      .split(",")
+      .findLast((ip) => ip.trim().length > 0)
+      ?.trim();
 
-    return last !== undefined && last.length > 0 ? last : "anonymous";
+    return last ?? "anonymous";
   }
 
   return "anonymous";
