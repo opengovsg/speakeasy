@@ -26,26 +26,9 @@ export default defineConfig({
     ...(reactDoctor.jsPlugins ?? []),
     "@e18e/eslint-plugin",
     "oxlint-tailwindcss",
-    // bun lint has no native jsdoc/* rules; eslint-plugin-jsdoc runs in JavaScript.
     { name: "jsdoc-js", specifier: "eslint-plugin-jsdoc" },
   ],
   options: { typeAware: true },
-  overrides: [
-    {
-      files: [
-        "**/*.{test,spec,test-d,spec-d}.{ts,tsx,js,jsx,mts,cts,mjs,cjs}",
-        "**/__tests__/**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}",
-      ],
-      rules: {
-        // Type-aware lint does not type Bun's expect() matchers.
-        "typescript/no-unsafe-argument": "off",
-        "typescript/no-unsafe-assignment": "off",
-        "typescript/no-unsafe-call": "off",
-        "typescript/no-unsafe-member-access": "off",
-        "typescript/no-unsafe-return": "off",
-      },
-    },
-  ],
   plugins: coreConfig.plugins,
   rules: {
     // e18e performance (skip modernization — overlaps ultracite unicorn/typescript)

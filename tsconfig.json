@@ -22,5 +22,5 @@
       }
     ]
   },
-  "include": ["api", "src/lib"]
+  "include": ["api", "src/hooks", "src/lib", "src/stores", "src/utils"]
 }
