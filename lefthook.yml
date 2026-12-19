@@ -19,12 +19,12 @@ pre-commit:
         - "*.css"
         - "*.md"
         - "*.mdx"
-      run: bun fmt --no-error-on-unmatched-pattern {staged_files}
+      run: bun fmt --staged
       stage_fixed: true
 
-    - name: oxlint
+    - name: lint
       glob: "*.{ts,tsx,js,jsx,mts,cts}"
-      run: bun oxlint --fix --fix-suggestions --no-error-on-unmatched-pattern {staged_files}
+      run: bun lint --staged --fix --fix-suggestions
       stage_fixed: true
 
 # Nested hook so checks always run (pre-push skips commands with no matching push files).

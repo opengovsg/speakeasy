@@ -56,8 +56,8 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 
 ### Development Tools
 
-- 🔎 **oxlint** + [**Ultracite**](https://www.ultracite.ai/) presets (core, React, type-aware, react-doctor, anti-slop) via `oxlint.config.mts`
-- 🛠️ **@effect/tsgo** — Effect language service and Oxlint rules ([Devtools](https://effect.website/docs/v4/getting-started/devtools))
+- 🔎 **bun lint** + [**Ultracite**](https://www.ultracite.ai/) presets (core, React, type-aware, react-doctor, anti-slop) via `oxlint.config.mts`
+- 🛠️ **@effect/tsgo** — Effect language service and `effect-tsgo diagnostics` ([Devtools](https://effect.website/docs/v4/getting-started/devtools))
 - 🎨 **bun fmt** - Formatter (`oxfmt.config.mts`)
 - 🧪 **Bun Test** - Native test runner built into Bun
 - 📐 **bun check** - Native TypeScript type checking (app + API)
@@ -69,7 +69,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 
 ### Prerequisites
 
-- [Bun](https://bun.sh/) 1.4.5+ (see `.bun-version`)
+- [Bun](https://bun.sh/) 1.5.0+ (see `.bun-version`)
 - Node.js (needed to run the `tla` CLI)
 - Vercel AI Gateway API key (for AI improvement) — [AI Gateway](https://vercel.com/docs/ai-gateway)
 
@@ -229,21 +229,21 @@ Health check. Returns:
 
 ## Scripts
 
-| Command                   | Description                                                     |
-| ------------------------- | --------------------------------------------------------------- |
-| `bun run start`           | Start development server (frontend + API)                       |
-| `bun run dev`             | Start frontend only (faster)                                    |
-| `bun run build`           | Build for production                                            |
-| `bun run lint`            | Run linter (`oxlint` + Ultracite presets)                       |
-| `bun run lint:fix`        | Lint and auto-fix where possible                                |
-| `bun run format`          | Check formatting (`bun fmt --check`)                            |
-| `bun run format:fix`      | Format code (`bun fmt`)                                         |
-| `bun run typecheck`       | TypeScript type checking (`bun check` for the app and API)      |
-| `bun run test`            | Run tests                                                       |
-| `bun run tla -- <file>`   | Model-check a TypeScript file or `*.tla.ts` model with TLA-ts   |
-| `bun run storybook`       | Storybook dev server (port 6006)                                |
-| `bun run build-storybook` | Static Storybook build → `storybook-static/`                    |
-| `bun run chromatic`       | Upload Storybook to Chromatic (needs `CHROMATIC_PROJECT_TOKEN`) |
+| Command                   | Description                                                      |
+| ------------------------- | ---------------------------------------------------------------- |
+| `bun run start`           | Start development server (frontend + API)                        |
+| `bun run dev`             | Start frontend only (faster)                                     |
+| `bun run build`           | Build for production                                             |
+| `bun run lint`            | Run linter (`bun lint` + Ultracite presets + Effect diagnostics) |
+| `bun run lint:fix`        | Lint and auto-fix where possible                                 |
+| `bun run format`          | Check formatting (`bun fmt --check`)                             |
+| `bun run format:fix`      | Format code (`bun fmt`)                                          |
+| `bun run typecheck`       | TypeScript type checking (`bun check` for the app and API)       |
+| `bun run test`            | Run tests                                                        |
+| `bun run tla -- <file>`   | Model-check a TypeScript file or `*.tla.ts` model with TLA-ts    |
+| `bun run storybook`       | Storybook dev server (port 6006)                                 |
+| `bun run build-storybook` | Static Storybook build → `storybook-static/`                     |
+| `bun run chromatic`       | Upload Storybook to Chromatic (needs `CHROMATIC_PROJECT_TOKEN`)  |
 
 ### TLA-ts
 
