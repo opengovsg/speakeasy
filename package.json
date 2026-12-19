@@ -12,9 +12,10 @@
     "dev": "vite",
     "format": "bun fmt --check",
     "format:fix": "bun fmt",
-    "lint": "oxlint",
-    "lint:fix": "oxlint --fix --fix-suggestions",
-    "prepare": "effect-tsgo patch --typescript --oxlint && bun x lefthook install",
+    "lint": "bun lint && bun run lint:effect",
+    "lint:effect": "effect-tsgo diagnostics --project tsconfig.app.json && effect-tsgo diagnostics --project tsconfig.json",
+    "lint:fix": "bun lint --fix --fix-suggestions && bun run lint:effect",
+    "prepare": "effect-tsgo patch --typescript && bun x lefthook install",
     "start": "vercel dev",
     "storybook": "storybook dev -p 6006 --no-open",
     "test": "bun test",
@@ -50,12 +51,11 @@
   "devDependencies": {
     "@e18e/eslint-plugin": "^0.8.1",
     "@effect/tsgo": "0.76.2",
-    "@happy-dom/global-registrator": "^21.0.4",
     "@rolldown/plugin-babel": "^0.2.3",
     "@storybook/react": "^11.0.4",
     "@storybook/react-vite": "^11.0.4",
     "@tailwindcss/vite": "^4.3.5",
-    "@types/bun": "^1.4.4",
+    "@types/bun": "^1.5.0",
     "@types/node": "^26.6.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
@@ -64,12 +64,12 @@
     "@xstate/graph": "^3.0.4",
     "babel-plugin-react-compiler": "^1.0.0",
     "chromatic": "^16.9.1",
+    "eslint-plugin-jsdoc": "^65.8.7",
     "happy-dom": "^21.0.4",
     "lefthook": "^2.2.2",
     "oxlint": "1.97.0",
     "oxlint-plugin-react-doctor": "^0.9.21",
     "oxlint-tailwindcss": "^1.17.1",
-    "oxlint-tsgolint": "7.0.2009",
     "storybook": "^11.0.4",
     "tailwindcss": "^4.3.5",
     "tla": "^0.0.22",
@@ -82,5 +82,5 @@
     "@tailwindcss/node": "4.3.5",
     "tailwindcss": "4.3.5"
   },
-  "packageManager": "bun@1.4.5+sha512.4963809dc7e1c22a88c9a677bb2b940ffea8f1a59b1bc42d53a482865cf8bba53f0bcf604d969f2c30a66d4bf2363c7e71cc4b2c757e952b16a84d4e04df1b07"
+  "packageManager": "bun@1.5.0+sha512.7e78c5c2baaa1b4b411592500176b578f0a096adbcc48583ff7752c3ac9082f98f85d955e520865336babe2b31f765fa3d8cbee308863ad441948c188f1dda19"
 }

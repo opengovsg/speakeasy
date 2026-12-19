@@ -1,4 +1,3 @@
-import { recommended } from "@effect/tsgo/oxlint-presets";
 import { defineConfig } from "oxlint";
 import oxlintTailwindcss from "oxlint-tailwindcss/config";
 import antiSlop from "ultracite/oxlint/anti-slop";
@@ -8,33 +7,29 @@ import react from "ultracite/oxlint/react";
 
 const reactDoctor = selectJsPlugins(["react-doctor"]);
 
+// Ultracite enables the native jsdoc plugin; bun lint cannot run those rules.
+const coreConfig = {
+  ...core,
+  plugins: (core.plugins ?? []).filter((plugin) => plugin !== "jsdoc"),
+};
+
 export default defineConfig({
-  // oxlint does not carry `env` through `extends`.
+  // bun lint does not carry `env` through `extends`.
   env: core.env,
-  extends: [core, react, antiSlop, reactDoctor, oxlintTailwindcss(), recommended],
+  extends: [coreConfig, react, antiSlop, reactDoctor, oxlintTailwindcss()],
   ignorePatterns: [
     ...(core.ignorePatterns ?? []),
     "scripts/benchmark-reading-ease.ts",
     "scripts/benchmark-inputs/**",
   ],
-  jsPlugins: [...(reactDoctor.jsPlugins ?? []), "@e18e/eslint-plugin", "oxlint-tailwindcss"],
-  options: { typeAware: true },
-  overrides: [
-    {
-      files: [
-        "**/*.{test,spec,test-d,spec-d}.{ts,tsx,js,jsx,mts,cts,mjs,cjs}",
-        "**/__tests__/**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}",
-      ],
-      rules: {
-        // oxlint-tsgolint does not type Bun's expect() matchers.
-        "typescript/no-unsafe-argument": "off",
-        "typescript/no-unsafe-assignment": "off",
-        "typescript/no-unsafe-call": "off",
-        "typescript/no-unsafe-member-access": "off",
-        "typescript/no-unsafe-return": "off",
-      },
-    },
+  jsPlugins: [
+    ...(reactDoctor.jsPlugins ?? []),
+    "@e18e/eslint-plugin",
+    "oxlint-tailwindcss",
+    { name: "jsdoc-js", specifier: "eslint-plugin-jsdoc" },
   ],
+  options: { typeAware: true },
+  plugins: coreConfig.plugins,
   rules: {
     // e18e performance (skip modernization — overlaps ultracite unicorn/typescript)
     "e18e/no-spread-in-reduce": "error",
@@ -47,6 +42,52 @@ export default defineConfig({
     "e18e/prefer-timer-args": "error",
     "eslint/func-style": "off",
     "import/no-cycle": ["error", { maxDepth: 3 }],
+    "jsdoc-js/check-access": "error",
+    "jsdoc-js/check-property-names": "error",
+    "jsdoc-js/check-tag-names": "error",
+    "jsdoc-js/empty-tags": "error",
+    "jsdoc-js/implements-on-classes": "error",
+    "jsdoc-js/no-blank-blocks": "error",
+    "jsdoc-js/no-defaults": "error",
+    "jsdoc-js/require-param": "off",
+    "jsdoc-js/require-param-description": "error",
+    "jsdoc-js/require-param-name": "error",
+    "jsdoc-js/require-param-type": "off",
+    "jsdoc-js/require-property": "error",
+    "jsdoc-js/require-property-description": "error",
+    "jsdoc-js/require-property-name": "error",
+    "jsdoc-js/require-property-type": "error",
+    "jsdoc-js/require-returns": "off",
+    "jsdoc-js/require-returns-description": "error",
+    "jsdoc-js/require-returns-type": "off",
+    "jsdoc-js/require-throws-description": "error",
+    "jsdoc-js/require-throws-type": "error",
+    "jsdoc-js/require-yields": "error",
+    "jsdoc-js/require-yields-description": "error",
+    "jsdoc-js/require-yields-type": "error",
+    "jsdoc/check-access": "off",
+    "jsdoc/check-property-names": "off",
+    "jsdoc/check-tag-names": "off",
+    "jsdoc/empty-tags": "off",
+    "jsdoc/implements-on-classes": "off",
+    "jsdoc/no-blank-blocks": "off",
+    "jsdoc/no-defaults": "off",
+    "jsdoc/require-param": "off",
+    "jsdoc/require-param-description": "off",
+    "jsdoc/require-param-name": "off",
+    "jsdoc/require-param-type": "off",
+    "jsdoc/require-property": "off",
+    "jsdoc/require-property-description": "off",
+    "jsdoc/require-property-name": "off",
+    "jsdoc/require-property-type": "off",
+    "jsdoc/require-returns": "off",
+    "jsdoc/require-returns-description": "off",
+    "jsdoc/require-returns-type": "off",
+    "jsdoc/require-throws-description": "off",
+    "jsdoc/require-throws-type": "off",
+    "jsdoc/require-yields": "off",
+    "jsdoc/require-yields-description": "off",
+    "jsdoc/require-yields-type": "off",
     "no-restricted-imports": [
       "error",
       {

@@ -1,22 +1,22 @@
+// @vitest-environment happy-dom
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { act, createElement, StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 
 import { dialogMachine } from "../lib/uiMachine";
 import { useActor } from "./useActor";
 
-GlobalRegistrator.register();
-
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const roots: { unmount: () => void }[] = [];
 
 afterEach(() => {
-  for (const root of roots) {
-    root.unmount();
-  }
+  act(() => {
+    for (const root of roots) {
+      root.unmount();
+    }
+  });
 
   roots.length = 0;
   document.body.replaceChildren();

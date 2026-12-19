@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { Cause, Data, Effect, Exit } from "effect";
 
-import { GuardrailBlockedError, combineGuardrail } from "./guardrailRunner";
+import { combineGuardrail, GuardrailBlockedError } from "./guardrailRunner";
 
 class ClassifierDown extends Data.TaggedError("ClassifierDown")<{
   readonly message: string;

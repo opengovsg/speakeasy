@@ -11,7 +11,7 @@ import { rateLimiter } from "hono-rate-limiter";
 import { cors } from "hono/cors";
 import { createMiddleware } from "hono/factory";
 
-import { CONTENT_LIMITS, RATE_LIMITS, RATE_LIMIT_WINDOW_MS } from "../src/lib/contentLimits.js";
+import { CONTENT_LIMITS, RATE_LIMIT_WINDOW_MS, RATE_LIMITS } from "../src/lib/contentLimits.js";
 import { isAllowedOrigin } from "../src/lib/cors.js";
 import { getEnv } from "../src/lib/env.js";
 import { GEO_403_TROUBLESHOOT_PATH_HEADER } from "../src/lib/geoForbiddenResponseHeaders.js";
