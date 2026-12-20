@@ -9,6 +9,8 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+    cooldown:
+      default-days: 7 # to make supply chain attacks harder
     open-pull-requests-limit: 5
     groups:
       codeql:
@@ -21,6 +23,8 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+    cooldown:
+      default-days: 7 # to make supply chain attacks harder
     open-pull-requests-limit: 5
     groups:
       # React core and types
