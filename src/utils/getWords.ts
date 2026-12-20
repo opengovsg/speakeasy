@@ -1,5 +1,5 @@
 const WHITESPACE_SPLIT_RE = /\s+/u;
-const LIST_MARKER_WORD_RE = /^(?<marker>\d{1,3}|[a-z])\.$/iu;
+const LIST_MARKER_WORD_RE = /^(?:\d{1,3}|[a-z])\.$/iu;
 const TRAILING_PUNCTUATION_RE = /[.,!?;:]+$/u;
 const BULLET_SYMBOL_RE = /^[•\-*+]$/u;
 

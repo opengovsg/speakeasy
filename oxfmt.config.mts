@@ -1,32 +1,12 @@
+import ultracite from "ultracite/oxfmt";
+
 export default {
-  arrowParens: "always",
-  bracketSameLine: false,
-  bracketSpacing: true,
-  endOfLine: "lf",
-  ignorePatterns: [
-    "**/.agents/**",
-    "**/scripts/benchmark-inputs/**",
-    "**/node_modules/**",
-    "**/dist/**",
-  ],
-  jsxSingleQuote: false,
+  ...ultracite,
+  ignorePatterns: [...ultracite.ignorePatterns, "**/.agents/**", "**/scripts/benchmark-inputs/**"],
   printWidth: 100,
-  proseWrap: "never",
-  quoteProps: "as-needed",
-  semi: true,
-  singleQuote: false,
-  sortImports: {
-    ignoreCase: true,
-    newlinesBetween: true,
-    order: "asc",
-  },
-  sortPackageJson: true,
   sortTailwindcss: {
-    functions: ["clsx", "cva", "tw", "twMerge", "cn", "twJoin", "tv"],
+    ...ultracite.sortTailwindcss,
     preserveWhitespace: true,
     stylesheet: "./src/index.css",
   },
-  tabWidth: 2,
-  trailingComma: "es5",
-  useTabs: false,
 };

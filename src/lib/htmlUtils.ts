@@ -1,12 +1,12 @@
 import { decodeHTML } from "entities";
 
-const PARAGRAPH_SPLIT_RE = /\n\n+/u;
+const PARAGRAPH_SPLIT_RE = /\n{2,}/u;
 const BULLET_LIST_START_RE = /^[*\-+]\s/u;
 const LINE_SPLIT_RE = /\n/u;
 const BULLET_ITEM_PREFIX_RE = /^[*\-+]\s+/u;
 const NUMBERED_LIST_START_RE = /^\d+\.\s/u;
 const NUMBERED_ITEM_PREFIX_RE = /^\d+\.\s+/u;
-const HEADING_LINE_RE = /^(?<hashes>#{1,3})\s+(?<content>.+)$/u;
+const HEADING_LINE_RE = /^(?<hashes>#{1,3})\s+(?<content>\S.*)$/u;
 
 /**
  * Extracts plain text from HTML by stripping all tags and normalizing whitespace.

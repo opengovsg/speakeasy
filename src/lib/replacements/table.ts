@@ -12,7 +12,7 @@ export function formatTable(rows: string[][], columns: TableColumn[]): string {
       row
         .map((cell, index) => {
           const width = widths[index] ?? 0;
-          const value = cell ?? "";
+          const value = cell;
 
           return columns[index]?.alignment === "right"
             ? value.padStart(width)

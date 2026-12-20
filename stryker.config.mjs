@@ -22,11 +22,13 @@ const EXCLUDE = [
 ];
 
 const shard = process.env.STRYKER_SHARD;
-const include = shard === undefined ? ["api/**/*.ts", "src/**/*.{ts,tsx}"] : SHARDS[Number(shard)];
+const shardIndex = Number(shard);
 
-if (include === undefined) {
+if (shard !== undefined && !Object.hasOwn(SHARDS, shardIndex)) {
   throw new Error(`STRYKER_SHARD must be 0-${SHARDS.length - 1}, got ${shard}`);
 }
+
+const include = shard === undefined ? ["api/**/*.ts", "src/**/*.{ts,tsx}"] : SHARDS[shardIndex];
 
 export default {
   // --bail: a killed mutant stops at the first failing test instead of running the whole suite.

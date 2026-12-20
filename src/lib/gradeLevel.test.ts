@@ -127,8 +127,7 @@ describe("calculateGradeLevel", () => {
   test("returns a number rounded to one decimal place", () => {
     const text = "The quick brown fox jumps over the lazy dog.";
     const gradeLevel = calculateGradeLevel(text);
-    const decimalPlaces = (gradeLevel.toString().split(".")[1] || "").length;
-    expect(decimalPlaces).toBeLessThanOrEqual(1);
+    expect(Math.round(gradeLevel * 10) / 10).toBe(gradeLevel);
   });
 
   test("never returns negative grade level", () => {

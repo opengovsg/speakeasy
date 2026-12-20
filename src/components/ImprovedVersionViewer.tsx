@@ -272,7 +272,7 @@ export const ImprovedVersionViewer = ({
       return;
     }
 
-    if (editor === null || editor.isDestroyed) {
+    if (editor.isDestroyed) {
       return;
     }
 

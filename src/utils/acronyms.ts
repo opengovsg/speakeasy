@@ -314,7 +314,7 @@ export const detectAcronymForm = (word: string, commonWords?: Set<string>): stri
   }
 
   // Exclude common words from Oxford list
-  if (commonWords && commonWords.has(cleanWord.toLowerCase())) {
+  if (commonWords?.has(cleanWord.toLowerCase()) === true) {
     return null;
   }
 

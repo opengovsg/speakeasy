@@ -187,17 +187,13 @@ export const AnalysisTextViewer = ({
 
   // Reset highlight flag when content changes
   useEffect(() => {
-    if (editor !== null && content !== editor.getHTML()) {
+    if (content !== editor.getHTML()) {
       initialContentSet.current = false;
     }
   }, [content, editor]);
 
   // Update decorations when highlight data changes
   useEffect(() => {
-    if (editor === null) {
-      return;
-    }
-
     // Dispatch transaction with highlight metadata to trigger decoration rebuild
     const { tr } = editor.state;
     tr.setMeta(highlightPluginKey, { acronyms, longSentences });
@@ -255,10 +251,6 @@ export const AnalysisEditor = ({
   const hasFloatingBottom = Boolean(floatingBottom);
 
   useEffect(() => {
-    if (editor === null) {
-      return;
-    }
-
     const { tr } = editor.state;
     tr.setMeta(highlightPluginKey, { acronyms, longSentences });
     editor.view.dispatch(tr);

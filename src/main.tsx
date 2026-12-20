@@ -1,7 +1,7 @@
 import { Analytics } from "@vercel/analytics/react";
 import { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Outlet, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Outlet, Route, Routes } from "react-router";
 
 import { StickyBanner } from "./components/StickyBanner.tsx";
 import { Toaster } from "./components/Toaster.tsx";

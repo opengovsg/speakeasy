@@ -46,7 +46,7 @@ const copyImprovedText = (improvedVersion: string) =>
   Effect.gen(function* copyImproved() {
     const tempDiv = document.createElement("div");
     tempDiv.innerHTML = improvedVersion;
-    const plainText = tempDiv.textContent ?? "";
+    const plainText = tempDiv.textContent;
     const htmlForClipboard = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>${improvedVersion}</body></html>`;
     const supportsRichClipboard = "clipboard" in navigator && typeof ClipboardItem !== "undefined";
 
