@@ -62,6 +62,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 - 🧪 **Bun Test** - Native test runner built into Bun
 - 🧬 **[StrykerJS](https://stryker-mutator.io/)** - Mutation testing (`stryker.config.mjs`)
 - 📐 **bun check** - Native TypeScript type checking (app + API)
+- 📊 **[FTA](https://ftaproject.dev/)** - Maintainability scores (`fta.json`, cap 50 for non-test files)
 - 🔍 **[TLA-ts](https://github.com/aidenybai/tla-ts)** - Model-check TypeScript (`tla`)
 - 📚 **Storybook** - UI development and documentation
 - 🎭 **Chromatic** - Visual tests and review for Storybook builds
@@ -240,6 +241,7 @@ Health check. Returns:
 | `bun run format`          | Check formatting (`bun fmt --check`)                             |
 | `bun run format:fix`      | Format code (`bun fmt`)                                          |
 | `bun run typecheck`       | TypeScript type checking (`bun check` for the app and API)       |
+| `bun run fta`             | FTA scores; fails if any non-test file is above 50               |
 | `bun run test`            | Run tests                                                        |
 | `bun run test:mutation`   | Mutation testing with StrykerJS (fails below 80% on any file)    |
 | `bun run tla -- <file>`   | Model-check a TypeScript file or `*.tla.ts` model with TLA-ts    |
@@ -271,6 +273,14 @@ CI runs the job in 3 parallel shards (`STRYKER_SHARD=0|1|2`, defined in `stryker
 
 ```bash
 STRYKER_SHARD=1 bun run test:mutation
+```
+
+### FTA
+
+[FTA](https://ftaproject.dev/) scores TypeScript and JavaScript files for maintainability. `fta.json` caps every non-test file at 50 and leaves `*.test.{ts,tsx}` out of the check. CI runs `bun run fta` as its own job.
+
+```bash
+bun run fta
 ```
 
 If a surviving mutant cannot change behaviour (an equivalent mutant), suppress it with `// Stryker disable next-line <Mutator>: <reason>` rather than lowering the threshold.
