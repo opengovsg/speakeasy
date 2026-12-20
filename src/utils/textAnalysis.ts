@@ -81,7 +81,7 @@ export const extractPlainTextFromHTML = (
       }
 
       // If it's an element node
-      if (node.nodeType === 1 && node instanceof Element) {
+      if (node instanceof Element) {
         const element = node;
         const { tagName } = element;
 
@@ -200,13 +200,7 @@ export const getSentences = (text: string): string[] => {
   const abbreviationMap: { [key: string]: string } = {};
 
   // Pre-compile all regexes ONCE
-  for (let index = 0; index < abbreviations.length; index += 1) {
-    const abbr = abbreviations[index];
-
-    if (abbr === undefined) {
-      continue;
-    }
-
+  for (const [index, abbr] of abbreviations.entries()) {
     const placeholder = `|||ABBR_${index}|||`;
     abbreviationMap[placeholder] = abbr;
 
@@ -348,14 +342,14 @@ function analyzePlainText(plainText: string): PlainTextAnalysisResult {
   for (let i = 0; i < words.length; i += 1) {
     const form = detectAcronymForm(words[i], allWhitelistedWords);
 
-    if (form !== null && form.length > 0) {
+    if (form !== null) {
       acronyms.add(form);
     }
 
     if (i + 1 < words.length) {
       const pairForm = detectAcronymForm(`${words[i]} ${words[i + 1]}`, allWhitelistedWords);
 
-      if (pairForm !== null && pairForm.length > 0) {
+      if (pairForm !== null) {
         acronyms.add(pairForm);
       }
     }

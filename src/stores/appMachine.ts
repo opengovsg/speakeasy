@@ -136,11 +136,8 @@ const toast = (title: string) => {
   sileo.error({ title });
 };
 
+// Aborts never reach here: the isAbort guard routes them away from notifyFailure.
 const reportFailure = (error: Error) => {
-  if (error.name === "AbortError") {
-    return;
-  }
-
   if (error.name === "SchemaError") {
     toast("We couldn't read the improved text. Please try again.");
 
@@ -254,7 +251,6 @@ export const appMachine = setup({
     ),
   },
   guards: {
-    canGenerate: ({ context }) => hasDraftText(context.text) && context.metrics !== null,
     hasDraft: ({ context }) => hasDraftText(context.text),
     improvedIsEmpty: ({ event }) => {
       const parsed = decodeDone(event);
@@ -299,7 +295,8 @@ export const appMachine = setup({
       entry: "ensureAnalysis",
       on: {
         BACK: { actions: "clearAnalysis", target: "default" },
-        GENERATE: { actions: "rememberSubmission", guard: "canGenerate", target: "generating" },
+        // Every way into "analyzed" needs draft text and ensureAnalysis fills metrics, so no guard.
+        GENERATE: { actions: "rememberSubmission", target: "generating" },
         SET_TEXT: [
           { actions: "clearDraft", guard: "textIsEmpty", target: "default" },
           { actions: "analyseEventText" },

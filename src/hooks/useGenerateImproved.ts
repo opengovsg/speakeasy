@@ -33,8 +33,8 @@ const unreadableOutput = () => namedFailure("SchemaError", "The improved text co
  */
 const readGenerateImprovedError = (response: Response) =>
   Effect.gen(function* readErrorBody() {
-    const troubleshootPath =
-      response.headers.get(GEO_403_TROUBLESHOOT_PATH_HEADER)?.trim() ?? undefined;
+    // Headers.get already strips surrounding whitespace.
+    const troubleshootPath = response.headers.get(GEO_403_TROUBLESHOOT_PATH_HEADER) ?? undefined;
 
     const body = yield* Effect.tryPromise({
       catch: () => new GenerateImprovedFailure({ message: DEFAULT_GENERATE_ERROR }),

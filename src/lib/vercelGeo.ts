@@ -13,6 +13,6 @@ export function countryFromVercelHeader(header: string | undefined | null): stri
 }
 
 /** When country is absent (e.g. local dev), do not block. */
-export function isSingaporeOrUnknownCountry(country: string | null): boolean {
+export function isSingaporeOrUnknownCountry(country: string | null): country is "SG" | "" | null {
   return country === null || country.length === 0 || country === "SG";
 }

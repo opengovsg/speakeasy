@@ -73,15 +73,14 @@ export const convertTextToHTML = (textContent: string): string => {
           .join("");
 
         return `<ol>${listItems}</ol>`;
-      } else if (trimmed.startsWith("#")) {
-        const match = HEADING_LINE_RE.exec(trimmed);
+      }
 
-        if (match?.groups !== undefined) {
-          const { content, hashes } = match.groups;
-          const level = hashes?.length ?? 1;
+      const heading = HEADING_LINE_RE.exec(trimmed)?.groups;
 
-          return `<h${level}>${content}</h${level}>`;
-        }
+      if (heading !== undefined) {
+        const level = heading.hashes?.length ?? 1;
+
+        return `<h${level}>${heading.content}</h${level}>`;
       }
 
       return `<p>${trimmed.replaceAll("\n", "<br>")}</p>`;

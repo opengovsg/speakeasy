@@ -1,7 +1,6 @@
 const WHITESPACE_SPLIT_RE = /\s+/u;
 const LIST_MARKER_WORD_RE = /^(?<marker>\d{1,3}|[a-z])\.$/iu;
 const TRAILING_PUNCTUATION_RE = /[.,!?;:]+$/u;
-const STANDALONE_PUNCTUATION_RE = /^[.,!?;:]+$/u;
 const BULLET_SYMBOL_RE = /^[•\-*+]$/u;
 
 /**
@@ -17,7 +16,6 @@ export const getWords = (text: string): string[] => {
   // Words are separated by whitespace
   const words = text
     .split(WHITESPACE_SPLIT_RE)
-    .filter((w) => w.length > 0)
     .map((w) => {
       // Detect list markers ("1.", "23.", "a.") before stripping punctuation so
       // we can drop them entirely instead of leaving a bare digit/letter behind.
@@ -30,12 +28,8 @@ export const getWords = (text: string): string[] => {
       return w.replace(TRAILING_PUNCTUATION_RE, "");
     })
     .filter((w) => {
+      // Empty: split edges, list markers, and standalone punctuation (stripped to "" above)
       if (w.length === 0) {
-        return false;
-      }
-
-      // Filter out standalone punctuation
-      if (STANDALONE_PUNCTUATION_RE.test(w)) {
         return false;
       }
 

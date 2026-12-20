@@ -303,10 +303,6 @@ export const detectAcronymForm = (word: string, commonWords?: Set<string>): stri
 
   const cleanWord = trimmed.replaceAll(/[^a-zA-Z&]/gu, "");
 
-  if (cleanWord.length === 0) {
-    return null;
-  }
-
   // Exclude file types
   if (fileTypes.has(cleanWord.toUpperCase())) {
     return null;
