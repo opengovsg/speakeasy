@@ -3,6 +3,9 @@ const LIST_MARKER_WORD_RE = /^(?<marker>\d{1,3}|[a-z])\.$/iu;
 const TRAILING_PUNCTUATION_RE = /[.,!?;:]+$/u;
 const BULLET_SYMBOL_RE = /^[•\-*+]$/u;
 
+/** Separator runs ("---", "___", "…", "———"): not words, and not sentences either. */
+export const SEPARATOR_ONLY_RE = /^[.\-_*=…—–]+$/u;
+
 /**
  * Splits text into words (whitespace-separated, with trailing punctuation stripped).
  * Edge-safe: no Node-only or DOM dependencies. Use from API/Edge and shared code.
@@ -35,6 +38,11 @@ export const getWords = (text: string): string[] => {
 
       // Filter out bullet point symbols
       if (BULLET_SYMBOL_RE.test(w)) {
+        return false;
+      }
+
+      // Filter out separator runs, matching getSentences, so word and sentence counts agree
+      if (SEPARATOR_ONLY_RE.test(w)) {
         return false;
       }
 

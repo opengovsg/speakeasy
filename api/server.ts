@@ -376,12 +376,14 @@ const bodySizeLimiter = createMiddleware(async (c, next) => {
   return await next().then(() => c.res);
 });
 
-// Within each tier, per-IP runs BEFORE global. hono-rate-limiter increments
-// the store on every invocation before checking the limit, so if global ran
-// first a single noisy IP would inflate the global counter with its own
-// rejected attempts and starve every other user until the window resets.
+// Every per-IP limiter runs BEFORE any global one. hono-rate-limiter increments
+// the store on every invocation before checking the limit, so a request rejected
+// by a per-IP limiter must never reach a global counter: otherwise a few IPs over
+// their own hourly or daily quota keep retrying, fill the global per-minute budget
+// with rejected attempts, and starve every other user until the window resets.
 // Tighter windows run first for the same reason: a per-minute rejection must
-// not increment the hour or day counters.
+// not increment the hour or day counters. Trade-off: a request rejected by a
+// global limiter still counts against that IP's own quotas.
 // Note: Origin validation is handled globally before CORS middleware
 app.use(
   "/generate-improved",
@@ -389,10 +391,10 @@ app.use(
   validateContentType,
   bodySizeLimiter,
   perIpMinuteLimiter,
-  globalMinuteLimiter,
   perIpHourLimiter,
-  globalHourLimiter,
   perIpDayLimiter,
+  globalMinuteLimiter,
+  globalHourLimiter,
   globalDayLimiter
 );
 

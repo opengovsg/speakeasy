@@ -165,6 +165,25 @@ describe("generate-improved middleware order", () => {
     expect(hits.get(`rl:ip:hour:${ip}`)).toBe(RATE_LIMITS.perIp.perMinute);
     expect(hits.get("rl:global:hour:global")).toBe(RATE_LIMITS.perIp.perMinute);
   });
+
+  // Otherwise a few clients over their own quota keep retrying, fill the global per-minute
+  // budget with rejected requests, and every other user gets 429.
+  test.each([
+    ["hour", RATE_LIMITS.perIp.perHour],
+    ["day", RATE_LIMITS.perIp.perDay],
+  ] as const)(
+    "does not count a per-IP %s rejection against any global window",
+    async (window, limit) => {
+      const ip = "203.0.113.12";
+
+      hits.set(`rl:ip:${window}:${ip}`, limit);
+
+      const rejected = await postGenerate(ip, JSON.stringify({ htmlText: VALID_TEXT }));
+
+      expect(rejected.status).toBe(429);
+      expect([...hits.keys()].filter((key) => key.startsWith("rl:global:"))).toEqual([]);
+    }
+  );
 });
 
 describe("generate-improved success", () => {
