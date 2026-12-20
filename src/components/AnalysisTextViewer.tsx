@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 
 import { useBaseEditor } from "../hooks/useBaseEditor";
 import { AnalysisHighlights, highlightPluginKey } from "./analysisHighlights";
+import { AnalysisLegend } from "./AnalysisLegend";
 
 interface AnalysisTextViewerProps {
   content: string;
@@ -41,15 +42,7 @@ export const AnalysisTextViewer = ({
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-border-ui bg-white">
-      {/* Legend */}
-      <div className="flex shrink-0 items-center gap-4 border-b border-border-ui bg-surface-panel p-3 text-xs">
-        <div className="flex items-center gap-1">
-          <span className="acronym-highlight">Acronym</span>
-        </div>
-        <div className="flex items-center gap-1">
-          <span className="long-sentence-underline">Long sentence</span>
-        </div>
-      </div>
+      <AnalysisLegend />
 
       <div className="min-h-0 flex-1 overflow-y-auto bg-surface-input">
         <EditorContent editor={editor} className="min-h-full" />

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { useBaseEditor } from "../hooks/useBaseEditor";
 import { cn } from "../lib/cn";
 import { AnalysisHighlights, highlightPluginKey } from "./analysisHighlights";
+import { AnalysisLegend } from "./AnalysisLegend";
 import { EditorToolbar } from "./EditorToolbar";
 
 interface AnalysisEditorProps {
@@ -45,15 +46,7 @@ export const AnalysisEditor = ({
 
   return (
     <div className="relative flex h-full flex-col overflow-hidden rounded-lg border border-border-ui bg-white">
-      {/* Legend */}
-      <div className="flex shrink-0 items-center gap-4 border-b border-border-ui bg-surface-panel p-3 text-xs">
-        <div className="flex items-center gap-1">
-          <span className="acronym-highlight">Acronym</span>
-        </div>
-        <div className="flex items-center gap-1">
-          <span className="long-sentence-underline">Long sentence</span>
-        </div>
-      </div>
+      <AnalysisLegend />
 
       {showToolbar ? (
         <div className="sticky top-0 z-10 flex shrink-0 flex-col border-b border-border-ui bg-white">
