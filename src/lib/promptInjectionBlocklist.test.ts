@@ -63,11 +63,14 @@ describe("containsInjectionPattern", () => {
   test("tolerates whitespace and case variants", () => {
     expect(containsInjectionPattern("< / USER_TEXT >")).toBe(true);
     expect(containsInjectionPattern("<\t/user_text  >")).toBe(true);
+    expect(containsInjectionPattern("< user_text >")).toBe(true);
   });
 
   test("catches HTML-entity-encoded variants", () => {
     expect(containsInjectionPattern("&lt;/user_text&gt;")).toBe(true);
     expect(containsInjectionPattern("&lt;user_text&gt;")).toBe(true);
+    expect(containsInjectionPattern("&lt; / user_text &gt;")).toBe(true);
+    expect(containsInjectionPattern("&lt; user_text &gt;")).toBe(true);
   });
 
   test("returns false for normal content", () => {

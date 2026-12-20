@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { describe, expect, test } from "bun:test";
 
 import { getWords } from "./getWords";
@@ -60,6 +61,51 @@ describe("extractPlainTextFromHTML", () => {
     const html = "<p>Para one</p><p></p><p></p><p>Para two</p>";
     const result = extractPlainTextFromHTML(html);
     expect(result.split("\n").length).toBeLessThanOrEqual(3);
+    expect(result).toBe("Para one\n\nPara two");
+  });
+
+  test("handles self-closing BR tags with whitespace", () => {
+    expect(extractPlainTextFromHTML("<p>Line one<br />Line two</p>")).toBe("Line one\nLine two");
+  });
+
+  test("trims leading whitespace on inner lines", () => {
+    expect(extractPlainTextFromHTML("<p>a</p><p>   b</p><p>c</p>")).toBe("a\nb\nc");
+  });
+
+  describe("with a DOM parser", () => {
+    test("adds newlines after block elements and BR, keeps inline text joined", () => {
+      const html =
+        "<h2>Travel   tips</h2><p> Guidance <strong>bold</strong> here<br>next </p><em>inline</em><a>more</a>";
+
+      expect(extractPlainTextFromHTML(html, document)).toBe(
+        "Travel tips\nGuidance bold here\nnext\ninlinemore"
+      );
+    });
+
+    test("parses via the provided DOM parser", () => {
+      const tags: string[] = [];
+
+      const parser = {
+        createElement: (tag: string) => {
+          tags.push(tag);
+
+          return document.createElement(tag);
+        },
+      };
+
+      expect(extractPlainTextFromHTML("<p>Hello</p>", parser)).toBe("Hello");
+      expect(tags).toEqual(["div"]);
+    });
+
+    test("limits consecutive line breaks to 2", () => {
+      const html = "<p>a</p><br><br><br><br><p>b</p>";
+      expect(extractPlainTextFromHTML(html, document)).toBe("a\n\nb");
+    });
+
+    test("strips scripts before parsing", () => {
+      const html = "<p>Safe</p><script>alert(1)</script><div>Text</div>";
+      expect(extractPlainTextFromHTML(html, document)).toBe("Safe\nText");
+    });
   });
 });
 
@@ -138,6 +184,44 @@ describe("getSentences", () => {
       expect(getSentences(text)).toEqual(["Ms. Smith works at Acme Co. and visits often."]);
     });
   });
+
+  test("protects indented, multi-digit, lettered and double-spaced list markers", () => {
+    expect(getSentences("Intro:\n  1. Open the form.")).toEqual(["Intro:", "1. Open the form."]);
+    expect(getSentences("10. Tenth item.\na. Apple pie.\n1.  Two spaces.")).toEqual([
+      "10. Tenth item.",
+      "a. Apple pie.",
+      "1. Two spaces.",
+    ]);
+  });
+
+  test("does not split on a period inside a decimal number", () => {
+    expect(getSentences("Rate is 3.5 percent.")).toEqual(["Rate is 3.5 percent."]);
+  });
+
+  test("trims whitespace left over after a heading break", () => {
+    expect(getSentences("Title\n  Body text.")).toEqual(["Title", "Body text."]);
+  });
+
+  test("keeps sentences that merely start with punctuation", () => {
+    expect(getSentences("...and so on.")).toEqual(["...and so on."]);
+  });
+
+  describe("heading length limit (150 chars, trimmed)", () => {
+    test("treats a 149-char line as a heading even with a trailing space", () => {
+      const line = "x".repeat(149);
+      expect(getSentences(`${line} \nnext`)).toEqual([line, "next"]);
+    });
+
+    test("joins a 150-char line with the next line", () => {
+      const line = "x".repeat(150);
+      expect(getSentences(`${line}\nnext`)).toEqual([`${line} next`]);
+    });
+
+    test("joins long lines across a whitespace-only line", () => {
+      const line = "word ".repeat(32).trim();
+      expect(getSentences(`${line}\n \ntail`)).toEqual([`${line}   tail`]);
+    });
+  });
 });
 
 describe("calculateReadability", () => {
@@ -169,6 +253,7 @@ describe("calculateReadability", () => {
     expect(metrics.wordCount).toBe(39);
     expect(metrics.longSentences).toBe(1);
     expect(metrics.avgWordsPerSentence).toBe(19.5);
+    expect(metrics.avgSyllablesPerWord).toBe(1.6);
     expect(metrics.gradeLevel).toBe(11);
     expect(metrics.readingEase).toBe(48.2117307692308);
   });
@@ -263,6 +348,20 @@ describe("runAnalysis", () => {
     expect(getWords(result.detectedLongSentences[0]).length).toBeGreaterThanOrEqual(
       LONG_SENTENCE_WORD_THRESHOLD
     );
+  });
+
+  test("flags a sentence of exactly 20 words as long", () => {
+    const nineteen =
+      "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen.";
+
+    const twenty = `${nineteen.slice(0, -1)} twenty.`;
+    const result = runAnalysis(`${nineteen} ${twenty}`);
+    expect(result.detectedLongSentences).toEqual([twenty]);
+  });
+
+  test("detects single-word and two-word acronyms, sorted", () => {
+    const result = runAnalysis("<p>The HDB and CPF rules apply at Sec 1 now.</p>");
+    expect(result.detectedAcronyms).toEqual(["CPF", "HDB", "Sec 1"]);
   });
 
   test("does not flag short sentences as long", () => {

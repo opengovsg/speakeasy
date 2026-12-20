@@ -118,4 +118,12 @@ describe("detectAcronymForm", () => {
   test("returns a mixed-case blacklist entry unchanged", () => {
     expect(detectAcronymForm("CareShield")).toBe("CareShield");
   });
+
+  test("matches a mixed-case blacklist entry after stripping punctuation", () => {
+    expect(detectAcronymForm("(CareShield).")).toBe("CareShield");
+  });
+
+  test("trims surrounding whitespace before the raw blacklist lookup", () => {
+    expect(detectAcronymForm("  P1 ")).toBe("P1");
+  });
 });

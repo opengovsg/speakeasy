@@ -60,6 +60,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 - 🛠️ **@effect/tsgo** — Effect language service and `effect-tsgo diagnostics` ([Devtools](https://effect.website/docs/v4/getting-started/devtools))
 - 🎨 **bun fmt** - Formatter (`oxfmt.config.mts`)
 - 🧪 **Bun Test** - Native test runner built into Bun
+- 🧬 **[StrykerJS](https://stryker-mutator.io/)** - Mutation testing (`stryker.config.json`)
 - 📐 **bun check** - Native TypeScript type checking (app + API)
 - 🔍 **[TLA-ts](https://github.com/aidenybai/tla-ts)** - Model-check TypeScript (`tla`)
 - 📚 **Storybook** - UI development and documentation
@@ -240,6 +241,7 @@ Health check. Returns:
 | `bun run format:fix`      | Format code (`bun fmt`)                                          |
 | `bun run typecheck`       | TypeScript type checking (`bun check` for the app and API)       |
 | `bun run test`            | Run tests                                                        |
+| `bun run test:mutation`   | Mutation testing with StrykerJS (fails below 80% on any file)    |
 | `bun run tla -- <file>`   | Model-check a TypeScript file or `*.tla.ts` model with TLA-ts    |
 | `bun run storybook`       | Storybook dev server (port 6006)                                 |
 | `bun run build-storybook` | Static Storybook build → `storybook-static/`                     |
@@ -254,6 +256,18 @@ bun run tla -- path/to/model.tla.ts
 ```
 
 A passing run prints `Model checking completed. No error has been found.` and exits 0. An invariant failure prints the state trace and exits 12.
+
+### Mutation testing
+
+[StrykerJS](https://stryker-mutator.io/) changes small bits of code (for example `>` to `>=`, or a condition to `true`) and reruns `bun test`. A mutant that no test catches has "survived", which points to a gap in the tests.
+
+```bash
+bun run test:mutation
+```
+
+It mutates the tested logic modules listed under `mutate` in `stryker.config.json` (the API and `src/lib`, `src/hooks`, `src/stores`, `src/utils`), not UI components. CI fails if the overall score or any single file is below 80% (`scripts/check-mutation-scores.ts` checks each file). The HTML report is written to `reports/mutation/mutation.html` and uploaded as a CI artifact.
+
+When you add a tested module, add it to `mutate`. If a surviving mutant cannot change behaviour (an equivalent mutant), suppress it with `// Stryker disable next-line <Mutator>: <reason>` rather than lowering the threshold.
 
 ## Deployment
 
