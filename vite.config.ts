@@ -80,6 +80,14 @@ function reactRuntime(): PluginOption {
 }
 
 export default defineConfig({
+  // TipTap's prebundle imports these CJS shims as ESM. Without this, Vite serves
+  // the raw CommonJS file and the editor never mounts.
+  optimizeDeps: {
+    include: [
+      "use-sync-external-store/shim/index.js",
+      "use-sync-external-store/shim/with-selector.js",
+    ],
+  },
   build: {
     outDir: "dist",
     target: "esnext",

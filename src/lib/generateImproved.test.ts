@@ -1,7 +1,29 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, mock, test } from "bun:test";
 
-import { buildUserPrompt } from "./generateImproved";
+import { Effect } from "effect";
+
+import type { GenerateStructuredOptions } from "./aiGateway";
 import type { GenerateImprovedRequest } from "./types";
+
+const gatewayCalls: GenerateStructuredOptions<unknown, unknown>[] = [];
+
+void mock.module("./aiGateway.ts", () => ({
+  generateStructured: (options: GenerateStructuredOptions<unknown, unknown>) => {
+    gatewayCalls.push(options);
+
+    return Effect.succeed({ changesMade: [], improvedText: "improved", replacements: [] });
+  },
+}));
+
+void mock.module("./aiGateway.js", () => ({
+  generateStructured: (options: GenerateStructuredOptions<unknown, unknown>) => {
+    gatewayCalls.push(options);
+
+    return Effect.succeed({ changesMade: [], improvedText: "improved", replacements: [] });
+  },
+}));
+
+const { buildUserPrompt, getImprovedText } = await import("./generateImproved");
 
 describe("buildUserPrompt", () => {
   test("does not interpolate 'undefined' when metrics are empty", () => {
@@ -39,5 +61,36 @@ describe("buildUserPrompt", () => {
     expect(prompt).toContain("Jargon to replace or explain: utilise, leverage\n");
     expect(prompt).toContain("Acronyms to expand on first use: CPF, HDB\n");
     expect(prompt).toContain("The text contains 2 long sentence(s) (20+ words).");
+  });
+});
+
+describe("getImprovedText", () => {
+  const request: GenerateImprovedRequest = {
+    htmlText: "<p>Hello world.</p>",
+    metrics: {
+      acronyms: [],
+      jargonWords: [],
+      longSentences: 0,
+    },
+  };
+
+  test("calls the model without an abort signal when options are omitted", async () => {
+    gatewayCalls.length = 0;
+
+    const result = await Effect.runPromise(getImprovedText(request));
+
+    expect(result).toMatchObject({ improvedText: "improved" });
+    expect(gatewayCalls).toHaveLength(1);
+    expect(gatewayCalls[0]?.abortSignal).toBeUndefined();
+    expect(gatewayCalls[0]?.userPrompt).toContain("<p>Hello world.</p>");
+  });
+
+  test("forwards an abort signal when one is provided", async () => {
+    gatewayCalls.length = 0;
+    const abortSignal = new AbortController().signal;
+
+    await Effect.runPromise(getImprovedText(request, { abortSignal }));
+
+    expect(gatewayCalls[0]?.abortSignal).toBe(abortSignal);
   });
 });

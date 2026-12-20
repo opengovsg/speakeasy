@@ -1,0 +1,149 @@
+import { Footer } from "../../components/Footer";
+import { RichTextEditor } from "../../components/RichTextEditor";
+import { DEMO_TEXT } from "../../constants/demoContent";
+
+const landingImage1 = new URL("../../assets/landing-image-1.svg", import.meta.url).href;
+const landingImage2 = new URL("../../assets/landing-image-2.svg", import.meta.url).href;
+
+interface DefaultViewDesktopProps {
+  text: string;
+  isEmpty: boolean;
+  onTextChange: (value: string) => void;
+  onStartAnalysis: () => void;
+}
+
+export const DefaultViewDesktop = ({
+  text,
+  isEmpty,
+  onTextChange,
+  onStartAnalysis,
+}: DefaultViewDesktopProps) => (
+  <div className="mx-auto hidden min-h-0 w-full max-w-342.25 flex-1 flex-col px-3 pt-3 pb-0 sm:px-4 sm:pt-4 lg:flex lg:p-6">
+    {/* Main content area: height based on viewport minus footer; no own scrolling on desktop */}
+    <div className="flex min-h-0 flex-1 flex-col lg:overflow-visible lg:pb-0">
+      <div className="flex grid-cols-12 flex-col-reverse gap-3 overflow-hidden rounded-[12px] border border-border-ui sm:gap-5 lg:grid lg:h-[calc(100vh-222px)] lg:min-h-0 lg:flex-1 lg:grid-cols-5 lg:flex-col lg:gap-0">
+        {/* Left side (40%) */}
+        <div className="flex shrink-0 flex-col bg-white lg:col-span-2 lg:h-full lg:min-h-0 lg:overflow-y-auto">
+          {/* Left panel container */}
+          <div className="flex h-full flex-col bg-surface-elevated p-7 lg:border-r lg:border-border-ui">
+            {/* Top section (A) */}
+            <div className="flex flex-col gap-4">
+              {/* A1: Logo */}
+              <div
+                className="text-[24px] leading-[24px] text-ink"
+                style={{ fontFamily: "Instrument Serif" }}
+              >
+                SpeakEasy
+              </div>
+
+              {/* A2: Heading */}
+              <h1
+                className="text-[clamp(32px,6vh,56px)] leading-[110%] text-ink"
+                style={{ fontFamily: "Instrument Serif" }}
+              >
+                Make your
+                <br />
+                government writing readable.
+              </h1>
+
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                {/* A3: Image 1 + DSS description (192 : 20 : 276 ratio, responsive) */}
+                <div className="flex flex-col gap-4">
+                  <div className="w-full">
+                    <img
+                      src={landingImage1}
+                      alt="Example of reading level analysis"
+                      className="h-auto w-full rounded-[4px]"
+                    />
+                  </div>
+                  <p className="text-sm leading-snug text-ink">
+                    Understand your writing’s reading level to comply with Digital Service Standards
+                    (DSS).
+                  </p>
+                </div>
+
+                {/* A4: Image 2 + WCAG description (192 : 20 : 276 ratio, responsive) */}
+                <div className="flex flex-col gap-4">
+                  <div className="w-full">
+                    <img
+                      src={landingImage2}
+                      alt="Example of improved, clearer wording"
+                      className="h-auto w-full rounded-[4px]"
+                    />
+                  </div>
+                  <p className="text-sm leading-snug text-ink">
+                    Get an improved version that follows Web Content Accessibility Guidelines
+                    (WCAG).
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Bottom section (B) */}
+            <div className="mt-auto flex flex-col gap-6 pt-6">
+              {/* B1: Green CTA box */}
+              <div className="rounded-[4px] bg-surface-strip p-5">
+                <div className="flex flex-col gap-4">
+                  <div className="flex flex-col gap-2">
+                    <h2 className="text-[20px] leading-[30px] font-semibold text-ink">
+                      See it in action
+                    </h2>
+                    <p className="text-[14px] leading-[21px] font-medium text-ink">
+                      See how we can simplify guidelines on what to do if you’ve lost your passport.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onTextChange(DEMO_TEXT);
+                    }}
+                    className="inline-flex cursor-pointer items-center justify-center gap-[10px] self-start rounded-[6px] bg-brand-secondary px-4 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-brand-dark"
+                  >
+                    Try with sample text
+                  </button>
+                </div>
+              </div>
+
+              {/* B2: Footer moved inside left column */}
+              <Footer />
+            </div>
+          </div>
+        </div>
+
+        {/* Right side: Editor (60%) */}
+        <div className="flex flex-col bg-brand-hero lg:col-span-3 lg:h-full lg:min-h-0 lg:overflow-hidden">
+          <div className="min-h-0 flex-1 p-7 lg:h-full lg:max-h-[calc(100vh-100px)]">
+            <div className="relative h-full">
+              <RichTextEditor
+                value={text}
+                onChange={onTextChange}
+                placeholder="Paste in your content and we'll tell you how easy it is to read.\n\nPaste from clipboard, or just start typing."
+                minHeight="100%"
+                showToolbar={true}
+                className="h-full min-h-0 rounded-[6px] border-0"
+              />
+
+              {/* Desktop-only Start analysis button, full-width, aligned to editor padding */}
+              {isEmpty ? null : (
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden lg:flex lg:px-8 lg:pb-8">
+                  <div className="pointer-events-auto w-full">
+                    <div className="w-full">
+                      <button
+                        type="button"
+                        onClick={onStartAnalysis}
+                        className="w-full cursor-pointer rounded-md bg-brand px-4 py-2 text-[14px] font-medium text-white shadow-brand-button transition-colors"
+                      >
+                        Analyse this text →
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+);

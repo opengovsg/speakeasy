@@ -51,6 +51,7 @@ export default defineConfig({
   ignorePatterns: [
     ...core.ignorePatterns,
     "scripts/benchmark-reading-ease.ts",
+    "scripts/benchmark/**",
     "scripts/benchmark-inputs/**",
   ],
   jsPlugins: [

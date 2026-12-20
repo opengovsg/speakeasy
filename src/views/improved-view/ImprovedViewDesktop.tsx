@@ -2,12 +2,11 @@ import { CircleHelp, Plus } from "lucide-react";
 
 import { AnalysisTextViewer } from "../../components/AnalysisTextViewer";
 import { ImprovedVersionViewer } from "../../components/ImprovedVersionViewer";
-import { CHANGE_TYPE_LABELS } from "../../lib/changeTypes";
 import type { ChangeType } from "../../lib/changeTypes";
 import type { Replacement } from "../../lib/types";
-import { getEducationLevel } from "../../utils/textAnalysis";
 import type { ReadabilityMetrics } from "../../utils/textAnalysis";
-import { changeListBulletClassName, changeListTextClassName } from "./changeListItemClasses";
+import { ImprovedChangesList } from "./ImprovedChangesList";
+import { ImprovedReadingLevelPair } from "./ImprovedReadingLevelPair";
 
 export interface ImprovedViewDesktopProps {
   totalChangesCount: number;
@@ -107,42 +106,7 @@ export const ImprovedViewDesktop = ({
                         Recommended target: Secondary 1-2.
                       </p>
                     </div>
-                    <div className="flex gap-3 sm:gap-4">
-                      <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-surface-soft p-2.5 sm:p-3">
-                        <span className="text-[12px] tracking-wide text-ink-secondary uppercase sm:text-[14px]">
-                          Before
-                        </span>
-                        <span className="flex flex-col gap-0.5 text-[14px] font-medium wrap-break-word text-ink-secondary">
-                          {metrics ? (
-                            <>
-                              <span>{getEducationLevel(metrics.gradeLevel).level}</span>
-                              <span className="text-[12px] text-ink-secondary sm:text-[13px]">
-                                Reading ease: {Math.round(metrics.readingEase)}/100
-                              </span>
-                            </>
-                          ) : (
-                            "N/A"
-                          )}
-                        </span>
-                      </div>
-                      <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-brand-subtle p-2.5 sm:p-3">
-                        <span className="text-[12px] tracking-wide text-ink-secondary uppercase sm:text-[14px]">
-                          After
-                        </span>
-                        <span className="flex flex-col gap-0.5 text-[14px] font-semibold wrap-break-word text-brand">
-                          {improvedMetrics ? (
-                            <>
-                              <span>{getEducationLevel(improvedMetrics.gradeLevel).level}</span>
-                              <span className="text-[12px] text-brand sm:text-[13px]">
-                                Reading ease: {Math.round(improvedMetrics.readingEase)}/100
-                              </span>
-                            </>
-                          ) : (
-                            "N/A"
-                          )}
-                        </span>
-                      </div>
-                    </div>
+                    <ImprovedReadingLevelPair metrics={metrics} improvedMetrics={improvedMetrics} />
                   </div>
                 </div>
 
@@ -153,33 +117,7 @@ export const ImprovedViewDesktop = ({
                       Changes made
                     </h3>
                     <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
-                      {changesMade.length === 0 ? (
-                        <div className="py-8 text-center">
-                          <p className="text-[14px] text-ink-placeholder">No changes detected</p>
-                        </div>
-                      ) : (
-                        <>
-                          {metrics ? (
-                            <p className="mb-4 text-[14px] wrap-break-word text-ink-secondary">
-                              Your original text was at a{" "}
-                              {getEducationLevel(metrics.gradeLevel).level} level.
-                            </p>
-                          ) : null}
-                          <ul className="space-y-3">
-                            {changesMade.map((change) => (
-                              <li
-                                key={`desktop-${change}`}
-                                className="flex min-w-0 items-baseline gap-2"
-                              >
-                                <span className={changeListBulletClassName}>•</span>
-                                <span className={changeListTextClassName}>
-                                  {CHANGE_TYPE_LABELS[change]}
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        </>
-                      )}
+                      <ImprovedChangesList changesMade={changesMade} metrics={metrics} />
                     </div>
                   </div>
                 </div>

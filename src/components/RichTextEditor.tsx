@@ -1,12 +1,13 @@
 import { Placeholder } from "@tiptap/extension-placeholder";
 import { EditorContent } from "@tiptap/react";
 import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
 import sanitizeHtml from "sanitize-html";
 
 import { useBaseEditor } from "../hooks/useBaseEditor";
+import { useEditorFocus } from "../hooks/useEditorFocus";
 import { cn } from "../lib/cn";
 import { EditorToolbar } from "./EditorToolbar";
+import { RichTextPlaceholder } from "./RichTextPlaceholder";
 
 const STRUCTURAL_HTML_TAG_RE = /<(?:ul|ol|li|h[1-6])\b/u;
 
@@ -52,26 +53,7 @@ export const RichTextEditor = ({
   const hasStructuralContent = STRUCTURAL_HTML_TAG_RE.test(value);
   const isEmpty = !hasTextContent && !hasStructuralContent && editor.isEmpty;
 
-  const [isFocused, setIsFocused] = useState(false);
-  useEffect(() => {
-    const activeEditor = editor;
-
-    const onFocus = () => {
-      setIsFocused(true);
-    };
-
-    const onBlur = () => {
-      setIsFocused(false);
-    };
-
-    activeEditor.on("focus", onFocus);
-    activeEditor.on("blur", onBlur);
-
-    return () => {
-      activeEditor.off("focus", onFocus);
-      activeEditor.off("blur", onBlur);
-    };
-  }, [editor]);
+  const isFocused = useEditorFocus(editor);
 
   return (
     <div
@@ -109,16 +91,7 @@ export const RichTextEditor = ({
         />
 
         {/* Custom placeholder overlay: hide when editor is focused */}
-        {isEmpty && !isFocused ? (
-          <div className="pointer-events-none absolute top-0 left-0 max-w-[calc(100%-32px)] p-4 font-inter leading-normal text-ink-placeholder sm:max-w-[calc(100%-48px)] sm:p-6">
-            <div className="mb-3 text-xl leading-[1.2] font-bold sm:mb-4 sm:text-[1.875rem]">
-              Paste in your content and we&apos;ll tell you how easy it is to read.
-            </div>
-            <div className="text-sm leading-normal sm:text-base">
-              Paste from clipboard, or just start typing.
-            </div>
-          </div>
-        ) : null}
+        {isEmpty && !isFocused ? <RichTextPlaceholder /> : null}
       </div>
 
       {hasFloatingBottom ? (

@@ -40,5 +40,8 @@ verify:
     - name: typecheck
       run: bun run typecheck
 
+    - name: fta
+      run: bun run fta
+
     - name: test
       run: bun run test
