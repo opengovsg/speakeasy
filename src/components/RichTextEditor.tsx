@@ -8,7 +8,7 @@ import { useBaseEditor } from "../hooks/useBaseEditor";
 import { cn } from "../lib/cn";
 import { EditorToolbar } from "./EditorToolbar";
 
-const STRUCTURAL_HTML_TAG_RE = /<(?<tag>ul|ol|li|h[1-6])\b/u;
+const STRUCTURAL_HTML_TAG_RE = /<(?:ul|ol|li|h[1-6])\b/u;
 
 interface RichTextEditorProps {
   value: string;
@@ -50,17 +50,11 @@ export const RichTextEditor = ({
 
   // Check for structural content like lists (even if they have no text yet)
   const hasStructuralContent = STRUCTURAL_HTML_TAG_RE.test(value);
-  const isEmpty = !hasTextContent && !hasStructuralContent && (editor?.isEmpty ?? true);
+  const isEmpty = !hasTextContent && !hasStructuralContent && editor.isEmpty;
 
   const [isFocused, setIsFocused] = useState(false);
   useEffect(() => {
     const activeEditor = editor;
-
-    if (activeEditor === null) {
-      return () => {
-        void 0;
-      };
-    }
 
     const onFocus = () => {
       setIsFocused(true);

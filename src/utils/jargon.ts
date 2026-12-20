@@ -437,6 +437,7 @@ const isLikelyProperNoun = (word: string, originalText: string): boolean => {
 };
 
 // Helper to check if a word is an acronym (all caps or multiple capitals)
+const collator = new Intl.Collator();
 const UPPERCASE_ACRONYM_RE = /^[A-Z]+$/u;
 const SYLLABLE_SUFFIX_TRIM_RE = /(?:[^laeiouy]es|ed|[^laeiouy]e)$/u;
 const LEADING_Y_RE = /^y/u;
@@ -555,7 +556,7 @@ export const detectJargon = (text: string): JargonDetectionResult => {
   }
 
   const jargon = [...jargonWords];
-  jargon.sort((a: string, b: string) => a.localeCompare(b));
+  jargon.sort(collator.compare);
 
   return {
     found: jargon.length > 0,

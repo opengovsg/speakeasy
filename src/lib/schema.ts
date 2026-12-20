@@ -104,6 +104,8 @@ const messageIssue = (issue: SchemaIssue.Issue): SchemaIssue.Issue => {
   if (issue._tag === "Composite" || issue._tag === "AnyOf") {
     const [first] = issue.issues;
 
+    // Effect types `issues` as non-empty, but an empty union yields []; see schema.test.ts.
+    // oxlint-disable-next-line typescript/no-unnecessary-condition
     return first === undefined ? issue : messageIssue(first);
   }
 

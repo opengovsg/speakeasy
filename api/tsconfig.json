@@ -1,26 +1,21 @@
 {
-  "$schema": "./node_modules/@effect/tsgo/schema.json",
+  "$schema": "../node_modules/@effect/tsgo/schema.json",
   "compilerOptions": {
-    "target": "ES2023",
+    "target": "ES2020",
     "useDefineForClassFields": true,
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "module": "ESNext",
-    "skipLibCheck": true,
     "moduleResolution": "bundler",
-    "allowImportingTsExtensions": true,
+    "types": ["bun", "node"],
+    "skipLibCheck": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "noEmit": true,
-    "jsx": "react-jsx",
+    "esModuleInterop": true,
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
-    "esModuleInterop": true,
-    "paths": {
-      "@/*": ["./src/*"]
-    },
-    "types": ["bun", "node"],
+    "noUncheckedIndexedAccess": true,
     "plugins": [
       {
         "name": "@effect/language-service",
@@ -28,5 +23,5 @@
       }
     ]
   },
-  "include": ["src"]
+  "include": [".", "../src/hooks", "../src/lib", "../src/stores", "../src/utils"]
 }

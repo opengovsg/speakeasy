@@ -51,7 +51,7 @@ export const useBaseEditor = ({
   });
 
   useEffect(() => {
-    if (editor === null || editor.isEditable === editable) {
+    if (editor.isEditable === editable) {
       return;
     }
 
@@ -66,11 +66,11 @@ export const useBaseEditor = ({
 
     // Avoid re-syncing while the user is actively editing; `setContent` can
     // reset ProseMirror selection and cause an "unfocus on every keystroke".
-    if (editor?.isFocused) {
+    if (editor.isFocused) {
       return;
     }
 
-    if (editor !== null && content !== editor.getHTML()) {
+    if (content !== editor.getHTML()) {
       editor.commands.setContent(content, { emitUpdate: false });
     }
   }, [content, editor, syncContent]);

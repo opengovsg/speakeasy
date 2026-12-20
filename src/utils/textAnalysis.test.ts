@@ -345,7 +345,7 @@ describe("runAnalysis", () => {
     const result = runAnalysis(html);
     expect(result.metrics.longSentences).toBe(1);
     expect(result.detectedLongSentences).toHaveLength(1);
-    expect(getWords(result.detectedLongSentences[0]).length).toBeGreaterThanOrEqual(
+    expect(getWords(result.detectedLongSentences[0] ?? "").length).toBeGreaterThanOrEqual(
       LONG_SENTENCE_WORD_THRESHOLD
     );
   });

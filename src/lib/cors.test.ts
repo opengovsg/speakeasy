@@ -7,13 +7,13 @@ describe("isAllowedOrigin", () => {
 
   beforeEach(() => {
     // Reset VERCEL_URL before each test
-    delete process.env.VERCEL_URL;
+    Reflect.deleteProperty(process.env, "VERCEL_URL");
   });
 
   afterEach(() => {
     // Restore original VERCEL_URL after tests
     if (originalEnv === undefined) {
-      delete process.env.VERCEL_URL;
+      Reflect.deleteProperty(process.env, "VERCEL_URL");
     } else {
       process.env.VERCEL_URL = originalEnv;
     }
@@ -105,7 +105,7 @@ describe("isAllowedOrigin", () => {
     });
 
     test("does not allow origin when VERCEL_URL is not set", () => {
-      delete process.env.VERCEL_URL;
+      Reflect.deleteProperty(process.env, "VERCEL_URL");
       expect(isAllowedOrigin("https://custom-deployment.vercel.app")).toBe(false);
     });
 

@@ -1,4 +1,4 @@
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router";
 
 import { coerceOptionalIsoAlpha2 } from "../lib/isoAlpha2";
 import { legalPageStyles } from "../styles/legal-page-styles";

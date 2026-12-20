@@ -1,3 +1,5 @@
+import e18ePlugin from "@e18e/eslint-plugin";
+import { configs as regexpConfigs } from "eslint-plugin-regexp";
 import { defineConfig } from "oxlint";
 import oxlintTailwindcss from "oxlint-tailwindcss/config";
 import antiSlop from "ultracite/oxlint/anti-slop";
@@ -7,10 +9,39 @@ import react from "ultracite/oxlint/react";
 
 const reactDoctor = selectJsPlugins(["react-doctor"]);
 
+// Same e18e skips as opengovsg/starter-kit: covered by ultracite, needs the
+// type checker, or fights unicorn's code-point rules.
+const e18eSkip = new Set([
+  "no-indexof-equality",
+  "prefer-array-at",
+  "prefer-array-some",
+  "prefer-date-now",
+  "prefer-exponentiation-operator",
+  "prefer-flatmap-over-map-flat",
+  "prefer-includes",
+  "prefer-nullish-coalescing",
+  "prefer-object-has-own",
+  "prefer-regex-test",
+  "prefer-spread-syntax",
+  "prefer-string-fromcharcode",
+]);
+
+const e18eRules = Object.fromEntries(
+  Object.keys(e18ePlugin.rules).flatMap((rule) =>
+    e18eSkip.has(rule) ? [] : [[`e18e/${rule}`, "error" as const]]
+  )
+);
+
+const regexpRules = Object.fromEntries(
+  Object.entries(regexpConfigs.recommended.rules).flatMap(([rule, level]) =>
+    level === "off" ? [] : [[rule, "error" as const]]
+  )
+);
+
 // Ultracite enables the native jsdoc plugin; bun lint cannot run those rules.
 const coreConfig = {
   ...core,
-  plugins: (core.plugins ?? []).filter((plugin) => plugin !== "jsdoc"),
+  plugins: core.plugins.filter((plugin) => plugin !== "jsdoc"),
 };
 
 export default defineConfig({
@@ -18,30 +49,26 @@ export default defineConfig({
   env: core.env,
   extends: [coreConfig, react, antiSlop, reactDoctor, oxlintTailwindcss()],
   ignorePatterns: [
-    ...(core.ignorePatterns ?? []),
+    ...core.ignorePatterns,
     "scripts/benchmark-reading-ease.ts",
     "scripts/benchmark-inputs/**",
   ],
   jsPlugins: [
-    ...(reactDoctor.jsPlugins ?? []),
+    ...reactDoctor.jsPlugins,
     "@e18e/eslint-plugin",
+    "eslint-plugin-regexp",
     "oxlint-tailwindcss",
     { name: "jsdoc-js", specifier: "eslint-plugin-jsdoc" },
   ],
-  options: { typeAware: true },
+  options: { reportUnusedDisableDirectives: "error", typeAware: true },
   plugins: coreConfig.plugins,
   rules: {
-    // e18e performance (skip modernization — overlaps ultracite unicorn/typescript)
-    "e18e/no-spread-in-reduce": "error",
-    "e18e/prefer-array-from-map": "error",
-    "e18e/prefer-array-some": "error",
-    "e18e/prefer-date-now": "error",
-    "e18e/prefer-regex-test": "error",
-    "e18e/prefer-static-regex": "error",
-    "e18e/prefer-string-fromcharcode": "error",
-    "e18e/prefer-timer-args": "error",
+    ...e18eRules,
+    ...regexpRules,
     "eslint/func-style": "off",
     "import/no-cycle": ["error", { maxDepth: 3 }],
+    "max-depth": ["error", { max: 4 }],
+    "no-implicit-coercion": "error",
     "jsdoc-js/check-access": "error",
     "jsdoc-js/check-property-names": "error",
     "jsdoc-js/check-tag-names": "error",
@@ -131,6 +158,18 @@ export default defineConfig({
     "tailwindcss/no-unknown-classes": "error",
     "tailwindcss/no-unnecessary-arbitrary-value": "error",
     "tailwindcss/no-unnecessary-whitespace": "error",
+    "typescript/consistent-type-imports": [
+      "error",
+      { fixStyle: "separate-type-imports", prefer: "type-imports" },
+    ],
+    "typescript/no-misused-promises": ["error", { checksVoidReturn: { attributes: true } }],
+    "typescript/no-unnecessary-condition": ["error", { allowConstantLoopConditions: true }],
+    // Ultracite 8.4 turns this on; bun lint does not support it yet.
+    "typescript/no-unsafe-class-instance-assignment": "off",
+    "typescript/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
+    "typescript/prefer-optional-chain": "error",
+    // Vite SPA: nothing renders on a server, so browser globals are always there.
+    "react-doctor/no-unguarded-browser-global-in-render-or-hook-init": "off",
     "unicorn/filename-case": "off",
   },
   settings: {

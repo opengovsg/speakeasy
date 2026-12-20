@@ -7,7 +7,9 @@ import { allWhitelistedWords } from "./allWhitelistedWords.js";
 import { getWords, SEPARATOR_ONLY_RE } from "./getWords.js";
 import { countSyllables, detectJargon } from "./jargon.js";
 
-const BLOCK_ELEMENT_TAG_NAME_RE = /^(?<tagName>H[1-6]|P|LI|BLOCKQUOTE|DIV|UL|OL)$/u;
+const collator = new Intl.Collator();
+
+const BLOCK_ELEMENT_TAG_NAME_RE = /^(?:H[1-6]|P|LI|BLOCKQUOTE|DIV|UL|OL)$/u;
 
 /** Sentences with this many words or more are considered "long" for analysis. */
 export const LONG_SENTENCE_WORD_THRESHOLD = 20;
@@ -215,7 +217,7 @@ export const getSentences = (text: string): string[] => {
   );
 
   // First, replace double line breaks with a special marker
-  processedText = processedText.replaceAll(/\n\n+/gu, "|||SENTENCE_BREAK|||");
+  processedText = processedText.replaceAll(/\n{2,}/gu, "|||SENTENCE_BREAK|||");
 
   // NEW: Detect headings (lines without ending punctuation)
   // A heading is a line that doesn't end with .!? and is reasonably short
@@ -329,7 +331,7 @@ function analyzePlainText(plainText: string): PlainTextAnalysisResult {
   ).length;
 
   const detectedLongSentences = sentences.filter(
-    (_sentence, idx) => sentenceWordCounts[idx] >= LONG_SENTENCE_WORD_THRESHOLD
+    (_sentence, idx) => (sentenceWordCounts[idx] ?? 0) >= LONG_SENTENCE_WORD_THRESHOLD
   );
 
   // Detect jargon using the whitelist-based detection
@@ -338,15 +340,15 @@ function analyzePlainText(plainText: string): PlainTextAnalysisResult {
 
   const acronyms = new Set<string>();
 
-  for (let i = 0; i < words.length; i += 1) {
-    const form = detectAcronymForm(words[i], allWhitelistedWords);
+  for (const [i, word] of words.entries()) {
+    const form = detectAcronymForm(word, allWhitelistedWords);
 
     if (form !== null) {
       acronyms.add(form);
     }
 
     if (i + 1 < words.length) {
-      const pairForm = detectAcronymForm(`${words[i]} ${words[i + 1]}`, allWhitelistedWords);
+      const pairForm = detectAcronymForm(`${word} ${words[i + 1]}`, allWhitelistedWords);
 
       // Pairs exist only for multi-word blacklist entries ("Sec 1"), which keep their space.
       // Any other match is two words glued together ("CPF HDB" -> "CPFHDB"), not an acronym.
@@ -359,7 +361,7 @@ function analyzePlainText(plainText: string): PlainTextAnalysisResult {
   return {
     detectedAcronyms: (() => {
       const sorted = [...acronyms];
-      sorted.sort((a: string, b: string) => a.localeCompare(b));
+      sorted.sort(collator.compare);
 
       return sorted;
     })(),

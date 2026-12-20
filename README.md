@@ -116,7 +116,8 @@ bun run dev
 speakeasy/
 ├── .storybook/                # Storybook config (main, preview, Chromatic modes)
 ├── api/
-│   └── server.ts              # Hono API (health, rate limits, POST /generate-improved + SG check)
+│   ├── server.ts              # Hono API (health, rate limits, POST /generate-improved + SG check)
+│   └── tsconfig.json          # TypeScript (API)
 ├── src/
 │   ├── components/            # React UI (*.stories.tsx for Storybook where present)
 │   ├── constants/             # App constants (e.g. demo content)
@@ -154,8 +155,7 @@ speakeasy/
 │   ├── index.css
 │   └── main.tsx               # App entry, router, lazy routes
 ├── vite.config.ts             # Vite + env-validation plugin
-├── tsconfig.json              # TypeScript (API)
-├── tsconfig.app.json          # TypeScript (frontend)
+├── tsconfig.json              # TypeScript (frontend)
 ├── .env.example               # Env template (AI Gateway / KV)
 ├── .github/workflows/
 │   └── chromatic.yml          # CI: Storybook build → Chromatic (on PR + push to main)

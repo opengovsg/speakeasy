@@ -40,10 +40,10 @@ const INJECTION_PATTERNS = [
   // differences. Must be run on the RAW htmlText — extractPlainText strips any `<…>`
   // sequence (including bare `</user_text>`), so this regex is a no-op on
   // tag-stripped input.
-  /<\s*\/?\s*user_(?:text|input)\s*>/iu,
+  /<\s*(?:\/\s*)?user_(?:text|input)\s*>/iu,
   // HTML-entity-encoded variants that survive tag stripping and decode in the LLM
   // (also catches double-encoded `&amp;lt;…`, which reads as this after one decode).
-  /&lt;\s*\/?\s*user_(?:text|input)\s*&gt;/iu,
+  /&lt;\s*(?:\/\s*)?user_(?:text|input)\s*&gt;/iu,
 ];
 
 /**
