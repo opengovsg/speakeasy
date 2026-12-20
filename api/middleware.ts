@@ -6,6 +6,7 @@ import { isAllowedOrigin } from "../src/lib/cors.js";
 import { getEnv } from "../src/lib/env.js";
 import { GEO_403_TROUBLESHOOT_PATH_HEADER } from "../src/lib/geoForbiddenResponseHeaders.js";
 import { countryFromVercelHeader, isSingaporeOrUnknownCountry } from "../src/lib/vercelGeo.js";
+import { GENERATE_GUARD_ORDER } from "./generateGate.js";
 import {
   globalDayLimiter,
   globalHourLimiter,
@@ -110,14 +111,19 @@ export const bodySizeLimiter = createMiddleware(async (c, next) => {
 // Every per-IP limiter runs BEFORE any global one. hono-rate-limiter increments
 // the store on every invocation before checking the limit, so a request rejected
 // by a per-IP limiter must never reach a global counter.
-export const generateImprovedGuards = [
-  enforceSingaporeGeo,
-  validateContentType,
-  bodySizeLimiter,
-  perIpMinuteLimiter,
-  perIpHourLimiter,
-  perIpDayLimiter,
-  globalMinuteLimiter,
-  globalHourLimiter,
-  globalDayLimiter,
-] as const;
+// GENERATE_GUARD_ORDER is the same sequence api/generateImproved.tla.ts checks.
+const generateImprovedGuardsByName = {
+  bodySize: bodySizeLimiter,
+  contentType: validateContentType,
+  geo: enforceSingaporeGeo,
+  globalDay: globalDayLimiter,
+  globalHour: globalHourLimiter,
+  globalMinute: globalMinuteLimiter,
+  perIpDay: perIpDayLimiter,
+  perIpHour: perIpHourLimiter,
+  perIpMinute: perIpMinuteLimiter,
+} as const;
+
+export const generateImprovedGuards = GENERATE_GUARD_ORDER.map(
+  (guard) => generateImprovedGuardsByName[guard]
+);

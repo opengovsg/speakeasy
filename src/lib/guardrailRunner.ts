@@ -1,6 +1,7 @@
 import { Data, Effect, Exit, Result, Scope } from "effect";
 
 import { getImprovedText } from "./generateImproved.js";
+import { combineGuardrailOutcome } from "./guardrailOutcome.js";
 import { checkInputWithGuardrail } from "./inputGuardrail.js";
 import type { GenerateImprovedRequest } from "./types.js";
 
@@ -9,6 +10,20 @@ export class GuardrailBlockedError extends Data.TaggedError("GuardrailBlockedErr
 }> {}
 
 const blocked = () => new GuardrailBlockedError({ message: "blocked-by-guardrail" });
+
+export const rewriteStatusOf = (
+  mainResult: Result.Result<unknown, unknown>
+): "ok" | "abort" | "error" => {
+  if (!Result.isFailure(mainResult)) {
+    return "ok";
+  }
+
+  if (mainResult.failure instanceof Error && mainResult.failure.name === "AbortError") {
+    return "abort";
+  }
+
+  return "error";
+};
 
 export const combineGuardrail = <A, E>(
   main: (signal: AbortSignal) => Effect.Effect<A, E>,
@@ -36,7 +51,10 @@ export const combineGuardrail = <A, E>(
         concurrency: "unbounded",
       });
 
-      if (!verdict.safe) {
+      const rewrite = rewriteStatusOf(mainResult);
+      const outcome = combineGuardrailOutcome(rewrite, verdict.safe ? "safe" : "unsafe");
+
+      if (outcome === "blocked") {
         return yield* blocked();
       }
 

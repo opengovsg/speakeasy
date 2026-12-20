@@ -45,3 +45,6 @@ verify:
 
     - name: test
       run: bun run test
+
+    - name: tla
+      run: bun run tla

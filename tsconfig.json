@@ -29,5 +29,5 @@
       }
     ]
   },
-  "include": ["src"]
+  "include": ["src", "scripts/check-tla.ts", "scripts/check-tla.test.ts"]
 }

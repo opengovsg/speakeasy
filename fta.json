@@ -1,4 +1,4 @@
 {
   "score_cap": 50,
-  "exclude_filenames": ["*.test.{ts,tsx}"]
+  "exclude_filenames": ["*.test.{ts,tsx}", "*.tla.ts"]
 }

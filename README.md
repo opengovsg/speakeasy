@@ -72,7 +72,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 ### Prerequisites
 
 - [Bun](https://bun.sh/) 1.5.0+ (see `.bun-version`)
-- Node.js (needed to run the `tla` CLI)
+- Node.js 26 (needed to run the `tla` CLI; see `.node-version`)
 - Vercel AI Gateway API key (for AI improvement) — [AI Gateway](https://vercel.com/docs/ai-gateway)
 
 ### Setup
@@ -122,7 +122,7 @@ speakeasy/
 ├── src/
 │   ├── components/            # React UI (*.stories.tsx for Storybook where present)
 │   ├── constants/             # App constants (e.g. demo content)
-│   ├── hooks/                 # useBaseEditor, useGenerateImproved
+│   ├── hooks/                 # useBaseEditor, useGenerateImproved, useActor
 │   ├── lib/                   # Shared code (frontend & API)
 │   │   ├── aiGateway.ts       # AI service (Vercel AI Gateway)
 │   │   ├── generateImproved.ts # Prompts + schema for improved-text generation
@@ -159,6 +159,7 @@ speakeasy/
 ├── tsconfig.json              # TypeScript (frontend)
 ├── .env.example               # Env template (AI Gateway / KV)
 ├── .github/workflows/
+│   ├── ci.yml                 # Format, lint, typecheck, FTA, TLA-ts, test, mutation
 │   └── chromatic.yml          # CI: Storybook build → Chromatic (on PR + push to main)
 └── vercel.json                # Rewrites, security headers
 ```
@@ -231,33 +232,44 @@ Health check. Returns:
 
 ## Scripts
 
-| Command                   | Description                                                      |
-| ------------------------- | ---------------------------------------------------------------- |
-| `bun run start`           | Start development server (frontend + API)                        |
-| `bun run dev`             | Start frontend only (faster)                                     |
-| `bun run build`           | Build for production                                             |
-| `bun run lint`            | Run linter (`bun lint` + Ultracite presets + Effect diagnostics) |
-| `bun run lint:fix`        | Lint and auto-fix where possible                                 |
-| `bun run format`          | Check formatting (`bun fmt --check`)                             |
-| `bun run format:fix`      | Format code (`bun fmt`)                                          |
-| `bun run typecheck`       | TypeScript type checking (`bun check` for the app and API)       |
-| `bun run fta`             | FTA scores; fails if any non-test file is above 50               |
-| `bun run test`            | Run tests                                                        |
-| `bun run test:mutation`   | Mutation testing with StrykerJS (fails below 80% on any file)    |
-| `bun run tla -- <file>`   | Model-check a TypeScript file or `*.tla.ts` model with TLA-ts    |
-| `bun run storybook`       | Storybook dev server (port 6006)                                 |
-| `bun run build-storybook` | Static Storybook build → `storybook-static/`                     |
-| `bun run chromatic`       | Upload Storybook to Chromatic (needs `CHROMATIC_PROJECT_TOKEN`)  |
+| Command | Description |
+| --- | --- |
+| `bun run start` | Start development server (frontend + API) |
+| `bun run dev` | Start frontend only (faster) |
+| `bun run build` | Build for production |
+| `bun run lint` | Run linter (`bun lint` + Ultracite presets + Effect diagnostics) |
+| `bun run lint:fix` | Lint and auto-fix where possible |
+| `bun run format` | Check formatting (`bun fmt --check`) |
+| `bun run format:fix` | Format code (`bun fmt`) |
+| `bun run typecheck` | TypeScript type checking (`bun check` for the app and API) |
+| `bun run fta` | FTA scores; fails if any non-test file is above 50 |
+| `bun run test` | Run tests |
+| `bun run test:mutation` | Mutation testing with StrykerJS (fails below 80% on any file) |
+| `bun run tla` | Model-check every `*.tla.ts` model; fails on a skip, a vacuous search, or a violation |
+| `bun run storybook` | Storybook dev server (port 6006) |
+| `bun run build-storybook` | Static Storybook build → `storybook-static/` |
+| `bun run chromatic` | Upload Storybook to Chromatic (needs `CHROMATIC_PROJECT_TOKEN`) |
 
 ### TLA-ts
 
-[TLA-ts](https://github.com/aidenybai/tla-ts) transpiles TypeScript to TLA+ and model-checks it. Name a model that sits beside the app `[name].tla.ts`. Point the checker at that model, not at the whole React/Hono app: most app modules import packages or types `tla` cannot load.
+[TLA-ts](https://github.com/aidenybai/tla-ts) transpiles TypeScript to TLA+ and model-checks it. The React, XState, Effect, and Hono modules are not checkable as-is, so each protocol lives in a plain TypeScript module that both the app and a `[name].tla.ts` model import. Conformance tests keep the XState machines and the live API on the same transitions.
+
+| Model | Protocol | What a pass means |
+| --- | --- | --- |
+| `src/lib/uiMachine.tla.ts` | `uiTransitions.ts` | Presence, dialog, and copy stay on their charts; a dialog never unmounts after the first open |
+| `src/stores/appMachine.tla.ts` | `appScreenProtocol.ts` | Analysis needs a draft, generate records the submitted draft, leave drops a late settle |
+| `src/lib/guardrailRunner.tla.ts` | `guardrailOutcome.ts` | An unsafe verdict blocks even if the rewrite already finished; allow only a safe finished rewrite |
+| `src/hooks/useActor.tla.ts` | `actorLifecycle.ts` | Stop rejects events; StrictMode remount leaves the actor able to accept them |
+| `api/generateImproved.tla.ts` | `generateGate.ts` | Geo, content type, and size reject before any counter moves; a per-IP reject never touches a global window |
+
+The rate-limit model uses the small `MODEL_LIMITS` in `generateGate.ts` so the search stays finite. Production limits stay in `contentLimits.ts`. Draft text is `empty` or `present` because `hasDraftText` imports `sanitize-html`.
 
 ```bash
-bun run tla -- path/to/model.tla.ts
+bun run tla
+bun run tla -- src/lib/uiMachine.tla.ts
 ```
 
-A passing run prints `Model checking completed. No error has been found.` and exits 0. An invariant failure prints the state trace and exits 12.
+`scripts/check-tla.ts` runs `tla` on Node 26 with `-noGenerateSpecTE`. It fails when no models exist, when `tla` skips an export, when a search finds 0 distinct states, or when a run does not print `Model checking completed. No error has been found.` CI runs the same command as its own job. An invariant failure prints the state trace and exits 12.
 
 ### Mutation testing
 
@@ -277,7 +289,7 @@ STRYKER_SHARD=1 bun run test:mutation
 
 ### FTA
 
-[FTA](https://ftaproject.dev/) scores TypeScript and JavaScript files for maintainability. `fta.json` caps every non-test file at 50 and leaves `*.test.{ts,tsx}` out of the check. CI runs `bun run fta` as its own job.
+[FTA](https://ftaproject.dev/) scores TypeScript and JavaScript files for maintainability. `fta.json` caps every non-test file at 50 and leaves `*.test.{ts,tsx}` and `*.tla.ts` out of the check. CI runs `bun run fta` as its own job.
 
 ```bash
 bun run fta

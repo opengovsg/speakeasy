@@ -72,6 +72,47 @@ describe("useActor", () => {
     expect(renderToString(createElement(BootOpenProbe))).toBe("<span>open</span>");
   });
 
+  test("ignores send after unmount", async () => {
+    const container = document.createElement("div");
+    document.body.append(container);
+
+    let sendOpen: (() => void) | undefined;
+    let seen = "closed";
+
+    const Probe = () => {
+      const { send, snapshot } = useActor(dialogMachine);
+      const label = snapshot.matches("open") ? "open" : "closed";
+
+      useEffect(() => {
+        sendOpen = () => {
+          send({ type: "OPEN" });
+        };
+
+        seen = label;
+      }, [label, send]);
+
+      return createElement("span", null, label);
+    };
+
+    const root = createRoot(container);
+    roots.push(root);
+
+    await act(async () => {
+      root.render(createElement(Probe));
+      await Promise.resolve();
+    });
+
+    act(() => {
+      root.unmount();
+    });
+
+    act(() => {
+      sendOpen?.();
+    });
+
+    expect(seen).toBe("closed");
+  });
+
   test("stops the actor on unmount", async () => {
     const container = document.createElement("div");
     document.body.append(container);

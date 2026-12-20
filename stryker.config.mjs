@@ -9,6 +9,7 @@ const SHARDS = [
 // Untested or non-logic code; add a file's tests before removing it from here.
 const EXCLUDE = [
   "!**/*.{test,stories}.{ts,tsx}",
+  "!**/*.tla.ts",
   "!**/*.d.ts",
   "!**/*.tear.ts",
   "!src/{components,views,pages,styles,constants}/**",
