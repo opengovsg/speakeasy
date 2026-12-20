@@ -60,7 +60,7 @@ SpeakEasy is built with modern TypeScript and leverages the following technologi
 - 🛠️ **@effect/tsgo** — Effect language service and `effect-tsgo diagnostics` ([Devtools](https://effect.website/docs/v4/getting-started/devtools))
 - 🎨 **bun fmt** - Formatter (`oxfmt.config.mts`)
 - 🧪 **Bun Test** - Native test runner built into Bun
-- 🧬 **[StrykerJS](https://stryker-mutator.io/)** - Mutation testing (`stryker.config.json`)
+- 🧬 **[StrykerJS](https://stryker-mutator.io/)** - Mutation testing (`stryker.config.mjs`)
 - 📐 **bun check** - Native TypeScript type checking (app + API)
 - 🔍 **[TLA-ts](https://github.com/aidenybai/tla-ts)** - Model-check TypeScript (`tla`)
 - 📚 **Storybook** - UI development and documentation
@@ -265,9 +265,15 @@ A passing run prints `Model checking completed. No error has been found.` and ex
 bun run test:mutation
 ```
 
-It mutates the tested logic modules listed under `mutate` in `stryker.config.json` (the API and `src/lib`, `src/hooks`, `src/stores`, `src/utils`), not UI components. CI fails if the overall score or any single file is below 80% (`scripts/check-mutation-scores.ts` checks each file). The HTML report is written to `reports/mutation/mutation.html` and uploaded as a CI artifact.
+It mutates all of `api/` and `src/` except what `EXCLUDE` in `stryker.config.mjs` lists: UI (components, views, pages), word-list data, and modules that have no tests yet. New modules are mutation-tested automatically. Before you remove a file from `EXCLUDE`, give it tests that reach 80%. CI fails if any file scores below 80% (`scripts/check-mutation-scores.ts` checks each file). The HTML report is written to `reports/mutation/mutation.html` and uploaded as a CI artifact.
 
-When you add a tested module, add it to `mutate`. If a surviving mutant cannot change behaviour (an equivalent mutant), suppress it with `// Stryker disable next-line <Mutator>: <reason>` rather than lowering the threshold.
+CI runs the job in 3 parallel shards (`STRYKER_SHARD=0|1|2`, defined in `stryker.config.mjs`). To run one shard locally:
+
+```bash
+STRYKER_SHARD=1 bun run test:mutation
+```
+
+If a surviving mutant cannot change behaviour (an equivalent mutant), suppress it with `// Stryker disable next-line <Mutator>: <reason>` rather than lowering the threshold.
 
 ## Deployment
 
