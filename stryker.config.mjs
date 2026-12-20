@@ -11,7 +11,6 @@ const EXCLUDE = [
   "!**/*.{test,stories}.{ts,tsx}",
   "!**/*.d.ts",
   "!**/*.tear.ts",
-  "!**/*.property.ts",
   "!src/{components,views,pages,styles,constants}/**",
   "!src/main.tsx",
   "!src/utils/allWhitelistedWords.ts",

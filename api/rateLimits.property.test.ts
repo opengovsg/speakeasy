@@ -1,6 +1,5 @@
-// Property test (fast-check) for the /generate-improved limiter chain against the real Hono app.
-// Runs in its own process (it mocks modules server.test.ts mocks differently):
-//   bun run test:rate-limits
+// Property test (fast-check) for the /generate-improved limiter chain against the real Hono app,
+// with a fake clock and a fixed-window store standing in for Upstash.
 import { expect, mock, test } from "bun:test";
 
 import { Effect } from "effect";

@@ -18,8 +18,7 @@
     "prepare": "effect-tsgo patch --typescript && bun x lefthook install",
     "start": "vercel dev",
     "storybook": "storybook dev -p 6006 --no-open",
-    "test": "bun test && bun run test:rate-limits",
-    "test:rate-limits": "bun test ./api/rateLimits.property.ts",
+    "test": "bun test",
     "test:mutation": "stryker run && bun run scripts/check-mutation-scores.ts",
     "tla": "tla",
     "typecheck": "bun check -p tsconfig.app.json && bun check -p tsconfig.json"
