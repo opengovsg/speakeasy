@@ -1,16 +1,25 @@
 // Model-based test: random command sequences against the real appMachine, with a fake
 // generate call the test settles. Invariants are checked after every command.
-import { expect, test } from "bun:test";
+import { afterAll, beforeAll, expect, spyOn, test } from "bun:test";
 
 import * as fc from "fast-check";
 import { createActor, fromPromise } from "xstate";
 import type { Actor } from "xstate";
 
+import { sileo } from "../lib/toast";
 import type { GenerateImprovedResponse } from "../lib/types";
 import { appMachine, hasDraftText } from "./appMachine";
 
-// The toast store schedules dismissal with window.setTimeout.
-Object.assign(globalThis, { window: globalThis });
+// Toasts schedule dismissal with window.setTimeout, which doesn't exist here.
+let errorToast: ReturnType<typeof spyOn<typeof sileo, "error">>;
+
+beforeAll(() => {
+  errorToast = spyOn(sileo, "error").mockImplementation(() => {});
+});
+
+afterAll(() => {
+  errorToast.mockRestore();
+});
 
 interface Pending {
   readonly input: string;
@@ -188,8 +197,11 @@ test("appMachine keeps its screen invariants under any event sequence", async ()
     fc.property(fc.commands([step], { maxCommands: 20 }), async (cmds) => {
       const real = open();
 
-      await fc.asyncModelRun(() => ({ model: {}, real }), cmds);
-      real.actor.stop();
+      try {
+        await fc.asyncModelRun(() => ({ model: {}, real }), cmds);
+      } finally {
+        real.actor.stop();
+      }
     }),
     { numRuns: 300 }
   );

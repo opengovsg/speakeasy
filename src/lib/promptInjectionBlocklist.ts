@@ -36,9 +36,13 @@ export function containsBlocklistedPhrase(plainText: string): boolean {
  * Covers both prompt wrappers: <user_text> (main LLM) and <user_input> (guardrail LLM).
  */
 const INJECTION_PATTERNS = [
-  // Opening or closing wrapper tag, tolerating whitespace and case differences.
+  // Match closing or re-opening of a wrapper, tolerating whitespace and case
+  // differences. Must be run on the RAW htmlText — extractPlainText strips any `<…>`
+  // sequence (including bare `</user_text>`), so this regex is a no-op on
+  // tag-stripped input.
   /<\s*\/?\s*user_(?:text|input)\s*>/iu,
-  // Named-entity form, which still reads as a tag after one more decode (`&amp;lt;…`).
+  // HTML-entity-encoded variants that survive tag stripping and decode in the LLM
+  // (also catches double-encoded `&amp;lt;…`, which reads as this after one decode).
   /&lt;\s*\/?\s*user_(?:text|input)\s*&gt;/iu,
 ];
 
