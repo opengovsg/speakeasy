@@ -38,7 +38,7 @@
     "@vercel/analytics": "^2.0.1",
     "ai": "^6.0.208",
     "effect": "^4",
-    "entities": "^7.0.1",
+    "entities": "^9.0.0",
     "hono": "^4.13.23",
     "hono-rate-limiter": "^0.5.4",
     "lucide-react": "^1.91.0",
