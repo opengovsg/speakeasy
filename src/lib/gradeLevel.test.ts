@@ -36,6 +36,16 @@ describe("countSyllables", () => {
     expect(countSyllables("123abc")).toBe(1);
   });
 
+  test("returns 1 for longer words with no vowels", () => {
+    expect(countSyllables("brrr")).toBe(1);
+  });
+
+  test("only adds the -le syllable after a consonant", () => {
+    // "whole": the letter before "le" is a vowel, so the silent e is not restored.
+    expect(countSyllables("whole")).toBe(1);
+    expect(countSyllables("hustle")).toBe(2);
+  });
+
   test("returns at least 1 syllable for any word", () => {
     expect(countSyllables("rhythm")).toBeGreaterThanOrEqual(1);
     expect(countSyllables("gym")).toBeGreaterThanOrEqual(1);
@@ -68,6 +78,15 @@ describe("calculateGradeLevel", () => {
     const twenty = `${nineteen.slice(0, -1)} twenty.`;
 
     expect(calculateGradeLevel(`${nineteen} ${twenty}`)).toBe(11.4);
+  });
+
+  test("counts a trailing sentence without end punctuation", () => {
+    expect(calculateGradeLevel("The committee approved it. Residents may apply")).toBe(7.7);
+  });
+
+  test("ignores surrounding whitespace when counting words and sentences", () => {
+    expect(calculateGradeLevel("  The committee approved the plan.")).toBe(5.2);
+    expect(calculateGradeLevel("The committee approved the plan. ")).toBe(5.2);
   });
 
   test("calculates grade level for simple text", () => {

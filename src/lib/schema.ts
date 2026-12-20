@@ -1,4 +1,4 @@
-import { Effect, Result, Schema, SchemaIssue } from "effect";
+import { Effect, Schema, SchemaIssue } from "effect";
 
 import { CHANGE_TYPE_VALUES } from "./changeTypes.js";
 import { CONTENT_LIMITS } from "./contentLimits.js";
@@ -78,16 +78,7 @@ export const envSchema = Schema.Struct({
   KV_REST_API_TOKEN: Schema.String.check(Schema.isMinLength(1)),
   KV_REST_API_URL: Schema.String.check(
     Schema.makeFilter((value) => {
-      if (!value.startsWith("https://")) {
-        return UPSTASH_REST_URL_MESSAGE;
-      }
-
-      const parsed = Result.try({
-        catch: () => UPSTASH_REST_URL_MESSAGE,
-        try: () => new URL(value).protocol === "https:",
-      });
-
-      if (Result.isFailure(parsed) || !parsed.success) {
+      if (!value.startsWith("https://") || !URL.canParse(value)) {
         return UPSTASH_REST_URL_MESSAGE;
       }
 

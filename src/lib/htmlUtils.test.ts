@@ -177,4 +177,37 @@ describe("convertTextToHTML", () => {
     const out = convertTextToHTML(input);
     expect(out).toBe("<p>A</p><p>B</p>");
   });
+
+  test("only treats markers at the start of a paragraph as lists", () => {
+    expect(convertTextToHTML("Price is 5 * 3")).toBe("<p>Price is 5 * 3</p>");
+    expect(convertTextToHTML("See step 1. first")).toBe("<p>See step 1. first</p>");
+  });
+
+  test("strips only the leading marker and all spacing after it from list items", () => {
+    expect(convertTextToHTML("*   Spaced\nplain - text")).toBe(
+      "<ul><li>Spaced</li><li>plain - text</li></ul>"
+    );
+    expect(convertTextToHTML("1.   Spaced\nnote 2. text")).toBe(
+      "<ol><li>Spaced</li><li>note 2. text</li></ol>"
+    );
+  });
+
+  test("handles multi-digit numbered list items", () => {
+    expect(convertTextToHTML("10. Ten\n11. Eleven")).toBe("<ol><li>Ten</li><li>Eleven</li></ol>");
+  });
+
+  test("drops whitespace-only lines inside lists", () => {
+    expect(convertTextToHTML("* A\n   \n* B")).toBe("<ul><li>A</li><li>B</li></ul>");
+    expect(convertTextToHTML("1. A\n   \n2. B")).toBe("<ol><li>A</li><li>B</li></ol>");
+  });
+
+  test("falls back to a paragraph for text that is not a valid heading", () => {
+    expect(convertTextToHTML("#nospace")).toBe("<p>#nospace</p>");
+    expect(convertTextToHTML("#### Too deep")).toBe("<p>#### Too deep</p>");
+    expect(convertTextToHTML("# Title\nmore")).toBe("<p># Title<br>more</p>");
+  });
+
+  test("strips all spacing after heading hashes", () => {
+    expect(convertTextToHTML("#   Title")).toBe("<h1>Title</h1>");
+  });
 });

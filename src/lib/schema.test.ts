@@ -1,22 +1,33 @@
 import { describe, expect, test } from "bun:test";
 
-import { Result, Schema } from "effect";
+import { Result, Schema, SchemaGetter, SchemaIssue } from "effect";
 
 import { CONTENT_LIMITS } from "./contentLimits";
 import {
   aiOutputSchema,
+  apiErrorBodySchema,
   envSchema,
+  errorInstanceSchema,
   generateImprovedRequestSchema,
   guardrailSchema,
   improvedOutputSchema,
   issueMessage,
   jsonObjectSchema,
+  replacementSchema,
   toAiSchema,
 } from "./schema";
 
 const decode = <A, I>(schema: Schema.Codec<A, I>) => Schema.decodeUnknownResult(schema);
 
 const REASON_PROPERTY = /"reason":\{[^}]*\}/u;
+
+const failureMessage = <A>(result: Result.Result<A, Schema.SchemaError>): string => {
+  if (Result.isSuccess(result)) {
+    throw new Error("expected decoding to fail");
+  }
+
+  return issueMessage(result.failure);
+};
 
 describe("generateImprovedRequestSchema", () => {
   test("accepts trimmed content and ignores extra keys", () => {
@@ -91,6 +102,98 @@ describe("envSchema", () => {
       expect(issueMessage(result.failure)).toContain("rediss://");
     }
   });
+
+  test("rejects REST URLs that only parse as https, or do not parse at all", () => {
+    // `new URL` lowercases the scheme, so only the literal prefix check catches this.
+    expect(
+      failureMessage(decode(envSchema)({ ...valid, KV_REST_API_URL: "HTTPS://example" }))
+    ).toContain("Upstash REST API URL");
+    expect(failureMessage(decode(envSchema)({ ...valid, KV_REST_API_URL: "https://" }))).toContain(
+      "Upstash REST API URL"
+    );
+  });
+
+  test("names the missing gateway key", () => {
+    expect(failureMessage(decode(envSchema)({ ...valid, AI_GATEWAY_API_KEY: "" }))).toBe(
+      "AI_GATEWAY_API_KEY is required"
+    );
+  });
+
+  test("accepts every NODE_ENV value", () => {
+    for (const NODE_ENV of ["development", "production", "test"]) {
+      const result = decode(envSchema)({ ...valid, NODE_ENV });
+
+      expect(Result.isSuccess(result)).toBe(true);
+    }
+
+    expect(Result.isSuccess(decode(envSchema)({ ...valid, NODE_ENV: "staging" }))).toBe(false);
+  });
+});
+
+describe("replacementSchema", () => {
+  test("accepts jargon and acronym replacements only", () => {
+    for (const type of ["jargon", "acronym"] as const) {
+      const input = { original: "ASAP", replacement: "as soon as possible", type };
+
+      expect(Result.getOrThrow(decode(replacementSchema)(input))).toEqual(input);
+    }
+
+    expect(
+      Result.isSuccess(
+        decode(replacementSchema)({ original: "a", replacement: "b", type: "other" })
+      )
+    ).toBe(false);
+  });
+});
+
+describe("apiErrorBodySchema", () => {
+  test("keeps a string error and rejects other types", () => {
+    expect(Result.getOrThrow(decode(apiErrorBodySchema)({ error: "Rate limited" }))).toEqual({
+      error: "Rate limited",
+    });
+    expect(Result.isSuccess(decode(apiErrorBodySchema)({ error: 1 }))).toBe(false);
+  });
+});
+
+describe("errorInstanceSchema", () => {
+  test("accepts Error instances only", () => {
+    expect(Result.isSuccess(decode(errorInstanceSchema)(new Error("boom")))).toBe(true);
+    expect(Result.isSuccess(decode(errorInstanceSchema)({ message: "boom" }))).toBe(false);
+  });
+});
+
+describe("issueMessage", () => {
+  test("uses the first union member's message without the path", () => {
+    const union = Schema.Union([
+      Schema.Struct({ a: Schema.String }),
+      Schema.Struct({ b: Schema.Number }),
+    ]);
+
+    expect(failureMessage(decode(union)({ a: 1 }))).toBe("Expected string");
+  });
+
+  test("formats a union with no members instead of recursing into nothing", () => {
+    expect(failureMessage(decode(Schema.Union([]))(1))).toBe("Expected never");
+  });
+
+  test("unwraps transformation failures to the innermost issue", () => {
+    const failing = Schema.String.pipe(
+      Schema.decodeTo(Schema.String, {
+        decode: SchemaGetter.fail(
+          () => new SchemaIssue.Pointer(["inner"], new SchemaIssue.Forbidden(undefined))
+        ),
+        encode: SchemaGetter.passthrough(),
+      })
+    );
+
+    expect(failureMessage(decode(failing)("x"))).toBe("Forbidden operation");
+  });
+
+  test("falls back to a generic message when the formatter returns nothing", () => {
+    const silent = Schema.String.check(Schema.makeFilter(() => ""));
+
+    expect(failureMessage(decode(silent)("x"))).toBe("Invalid request");
+  });
 });
 
 describe("model schemas", () => {
@@ -108,6 +211,8 @@ describe("model schemas", () => {
     expect(output).toContain("The improved text with HTML preserved if input was HTML");
     expect(output).toContain("Change types applied (each at most once).");
     expect(output).toContain("sentence_simplified");
+    expect(output).toContain("Jargon and acronym replacements");
+    expect(guard).toContain("True if the content is legitimate text for readability improvement");
     expect(reason).toContain("Brief reason when safe is false");
     expect(reason).not.toContain("null");
   });

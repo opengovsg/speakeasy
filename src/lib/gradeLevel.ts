@@ -14,25 +14,14 @@ export const countSyllables = (word: string): number => {
     return 1;
   }
 
-  const vowels = normalized.match(/[aeiouy]+/gu);
-  let count = 1;
-
-  if (vowels !== null) {
-    count = vowels.length;
-  }
+  let count = normalized.match(/[aeiouy]+/gu)?.length ?? 1;
 
   if (normalized.endsWith("e")) {
     count -= 1;
   }
 
-  const thirdFromEnd = normalized.at(-3) ?? "";
-
-  if (
-    normalized.endsWith("le") &&
-    normalized.length > 2 &&
-    thirdFromEnd.length > 0 &&
-    !VOWEL_RE.test(thirdFromEnd)
-  ) {
+  // Consonant + "le" (e.g. "hustle") is its own syllable. Words here are 4+ letters.
+  if (normalized.endsWith("le") && !VOWEL_RE.test(normalized.slice(-3, -2))) {
     count += 1;
   }
 
@@ -48,7 +37,8 @@ export const calculateGradeLevel = (text: string): number => {
   const sentences = text.split(SENTENCE_SPLIT_RE).filter((s) => s.trim().length > 0);
   const words = text.split(WORD_SPLIT_RE).filter((w) => w.length > 0);
 
-  if (sentences.length === 0 || words.length === 0) {
+  // A non-blank sentence always contains a word, so this also guards the words division.
+  if (sentences.length === 0) {
     return 0;
   }
 

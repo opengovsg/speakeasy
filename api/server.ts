@@ -227,9 +227,10 @@ app.use(
     allowHeaders: ["Content-Type"],
     allowMethods: ["POST", "GET", "OPTIONS"],
     origin: (origin) => {
-      // Origin already validated above in production
-      if (origin === undefined || origin.length === 0) {
-        return env.isProduction ? null : "*";
+      // Origin already validated above in production, so an empty origin (Hono passes "" when the
+      // header is missing) only reaches here outside production.
+      if (origin.length === 0) {
+        return "*";
       }
 
       return isAllowedOrigin(origin) ? origin : null;
@@ -340,12 +341,10 @@ const enforceSingaporeGeo = createMiddleware(async (c, next) => {
   const country = countryFromVercelHeader(c.req.header("x-vercel-ip-country"));
 
   if (!isSingaporeOrUnknownCountry(country)) {
-    const troubleshoot =
-      country === null
-        ? "/geo-access-help"
-        : `/geo-access-help?country=${encodeURIComponent(country)}`;
-
-    c.header(GEO_403_TROUBLESHOOT_PATH_HEADER, troubleshoot);
+    c.header(
+      GEO_403_TROUBLESHOOT_PATH_HEADER,
+      `/geo-access-help?country=${encodeURIComponent(country)}`
+    );
 
     return c.json(
       {

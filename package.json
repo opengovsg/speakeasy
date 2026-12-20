@@ -19,6 +19,7 @@
     "start": "vercel dev",
     "storybook": "storybook dev -p 6006 --no-open",
     "test": "bun test",
+    "test:mutation": "stryker run && bun run scripts/check-mutation-scores.ts",
     "tla": "tla",
     "typecheck": "bun check -p tsconfig.app.json && bun check -p tsconfig.json"
   },
@@ -54,6 +55,7 @@
     "@rolldown/plugin-babel": "^0.2.3",
     "@storybook/react": "^11.0.4",
     "@storybook/react-vite": "^11.0.4",
+    "@stryker-mutator/core": "^10.2.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/bun": "^1.5.0",
     "@types/node": "^26.6.5",

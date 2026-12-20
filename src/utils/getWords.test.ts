@@ -18,6 +18,18 @@ describe("getWords", () => {
     expect(getWords(text)).toEqual(["Hello", "world"]);
   });
 
+  test("strips repeated trailing punctuation", () => {
+    expect(getWords("Really?! Wait...")).toEqual(["Really", "Wait"]);
+  });
+
+  test("keeps words with leading punctuation", () => {
+    expect(getWords("...and ,so")).toEqual(["...and", ",so"]);
+  });
+
+  test("keeps words that start or end with a bullet symbol", () => {
+    expect(getWords("C++ -flag *note")).toEqual(["C++", "-flag", "*note"]);
+  });
+
   test("preserves hyphenated words", () => {
     const text = "cost-of-living adjustment";
     expect(getWords(text)).toEqual(["cost-of-living", "adjustment"]);

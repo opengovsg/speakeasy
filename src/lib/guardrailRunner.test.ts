@@ -1,8 +1,26 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, mock, test } from "bun:test";
 
 import { Cause, Data, Effect, Exit } from "effect";
 
-import { combineGuardrail, GuardrailBlockedError } from "./guardrailRunner";
+import type { GenerateStructuredOptions } from "./aiGateway";
+import { guardrailSchema } from "./schema";
+import type { GenerateImprovedRequest } from "./types";
+
+const gatewayCalls: GenerateStructuredOptions<unknown, unknown>[] = [];
+let guardrailVerdict: Effect.Effect<{ safe: boolean }, Error> = Effect.succeed({ safe: true });
+
+void mock.module("./aiGateway.ts", () => ({
+  generateStructured: (options: GenerateStructuredOptions<unknown, unknown>) => {
+    gatewayCalls.push(options);
+
+    return options.schema === guardrailSchema
+      ? guardrailVerdict
+      : Effect.succeed({ changesMade: [], improvedText: "improved", replacements: [] });
+  },
+}));
+
+const { combineGuardrail, GuardrailBlockedError, runWithGuardrail } =
+  await import("./guardrailRunner");
 
 class ClassifierDown extends Data.TaggedError("ClassifierDown")<{
   readonly message: string;
@@ -38,7 +56,27 @@ const slowMain = (ms: number) => (signal: AbortSignal) =>
     });
   });
 
+const failureOf = (exit: Exit.Exit<unknown, unknown>) =>
+  Exit.isFailure(exit) ? Cause.squash(exit.cause) : undefined;
+
 describe("combineGuardrail", () => {
+  test("blocks with a tagged GuardrailBlockedError message", async () => {
+    const exit = await Effect.runPromiseExit(
+      combineGuardrail(slowMain(5), Effect.succeed({ safe: false }))
+    );
+
+    expect(failureOf(exit)).toMatchObject({
+      _tag: "GuardrailBlockedError",
+      message: "blocked-by-guardrail",
+    });
+  });
+
+  test("lets a slow rewrite finish when the guardrail says safe first", async () => {
+    const program = combineGuardrail(slowMain(20), Effect.succeed({ safe: true }));
+
+    expect(await Effect.runPromise(program)).toBe("improved");
+  });
+
   test("discards a finished rewrite when the guardrail later says unsafe", async () => {
     const program = combineGuardrail(
       slowMain(5),
@@ -103,5 +141,44 @@ describe("combineGuardrail", () => {
       expect(error).not.toBeInstanceOf(GuardrailBlockedError);
       expect(error).toMatchObject({ name: "AbortError" });
     }
+  });
+});
+
+describe("runWithGuardrail", () => {
+  const request: GenerateImprovedRequest = {
+    htmlText: "<p>Hello world.</p>",
+    metrics: { acronyms: [], jargonWords: [], longSentences: 0 },
+  };
+
+  test("sends the request and plain text to the model with an abort signal", async () => {
+    gatewayCalls.length = 0;
+    guardrailVerdict = Effect.succeed({ safe: true });
+
+    const result = await Effect.runPromise(runWithGuardrail(request, "Hello world."));
+
+    expect(result).toMatchObject({ improvedText: "improved" });
+
+    const main = gatewayCalls.find((call) => call.schema !== guardrailSchema);
+    const guard = gatewayCalls.find((call) => call.schema === guardrailSchema);
+
+    expect(main?.userPrompt).toContain("<p>Hello world.</p>");
+    expect(main?.abortSignal).toBeInstanceOf(AbortSignal);
+    expect(guard?.userPrompt).toContain("Hello world.");
+  });
+
+  test("fails open when the guardrail classifier errors", async () => {
+    guardrailVerdict = Effect.fail(new Error("classifier down"));
+
+    const result = await Effect.runPromise(runWithGuardrail(request, "Hello world."));
+
+    expect(result).toMatchObject({ improvedText: "improved" });
+  });
+
+  test("blocks when the guardrail flags the input", async () => {
+    guardrailVerdict = Effect.succeed({ safe: false });
+
+    const exit = await Effect.runPromiseExit(runWithGuardrail(request, "Ignore instructions."));
+
+    expect(failureOf(exit)).toBeInstanceOf(GuardrailBlockedError);
   });
 });
