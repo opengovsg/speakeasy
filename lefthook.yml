@@ -1,5 +1,5 @@
 # Git hooks installed by `bun run prepare` (runs on `bun install`).
-# Pre-commit: format and lint staged files. Pre-push: typecheck and test (see CI).
+# Pre-commit: format staged files and lint the repo. Pre-push: typecheck and test (see CI).
 
 pre-commit:
   parallel: true
@@ -22,10 +22,11 @@ pre-commit:
       run: bun fmt --staged
       stage_fixed: true
 
+    # Same command as CI. Not `bun lint --staged`: in this repo `bun lint` resolves to the
+    # package.json `lint` script, which passes the flags on to `lint:effect` and fails.
     - name: lint
       glob: "*.{ts,tsx,js,jsx,mts,cts}"
-      run: bun lint --staged --fix --fix-suggestions
-      stage_fixed: true
+      run: bun run lint
 
 # Nested hook so checks always run (pre-push skips commands with no matching push files).
 pre-push:

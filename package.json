@@ -18,7 +18,8 @@
     "prepare": "effect-tsgo patch --typescript && bun x lefthook install",
     "start": "vercel dev",
     "storybook": "storybook dev -p 6006 --no-open",
-    "test": "bun test",
+    "test": "bun test && bun run test:rate-limits",
+    "test:rate-limits": "bun test ./api/rateLimits.property.ts",
     "test:mutation": "stryker run && bun run scripts/check-mutation-scores.ts",
     "tla": "tla",
     "typecheck": "bun check -p tsconfig.app.json && bun check -p tsconfig.json"
@@ -67,6 +68,7 @@
     "babel-plugin-react-compiler": "^1.0.0",
     "chromatic": "^16.9.1",
     "eslint-plugin-jsdoc": "^65.8.7",
+    "fast-check": "^5.0.0",
     "happy-dom": "^21.0.4",
     "lefthook": "^2.2.2",
     "oxlint": "1.97.0",

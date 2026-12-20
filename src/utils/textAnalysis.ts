@@ -4,11 +4,10 @@ import sanitizeHtml from "sanitize-html";
 import { SANITIZE_HTML_ANALYSIS_OPTIONS } from "../lib/sanitizeHtmlConfig.js";
 import { detectAcronymForm } from "./acronyms.js";
 import { allWhitelistedWords } from "./allWhitelistedWords.js";
-import { getWords } from "./getWords.js";
+import { getWords, SEPARATOR_ONLY_RE } from "./getWords.js";
 import { countSyllables, detectJargon } from "./jargon.js";
 
 const BLOCK_ELEMENT_TAG_NAME_RE = /^(?<tagName>H[1-6]|P|LI|BLOCKQUOTE|DIV|UL|OL)$/u;
-const PUNCTUATION_ONLY_SENTENCE_RE = /^[.\-_*=…]+$/u;
 
 /** Sentences with this many words or more are considered "long" for analysis. */
 export const LONG_SENTENCE_WORD_THRESHOLD = 20;
@@ -269,7 +268,7 @@ export const getSentences = (text: string): string[] => {
         return false;
       }
 
-      if (PUNCTUATION_ONLY_SENTENCE_RE.test(s)) {
+      if (SEPARATOR_ONLY_RE.test(s)) {
         return false;
       }
 
@@ -349,7 +348,9 @@ function analyzePlainText(plainText: string): PlainTextAnalysisResult {
     if (i + 1 < words.length) {
       const pairForm = detectAcronymForm(`${words[i]} ${words[i + 1]}`, allWhitelistedWords);
 
-      if (pairForm !== null) {
+      // Pairs exist only for multi-word blacklist entries ("Sec 1"), which keep their space.
+      // Any other match is two words glued together ("CPF HDB" -> "CPFHDB"), not an acronym.
+      if (pairForm?.includes(" ") === true) {
         acronyms.add(pairForm);
       }
     }
