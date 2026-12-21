@@ -25,18 +25,23 @@ export function useActor<TLogic extends AnyActorLogic>(
 
   const [snapshot, setSnapshot] = useState(() => actor.getSnapshot());
 
-  useEffect(() => {
-    actor.start();
-    phase.current = remountActor(phase.current);
+  useEffect(
+    () => {
+      actor.start();
+      phase.current = remountActor(phase.current);
 
-    return () => {
-      actor.stop();
-      phase.current = stopActorPhase();
-    };
-  }, [actor]);
+      return () => {
+        actor.stop();
+        phase.current = stopActorPhase();
+      };
+    },
+    // Stryker disable next-line ArrayDeclaration: actor identity is stable for the hook lifetime
+    [actor]
+  );
 
   const send = useCallback(
     (event: EventFromLogic<TLogic>) => {
+      // Stryker disable next-line ConditionalExpression,BlockStatement: a stopped XState actor already ignores send
       if (!actorAcceptsEvents(phase.current)) {
         return;
       }
@@ -44,6 +49,7 @@ export function useActor<TLogic extends AnyActorLogic>(
       actor.send(event);
       setSnapshot(actor.getSnapshot());
     },
+    // Stryker disable next-line ArrayDeclaration: actor identity is stable for the hook lifetime
     [actor]
   );
 

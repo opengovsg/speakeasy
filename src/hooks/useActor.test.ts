@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { act, createElement, StrictMode, useEffect } from "react";
+import { act, createElement, StrictMode, useEffect, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import type { Actor } from "xstate";
@@ -17,6 +17,16 @@ const BootOpenProbe = () => {
   const { snapshot } = useActor(dialogMachine, (actor) => {
     actor.send({ type: "OPEN" });
   });
+
+  return createElement("span", null, snapshot.matches("open") ? "open" : "closed");
+};
+
+const LayoutSendProbe = () => {
+  const { send, snapshot } = useActor(dialogMachine);
+
+  useLayoutEffect(() => {
+    send({ type: "OPEN" });
+  }, [send]);
 
   return createElement("span", null, snapshot.matches("open") ? "open" : "closed");
 };
@@ -62,6 +72,20 @@ describe("useActor", () => {
     await act(async () => {
       sendOpen?.();
       await Promise.resolve();
+    });
+
+    expect(container.textContent).toBe("open");
+  });
+
+  test("accepts send before the passive remount effect", () => {
+    const container = document.createElement("div");
+    document.body.append(container);
+
+    const root = createRoot(container);
+    roots.push(root);
+
+    act(() => {
+      root.render(createElement(LayoutSendProbe));
     });
 
     expect(container.textContent).toBe("open");
