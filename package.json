@@ -21,7 +21,7 @@
     "storybook": "storybook dev -p 6006 --no-open",
     "test": "bun test",
     "test:mutation": "stryker run && bun run scripts/check-mutation-scores.ts",
-    "tla": "tla",
+    "tla": "bun run scripts/check-tla.ts",
     "typecheck": "bun check -p tsconfig.json && bun check -p api/tsconfig.json"
   },
   "dependencies": {

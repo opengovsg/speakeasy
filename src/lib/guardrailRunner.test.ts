@@ -1,6 +1,6 @@
 import { describe, expect, mock, test } from "bun:test";
 
-import { Cause, Data, Effect, Exit } from "effect";
+import { Cause, Data, Effect, Exit, Result } from "effect";
 
 import type { GenerateStructuredOptions } from "./aiGateway";
 import { guardrailSchema } from "./schema";
@@ -19,7 +19,7 @@ void mock.module("./aiGateway.ts", () => ({
   },
 }));
 
-const { combineGuardrail, GuardrailBlockedError, runWithGuardrail } =
+const { combineGuardrail, GuardrailBlockedError, rewriteStatusOf, runWithGuardrail } =
   await import("./guardrailRunner");
 
 class ClassifierDown extends Data.TaggedError("ClassifierDown")<{
@@ -58,6 +58,15 @@ const slowMain = (ms: number) => (signal: AbortSignal) =>
 
 const failureOf = (exit: Exit.Exit<unknown, unknown>) =>
   Exit.isFailure(exit) ? Cause.squash(exit.cause) : undefined;
+
+describe("rewriteStatusOf", () => {
+  test("classifies success, abort, and other failures", () => {
+    expect(rewriteStatusOf(Result.succeed("improved"))).toBe("ok");
+    expect(rewriteStatusOf(Result.fail(abortError()))).toBe("abort");
+    expect(rewriteStatusOf(Result.fail(new Error("boom")))).toBe("error");
+    expect(rewriteStatusOf(Result.fail("nope"))).toBe("error");
+  });
+});
 
 describe("combineGuardrail", () => {
   test("blocks with a tagged GuardrailBlockedError message", async () => {

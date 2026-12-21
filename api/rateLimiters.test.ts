@@ -3,6 +3,7 @@ import { describe, expect, mock, test } from "bun:test";
 import { Hono } from "hono";
 
 import { RATE_LIMITS } from "../src/lib/contentLimits";
+import { tokenAllowed } from "./generateGateChecks";
 
 process.env.KV_REST_API_TOKEN = "test-token";
 
@@ -10,22 +11,21 @@ process.env.KV_REST_API_URL = "https://example.upstash.io";
 
 process.env.NODE_ENV = "test";
 
+const hits = { value: 1 };
+
+const store = () => ({
+  decrement() {},
+  increment: () => ({ resetTime: new Date(Date.now() + 60_000), totalHits: hits.value }),
+  localKeys: true,
+  resetKey() {},
+});
+
 void mock.module("../src/lib/redis.ts", () => ({
-  createStore: () => ({
-    decrement() {},
-    increment: () => ({ resetTime: new Date(Date.now() + 60_000), totalHits: 1 }),
-    localKeys: true,
-    resetKey() {},
-  }),
+  createStore: store,
 }));
 
 void mock.module("../src/lib/redis.js", () => ({
-  createStore: () => ({
-    decrement() {},
-    increment: () => ({ resetTime: new Date(Date.now() + 60_000), totalHits: 1 }),
-    localKeys: true,
-    resetKey() {},
-  }),
+  createStore: store,
 }));
 
 const {
@@ -57,4 +57,23 @@ describe("rate limiters", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("RateLimit-Limit")).toBe(String(limit));
   });
+
+  test.each(limiters)(
+    "%s limiter rejects when tokenAllowed rejects the hit",
+    async (_name, limiter, limit) => {
+      const app = new Hono();
+      app.use(limiter);
+      app.get("/", (c) => c.text("ok"));
+
+      hits.value = limit;
+      const allowed = await app.request("/", { headers: { "x-real-ip": "203.0.113.9" } });
+      expect(allowed.status).toBe(tokenAllowed(hits.value, limit) ? 200 : 429);
+
+      hits.value = limit + 1;
+      const rejected = await app.request("/", { headers: { "x-real-ip": "203.0.113.9" } });
+      expect(rejected.status).toBe(tokenAllowed(hits.value, limit) ? 200 : 429);
+
+      hits.value = 1;
+    }
+  );
 });

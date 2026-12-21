@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { act, createElement, StrictMode, useEffect } from "react";
+import { act, createElement, StrictMode, useEffect, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import type { Actor } from "xstate";
@@ -17,6 +17,16 @@ const BootOpenProbe = () => {
   const { snapshot } = useActor(dialogMachine, (actor) => {
     actor.send({ type: "OPEN" });
   });
+
+  return createElement("span", null, snapshot.matches("open") ? "open" : "closed");
+};
+
+const LayoutSendProbe = () => {
+  const { send, snapshot } = useActor(dialogMachine);
+
+  useLayoutEffect(() => {
+    send({ type: "OPEN" });
+  }, [send]);
 
   return createElement("span", null, snapshot.matches("open") ? "open" : "closed");
 };
@@ -67,9 +77,64 @@ describe("useActor", () => {
     expect(container.textContent).toBe("open");
   });
 
+  test("accepts send before the passive remount effect", () => {
+    const container = document.createElement("div");
+    document.body.append(container);
+
+    const root = createRoot(container);
+    roots.push(root);
+
+    act(() => {
+      root.render(createElement(LayoutSendProbe));
+    });
+
+    expect(container.textContent).toBe("open");
+  });
+
   test("starts the actor before boot so boot events show in the first render", () => {
     // Server rendering skips effects, so only the initial start can apply the event.
     expect(renderToString(createElement(BootOpenProbe))).toBe("<span>open</span>");
+  });
+
+  test("ignores send after unmount", async () => {
+    const container = document.createElement("div");
+    document.body.append(container);
+
+    let sendOpen: (() => void) | undefined;
+    let seen = "closed";
+
+    const Probe = () => {
+      const { send, snapshot } = useActor(dialogMachine);
+      const label = snapshot.matches("open") ? "open" : "closed";
+
+      useEffect(() => {
+        sendOpen = () => {
+          send({ type: "OPEN" });
+        };
+
+        seen = label;
+      }, [label, send]);
+
+      return createElement("span", null, label);
+    };
+
+    const root = createRoot(container);
+    roots.push(root);
+
+    await act(async () => {
+      root.render(createElement(Probe));
+      await Promise.resolve();
+    });
+
+    act(() => {
+      root.unmount();
+    });
+
+    act(() => {
+      sendOpen?.();
+    });
+
+    expect(seen).toBe("closed");
   });
 
   test("stops the actor on unmount", async () => {
