@@ -1,9 +1,16 @@
 import { Result } from "effect";
 
 import { decodeDone, decodeFailure, hasDraftText } from "./appMachineHelpers";
+import { analyse, hydrate, initialAppScreen, setDraft } from "./appScreenProtocol";
+import type { Draft } from "./appScreenProtocol";
+
+const draftOf = (text: string): Draft => (hasDraftText(text) ? "present" : "empty");
+
+const analyzed = analyse(setDraft(initialAppScreen(), "present"));
 
 export const appMachineGuards = {
-  hasDraft: ({ context }: { context: { text: string } }) => hasDraftText(context.text),
+  hasDraft: ({ context }: { context: { text: string } }) =>
+    analyse(setDraft(initialAppScreen(), draftOf(context.text))).screen === "analyzed",
   improvedIsEmpty: ({ event }: { event: unknown }) => {
     const parsed = decodeDone(event);
 
@@ -21,10 +28,16 @@ export const appMachineGuards = {
     event: { type: string; seed?: { viewStep?: string; text?: string } };
   }) =>
     event.type === "HYDRATE" &&
-    event.seed?.viewStep === "analyzed" &&
-    hasDraftText(event.seed.text ?? ""),
+    hydrate(initialAppScreen(), {
+      draft: draftOf(event.seed?.text ?? ""),
+      view: event.seed?.viewStep === "analyzed" ? "analyzed" : "default",
+    }).screen === "analyzed",
   seedIsImproved: ({ event }: { event: { type: string; seed?: { viewStep?: string } } }) =>
-    event.type === "HYDRATE" && event.seed?.viewStep === "improved",
+    event.type === "HYDRATE" &&
+    hydrate(initialAppScreen(), {
+      draft: "present",
+      view: event.seed?.viewStep === "improved" ? "improved" : "default",
+    }).screen === "improved",
   textIsEmpty: ({ event }: { event: { type: string; text?: string } }) =>
-    event.type === "SET_TEXT" && !hasDraftText(event.text ?? ""),
+    event.type === "SET_TEXT" && setDraft(analyzed, draftOf(event.text ?? "")).screen === "default",
 };

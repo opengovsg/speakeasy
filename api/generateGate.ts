@@ -1,3 +1,5 @@
+import { earlyRejectStatus, tokenAllowed } from "./generateGateChecks.js";
+
 export const GENERATE_GUARD_ORDER = [
   "geo",
   "contentType",
@@ -37,7 +39,6 @@ export interface GateResult {
   readonly store: GateStore;
 }
 
-/** Small stand-in limits so the TLA-ts search stays finite. Production limits live in contentLimits. */
 export const MODEL_LIMITS = {
   globalDay: 4,
   globalHour: 3,
@@ -72,7 +73,7 @@ const hitPerIp = (
 ): boolean => {
   store[window][ip] += 1;
 
-  return store[window][ip] <= MODEL_LIMITS[window];
+  return tokenAllowed(store[window][ip], MODEL_LIMITS[window]);
 };
 
 const hitGlobal = (
@@ -81,7 +82,7 @@ const hitGlobal = (
 ): boolean => {
   store[window] += 1;
 
-  return store[window] <= MODEL_LIMITS[window];
+  return tokenAllowed(store[window], MODEL_LIMITS[window]);
 };
 
 const guardStatus = (
@@ -89,16 +90,8 @@ const guardStatus = (
   store: GateStore,
   request: GateRequest
 ): GateResult["status"] | null => {
-  if (guard === "geo") {
-    return request.country === "US" ? 403 : null;
-  }
-
-  if (guard === "contentType") {
-    return request.json ? null : 415;
-  }
-
-  if (guard === "bodySize") {
-    return request.oversized ? 413 : null;
+  if (guard === "geo" || guard === "contentType" || guard === "bodySize") {
+    return earlyRejectStatus(guard, request.country, request.json, request.oversized);
   }
 
   if (guard === "perIpMinute" || guard === "perIpHour" || guard === "perIpDay") {

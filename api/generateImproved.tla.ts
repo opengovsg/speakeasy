@@ -4,6 +4,7 @@ import {
   earlyRejectLeavesStore,
   gateStoreWithinBound,
   perIpRejectLeavesGlobal,
+  recordGateStep,
 } from "./generateGateAssert";
 
 let store: GateStore = emptyGateStore();
@@ -15,7 +16,7 @@ export const submit = (country: GateCountry, ip: GateIp, json: boolean, oversize
   const result = applyGenerateGate(store, { country, ip, json, oversized });
   const { status, store: nextStore } = result;
 
-  if (!gateStoreWithinBound(nextStore)) {
+  if (!recordGateStep(store, nextStore)) {
     return;
   }
 

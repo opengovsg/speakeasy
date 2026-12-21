@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { CONTENT_LIMITS } from "../src/lib/contentLimits";
 import {
   GENERATE_GUARD_ORDER,
   MODEL_LIMITS,
@@ -11,6 +12,12 @@ import {
   gateStoreWithinBound,
   perIpRejectLeavesGlobal,
 } from "./generateGateAssert";
+import {
+  bodySizeRejected,
+  contentTypeRejected,
+  geoRejected,
+  tokenAllowed,
+} from "./generateGateChecks";
 
 const okRequest = {
   country: "SG" as const,
@@ -20,6 +27,21 @@ const okRequest = {
 };
 
 describe("generateGate", () => {
+  test("rejects the same geo, content type, and body the middleware rejects", () => {
+    expect(geoRejected("US")).toBe(true);
+    expect(geoRejected("SG")).toBe(false);
+    expect(geoRejected(null)).toBe(false);
+    expect(contentTypeRejected("POST", undefined)).toBe(true);
+    expect(contentTypeRejected("POST", "text/plain")).toBe(true);
+    expect(contentTypeRejected("POST", "application/json")).toBe(false);
+    expect(contentTypeRejected("GET", undefined)).toBe(false);
+    expect(bodySizeRejected(undefined)).toBe(false);
+    expect(bodySizeRejected(String(CONTENT_LIMITS.maxBodyBytes))).toBe(false);
+    expect(bodySizeRejected(String(CONTENT_LIMITS.maxBodyBytes + 1))).toBe(true);
+    expect(tokenAllowed(MODEL_LIMITS.perIpMinute, MODEL_LIMITS.perIpMinute)).toBe(true);
+    expect(tokenAllowed(MODEL_LIMITS.perIpMinute + 1, MODEL_LIMITS.perIpMinute)).toBe(false);
+  });
+
   test("runs geo, content type, and body size before any limiter", () => {
     expect(GENERATE_GUARD_ORDER.slice(0, 3)).toEqual(["geo", "contentType", "bodySize"]);
   });

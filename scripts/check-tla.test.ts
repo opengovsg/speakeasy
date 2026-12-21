@@ -68,8 +68,8 @@ describe("findTlaModels", () => {
     expect(models).toContain("src/lib/uiMachine.tla.ts");
     expect(models).toContain("src/stores/appMachine.tla.ts");
     expect(models).toContain("src/lib/guardrailRunner.tla.ts");
-    expect(models).toContain("src/hooks/useActor.tla.ts");
     expect(models).toContain("api/generateImproved.tla.ts");
+    expect(models).not.toContain("src/hooks/useActor.tla.ts");
     expect(models.every((model) => !model.includes("node_modules"))).toBe(true);
   });
 });

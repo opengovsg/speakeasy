@@ -5,8 +5,9 @@ import { CONTENT_LIMITS } from "../src/lib/contentLimits.js";
 import { isAllowedOrigin } from "../src/lib/cors.js";
 import { getEnv } from "../src/lib/env.js";
 import { GEO_403_TROUBLESHOOT_PATH_HEADER } from "../src/lib/geoForbiddenResponseHeaders.js";
-import { countryFromVercelHeader, isSingaporeOrUnknownCountry } from "../src/lib/vercelGeo.js";
+import { countryFromVercelHeader } from "../src/lib/vercelGeo.js";
 import { GENERATE_GUARD_ORDER } from "./generateGate.js";
+import { bodySizeRejected, contentTypeRejected, geoRejected } from "./generateGateChecks.js";
 import {
   globalDayLimiter,
   globalHourLimiter,
@@ -59,10 +60,7 @@ export const validateContentType = createMiddleware(async (c, next) => {
   const contentType = c.req.header("content-type");
 
   // Require application/json for POST requests
-  if (
-    c.req.method === "POST" &&
-    (contentType === undefined || !contentType.includes("application/json"))
-  ) {
+  if (contentTypeRejected(c.req.method, contentType)) {
     return c.json({ error: "Content-Type must be application/json" }, 415);
   }
 
@@ -72,7 +70,7 @@ export const validateContentType = createMiddleware(async (c, next) => {
 export const enforceSingaporeGeo = createMiddleware(async (c, next) => {
   const country = countryFromVercelHeader(c.req.header("x-vercel-ip-country"));
 
-  if (!isSingaporeOrUnknownCountry(country)) {
+  if (geoRejected(country)) {
     c.header(
       GEO_403_TROUBLESHOOT_PATH_HEADER,
       `/geo-access-help?country=${encodeURIComponent(country)}`
@@ -94,15 +92,11 @@ export const enforceSingaporeGeo = createMiddleware(async (c, next) => {
 export const bodySizeLimiter = createMiddleware(async (c, next) => {
   const contentLength = c.req.header("content-length");
 
-  if (contentLength !== undefined && contentLength.length > 0) {
-    const size = Math.trunc(Number(contentLength));
-
-    if (!Number.isNaN(size) && size > CONTENT_LIMITS.maxBodyBytes) {
-      return c.json(
-        { error: `Request body too large. Maximum size is ${CONTENT_LIMITS.maxBodyBytes} bytes.` },
-        413
-      );
-    }
+  if (bodySizeRejected(contentLength)) {
+    return c.json(
+      { error: `Request body too large. Maximum size is ${CONTENT_LIMITS.maxBodyBytes} bytes.` },
+      413
+    );
   }
 
   return await next().then(() => c.res);

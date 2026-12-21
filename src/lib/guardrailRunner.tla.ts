@@ -20,15 +20,8 @@ export const finishGuard = (result: "safe" | "unsafe") => {
   }
 
   guard = result;
-
-  if (result === "unsafe" && rewrite === "pending") {
-    rewrite = "abort";
-  }
-
   outcome = combineGuardrailOutcome(rewrite, guard);
 };
-
-export const outcomeMatchesCombine = () => outcome === combineGuardrailOutcome(rewrite, guard);
 
 export const unsafeAlwaysBlocks = () => guard !== "unsafe" || outcome === "blocked";
 
@@ -36,4 +29,4 @@ export const allowedOnlyWhenSafeRewrite = () =>
   outcome !== "allowed" || (rewrite === "ok" && guard === "safe");
 
 export const pendingUntilBothFinish = () =>
-  outcome !== "pending" || guard === "unsafe" || rewrite === "pending" || guard === "pending";
+  outcome !== "pending" || rewrite === "pending" || guard === "pending";

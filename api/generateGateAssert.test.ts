@@ -7,6 +7,7 @@ import {
   gateStoreWithinBound,
   gateStoresEqual,
   perIpRejectLeavesGlobal,
+  recordGateStep,
 } from "./generateGateAssert";
 
 const STORE_FIELDS: {
@@ -177,5 +178,18 @@ describe("perIpRejectLeavesGlobal", () => {
     atLimit.globalMinute = 1;
 
     expect(perIpRejectLeavesGlobal(429, "a", before, atLimit)).toBe(true);
+  });
+
+  test("records a double increment past the bound and drops a further single hit", () => {
+    const atOvershoot = emptyGateStore();
+    atOvershoot.perIpMinute.a = MODEL_LIMITS.perIpMinute + 1;
+    const further = emptyGateStore();
+    further.perIpMinute.a = MODEL_LIMITS.perIpMinute + 2;
+    const jumped = emptyGateStore();
+    jumped.perIpMinute.a = MODEL_LIMITS.perIpMinute + 2;
+
+    expect(recordGateStep(emptyGateStore(), atOvershoot)).toBe(true);
+    expect(recordGateStep(atOvershoot, further)).toBe(false);
+    expect(recordGateStep(emptyGateStore(), jumped)).toBe(true);
   });
 });

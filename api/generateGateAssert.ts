@@ -39,6 +39,25 @@ export const gateStoreWithinBound = (store: GateStore): boolean => {
   });
 };
 
+/**
+ * Keep a step that stays inside the one-overshoot bound.
+ * Also keep a step that jumps by more than one, so the bound invariant can fail.
+ * A further single hit past that bound is outside the model.
+ */
+export const recordGateStep = (before: GateStore, after: GateStore): boolean => {
+  if (gateStoreWithinBound(after)) {
+    return true;
+  }
+
+  const previous = storeCounts(before);
+
+  return storeCounts(after).some((count, index) => {
+    const prior = previous[index];
+
+    return prior !== undefined && count > prior + 1;
+  });
+};
+
 export const earlyRejectLeavesStore = (
   status: GateResult["status"] | "none",
   before: GateStore,
