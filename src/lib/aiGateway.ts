@@ -65,7 +65,7 @@ export const generateStructured = <A, I>({
             // Luna defaults to medium reasoning. none keeps temperature and skips the think step.
             openai: { reasoningEffort: "none" },
           },
-          system: systemPrompt,
+          instructions: systemPrompt,
           temperature,
         });
 
