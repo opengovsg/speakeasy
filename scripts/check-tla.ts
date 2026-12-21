@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import path from "node:path";
 
 const SUCCESS = "Model checking completed. No error has been found.";
@@ -47,18 +46,14 @@ export const assessTlaRun = (file: string, status: number | null, output: string
 };
 
 const runTla = (cwd: string, file: string) => {
-  const result = spawnSync(
-    "node",
-    [path.resolve(cwd, "node_modules/tla/dist/cli.js"), file, "-noGenerateSpecTE"],
-    {
-      cwd,
-      encoding: "utf-8",
-    }
+  const result = Bun.spawnSync(
+    ["node", path.resolve(cwd, "node_modules/tla/dist/cli.js"), file, "-noGenerateSpecTE"],
+    { cwd }
   );
 
   return {
-    output: `${result.stdout}${result.stderr}`,
-    status: result.status,
+    output: `${result.stdout.toString()}${result.stderr.toString()}`,
+    status: result.exitCode,
   };
 };
 

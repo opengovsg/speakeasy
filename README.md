@@ -252,29 +252,25 @@ Health check. Returns:
 
 ### TLA-ts
 
-[TLA-ts](https://github.com/aidenybai/tla-ts) transpiles TypeScript to TLA+ and model-checks it. React, XState, Effect, and Hono modules are not checkable as-is. A model is worth adding only when all three hold:
+[TLA-ts](https://github.com/aidenybai/tla-ts) model-checks a `*.tla.ts` file by exploring every reachable state. A pass means no invariant failed. A failure prints the state trace.
 
-1. The app calls the same function the model imports.
-2. An invariant can fail. An invariant that restates the function, or an action that refuses to record a failing step, does not count.
-3. The search stays finite, and `scripts/check-tla.ts` rejects a run with 0 distinct states.
-
-When the live machine cannot call the function, an exhaustive conformance test walks both. A one-path test is not enough. A predicate small enough for a unit test, such as `actorAcceptsEvents`, stays a unit test.
-
-| Model | The app calls | What a pass means |
-| --- | --- | --- |
-| `src/lib/uiMachine.tla.ts` | `uiTransitions.ts`, which builds the XState machines | Presence, dialog, and copy stay on their charts; a dialog never unmounts after the first open |
-| `src/stores/appMachine.tla.ts` | `appScreenProtocol.ts`, which supplies the machine's screen targets and guards | Analysis needs a draft, generate records the submitted draft, leave drops a late settle |
-| `src/lib/guardrailRunner.tla.ts` | `combineGuardrailOutcome` in `guardrailRunner.ts` | An unsafe verdict blocks even if the rewrite already finished; allow only a safe finished rewrite |
-| `api/generateImproved.tla.ts` | `geoRejected`, `contentTypeRejected`, and `bodySizeRejected`, which the middleware calls | Those rejects leave every counter at zero; a per-IP reject never touches a global window |
-
-`appScreenProtocol.machine.test.ts` replays every event from every reachable screen on both the protocol and `appMachine`. The rate-limit model uses `MODEL_LIMITS` so the search stays finite. Production limits stay in `contentLimits.ts`. Counter steps call `tokenAllowed`, and `rateLimiters.test.ts` checks that each limiter rejects exactly when `tokenAllowed` rejects the hit. Draft text is `empty` or `present` because `hasDraftText` imports `sanitize-html`.
+React, XState, Effect, and Hono cannot be checked directly. Put the protocol in a plain TypeScript function, call that function from the app, and import it from the model. The invariant has to be able to fail. A check that only restates the function belongs in a unit test.
 
 ```bash
 bun run tla
 bun run tla -- src/lib/uiMachine.tla.ts
 ```
 
-`scripts/check-tla.ts` runs `tla` on Node 26 with `-noGenerateSpecTE`. It fails when no models exist, when `tla` skips an export, when a search finds 0 distinct states, or when a run does not print `Model checking completed. No error has been found.` CI runs the same command as its own job. An invariant failure prints the state trace and exits 12.
+`bun run tla` needs Node 26. It fails when there are no models, when `tla` skips an export, when the search finds 0 states, or when an invariant fails. CI and the pre-push hook run the same command.
+
+| Model | What a pass means |
+| --- | --- |
+| `src/lib/uiMachine.tla.ts` | Presence, dialog, and copy stay on their charts; a dialog never unmounts after the first open |
+| `src/stores/appMachine.tla.ts` | Analysis needs a draft, generate records the submitted draft, leave drops a late settle |
+| `src/lib/guardrailRunner.tla.ts` | An unsafe verdict blocks even if the rewrite already finished |
+| `api/generateImproved.tla.ts` | Geo, content type, and size rejects leave every counter at zero; a per-IP reject never touches a global window |
+
+`appMachine` takes its screen targets from `appScreenProtocol.ts`, and `appScreenProtocol.machine.test.ts` walks every reachable screen on both. The rate-limit model uses the small limits in `generateGate.ts` so the search stays finite.
 
 ### Mutation testing
 
