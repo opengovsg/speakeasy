@@ -24,7 +24,7 @@ const FooterLink = ({ to, children, className, external }: FooterLinkProps) =>
   );
 
 export const Footer = () => (
-  <footer className="mx-auto grid max-w-[1400px] grid-cols-2 justify-items-center gap-x-5 gap-y-2 lg:my-2 lg:flex lg:items-center lg:justify-center">
+  <footer className="mx-auto grid max-w-[1400px] grid-cols-2 justify-items-center gap-x-5 gap-y-2 md:flex md:items-center md:justify-center lg:my-2">
     <FooterLink to="/privacy-policy">Privacy Statement</FooterLink>
     <FooterLink to="/terms-of-use">Terms of Use</FooterLink>
     <FooterLink to="https://go.gov.sg/speakeasy-interest-form" external>
