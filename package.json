@@ -86,6 +86,9 @@
   },
   "overrides": {
     "@tailwindcss/node": "4.3.5",
+    "prosemirror-model": "1.26.0",
+    "prosemirror-transform": "1.14.0",
+    "prosemirror-view": "1.46.0",
     "tailwindcss": "4.3.5"
   },
   "packageManager": "bun@1.5.0+sha512.7e78c5c2baaa1b4b411592500176b578f0a096adbcc48583ff7752c3ac9082f98f85d955e520865336babe2b31f765fa3d8cbee308863ad441948c188f1dda19"
