@@ -1,5 +1,5 @@
 import { cors } from "hono/cors";
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 
 import { CONTENT_LIMITS } from "../src/lib/contentLimits.js";
 import { isAllowedOrigin } from "../src/lib/cors.js";
@@ -22,7 +22,7 @@ const env = getEnv();
 // Strictly require origin header for all production requests
 // CORS only protects browser clients; non-browser clients (curl, scripts) bypass it entirely
 // This middleware blocks non-browser requests to prevent unauthorized API access
-export const originGuard = createMiddleware(async (c, next) => {
+export const originGuard = defineMiddleware(async (c, next) => {
   if (env.isProduction) {
     const origin = c.req.header("origin");
 
@@ -56,7 +56,7 @@ export const corsMiddleware = cors({
 // Require Content-Type: application/json to ensure CORS preflight is triggered
 // Simple requests (text/plain, form-urlencoded) bypass preflight and reach the server
 // By requiring application/json, browsers must send OPTIONS first which CORS can block
-export const validateContentType = createMiddleware(async (c, next) => {
+export const validateContentType = defineMiddleware(async (c, next) => {
   const contentType = c.req.header("content-type");
 
   // Require application/json for POST requests
@@ -67,7 +67,7 @@ export const validateContentType = createMiddleware(async (c, next) => {
   return await next().then(() => c.res);
 });
 
-export const enforceSingaporeGeo = createMiddleware(async (c, next) => {
+export const enforceSingaporeGeo = defineMiddleware(async (c, next) => {
   const country = countryFromVercelHeader(c.req.header("x-vercel-ip-country"));
 
   if (geoRejected(country)) {
@@ -89,7 +89,7 @@ export const enforceSingaporeGeo = createMiddleware(async (c, next) => {
 });
 
 // Content-Length check middleware to reject oversized requests early
-export const bodySizeLimiter = createMiddleware(async (c, next) => {
+export const bodySizeLimiter = defineMiddleware(async (c, next) => {
   const contentLength = c.req.header("content-length");
 
   if (bodySizeRejected(contentLength)) {
